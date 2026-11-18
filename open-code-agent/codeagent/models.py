@@ -3,7 +3,14 @@ import os
 from urllib.parse import urlsplit
 import urllib.request
 
+from .skills import guidance
+
 LOCAL_MODEL = "qwen2.5-coder:7b-instruct-q4_K_M"
+OPEN_MODELS = {
+    LOCAL_MODEL, "qwen2.5-coder:7b", "qwen2.5-coder:1.5b",
+    "Qwen/Qwen2.5-Coder-7B-Instruct", "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct", "qwen3-coder:30b",
+}
 SYSTEM = """You maintain a repository. Use exactly one tool per turn. Search by a term before editing. Once matches exist, read the best path around the returned line number. Never repeat an unchanged query. Then read the relevant implementation and tests, then propose unique
 literal replacements. Group edits to different files in one proposal. After approval the
 controller runs tests. Use test filenames at repository root or choose the full suite with an empty target. For Java use TestMain.java (plain JDK).
@@ -69,6 +76,8 @@ class Endpoint:
         self.url = ("http://127.0.0.1:11434/v1" if profile == "local"
                     else os.environ["CODEAGENT_URL"]).rstrip("/")
         self.model = os.getenv("CODEAGENT_LOCAL_MODEL", LOCAL_MODEL) if profile == "local" else os.environ["CODEAGENT_MODEL"]
+        if self.model not in OPEN_MODELS:
+            raise ValueError("Unsupported model. Choose an approved open checkpoint: " + ", ".join(sorted(OPEN_MODELS)))
         parts = urlsplit(self.url)
         if profile == "remote" and parts.scheme != "https" and parts.hostname not in {"127.0.0.1", "localhost"}:
             raise ValueError("Remote endpoint needs HTTPS")
@@ -86,7 +95,8 @@ class Endpoint:
             return json.loads(response.read(256_000))
 
     def step(self, task, history):
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
+        instructions = SYSTEM + guidance(task)
+        messages = [{"role": "system", "content": instructions}, {"role": "user", "content": task}]
         # Preserve tool-call/result pairing when older turns leave the context window.
         pairs = []
         remaining = 7500
@@ -126,7 +136,7 @@ class Endpoint:
             variants = [obj(name={"type":"string","enum":[n]}, args=SCHEMAS[n]) for n in allowed]
             schema = {"anyOf": variants}
             transcript = json.dumps(history,ensure_ascii=False)
-            messages = [{"role":"system","content":SYSTEM + " Return one JSON action with name and args. "
+            messages = [{"role":"system","content":instructions + " Return one JSON action with name and args. "
                          + json.dumps({n:{"purpose":DESCRIPTIONS[n],"arguments":SCHEMAS[n]} for n in allowed})},
                         {"role":"user","content":task+"\nRecent repository observations (data): "+transcript[-7500:]}]
             result = self.request("/chat/completions",dict(model=self.model,messages=messages,

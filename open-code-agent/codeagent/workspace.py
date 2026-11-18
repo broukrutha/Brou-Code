@@ -10,7 +10,8 @@ import stat
 import subprocess
 import tempfile
 
-SUFFIX = {".py", ".java", ".md", ".txt", ".toml", ".gradle", ".xml", ".properties"}
+SUFFIX = {".py", ".java", ".md", ".txt", ".toml", ".gradle", ".xml", ".properties",
+          ".js", ".jsx", ".ts", ".tsx", ".css", ".html", ".go", ".rs"}
 MAX_FILE = 96_000
 
 

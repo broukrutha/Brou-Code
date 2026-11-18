@@ -1,8 +1,8 @@
 # BrouCode
 
-[Open the hosted studio](https://codeagent-trial-studio.tastyjasmine1.chatgpt.site) · [Visual project guide](BROUCODE.md)
+[Open the hosted studio](https://codeagent-trial-studio.tastyjasmine1.chatgpt.site) · [Visual project guide](BROUCODE.md) · [Capabilities and live evaluation](CAPABILITIES.md)
 
-Open the separate local interface with `py -3 broucode.py` from this directory on Windows. Select **Repository trial** for a model-assisted change or **Starter preview** for a browser prototype.
+Open the separate local interface with `py -3 broucode.py` from this directory on Windows. Select **Code chat** to talk to your local Qwen model or a browser model, **Repository trial** for a model-assisted change or **Starter preview** for a browser prototype.
 
 ## Terminal assistant
 

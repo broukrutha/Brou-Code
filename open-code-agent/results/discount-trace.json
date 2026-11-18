@@ -1,0 +1,401 @@
+{
+  "root": "<temporary fixture repository>",
+  "task": "Fix the discount calculation so a zero-percent discount preserves the original price. Add a regression test and run the relevant tests.",
+  "model": "deterministic-script-v1",
+  "profile": "fixture",
+  "base": "4005e20dd3ccc79c59378b63c0fab0d6e1474c67",
+  "phase": "completion",
+  "snapshot": {
+    "pricing.py": "c776a5b2c237c9e16194caabd8bfbc93e845c2b02a7455117a2ab23a7cf66f95",
+    "test_pricing.py": "9a81c4578acd5ec43ec0bc7ff66b93c83a7b41ea059020f2cc617ccfb7c59a91"
+  },
+  "seen": {
+    "pricing.py": "47f298e4d1a2e2f001731b946ace9333e4cd875cd523d6cfaecc1a1bebfe2adf",
+    "test_pricing.py": "1dd7e0f3bdfc0d22a61da8348a396606b1f86f6e0685738b00aaba6a1a647f6f"
+  },
+  "pending": [],
+  "applied": [
+    {
+      "path": "pricing.py",
+      "before": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return 0\n    return price * (Decimal(100) - percent) / 100\n",
+      "after": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return float(price)\n    return price * (Decimal(100) - percent) / 100\n"
+    },
+    {
+      "path": "test_pricing.py",
+      "before": "import unittest\nfrom decimal import Decimal\nfrom pricing import discounted\n\n\nclass PricingTests(unittest.TestCase):\n    def test_regular(self):\n        self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))\n\n    def test_precision(self):\n        price = Decimal(\"19.900\")\n        self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())\n",
+      "after": "import unittest\nfrom decimal import Decimal\nfrom pricing import discounted\n\n\nclass PricingTests(unittest.TestCase):\n\n    def test_zero_discount_preserves_price(self):\n        self.assertEqual(discounted(Decimal(\"12.34\"), 0), Decimal(\"12.34\"))\n\n    def test_regular(self):\n        self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))\n\n    def test_precision(self):\n        price = Decimal(\"19.900\")\n        self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())\n"
+    },
+    {
+      "path": "pricing.py",
+      "before": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return float(price)\n    return price * (Decimal(100) - percent) / 100\n",
+      "after": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return price\n    return price * (Decimal(100) - percent) / 100\n"
+    }
+  ],
+  "calls": 6,
+  "history": [
+    {
+      "git_status": "",
+      "files": [
+        "pricing.py",
+        "test_pricing.py"
+      ]
+    },
+    {
+      "action": {
+        "name": "search",
+        "args": {
+          "query": "discount"
+        }
+      },
+      "observation": [
+        [
+          "pricing.py",
+          4,
+          "def discounted(price, percent):"
+        ],
+        [
+          "pricing.py",
+          5,
+          "    \"\"\"Apply a percentage discount to a Decimal price.\"\"\""
+        ],
+        [
+          "test_pricing.py",
+          3,
+          "from pricing import discounted"
+        ],
+        [
+          "test_pricing.py",
+          8,
+          "        self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))"
+        ],
+        [
+          "test_pricing.py",
+          12,
+          "        self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())"
+        ]
+      ]
+    },
+    {
+      "action": {
+        "name": "read",
+        "args": {
+          "path": "pricing.py",
+          "start": 1,
+          "end": 40
+        }
+      },
+      "observation": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return 0\n    return price * (Decimal(100) - percent) / 100"
+    },
+    {
+      "action": {
+        "name": "read",
+        "args": {
+          "path": "test_pricing.py",
+          "start": 1,
+          "end": 40
+        }
+      },
+      "observation": "import unittest\nfrom decimal import Decimal\nfrom pricing import discounted\n\n\nclass PricingTests(unittest.TestCase):\n    def test_regular(self):\n        self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))\n\n    def test_precision(self):\n        price = Decimal(\"19.900\")\n        self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())"
+    },
+    {
+      "action": {
+        "name": "propose",
+        "args": {
+          "edits": [
+            {
+              "path": "pricing.py",
+              "old": "return 0",
+              "new": "return float(price)"
+            },
+            {
+              "path": "test_pricing.py",
+              "old": "class PricingTests(unittest.TestCase):",
+              "new": "class PricingTests(unittest.TestCase):\n\n    def test_zero_discount_preserves_price(self):\n        self.assertEqual(discounted(Decimal(\"12.34\"), 0), Decimal(\"12.34\"))\n"
+            }
+          ],
+          "test": "test_pricing.py"
+        }
+      },
+      "observation": {
+        "exit": 1,
+        "log": "E.F\n======================================================================\nERROR: test_precision (test_pricing.PricingTests.test_precision)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/test_pricing.py\", line 16, in test_precision\n    self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'float' object has no attribute 'as_tuple'\n\n======================================================================\nFAIL: test_zero_discount_preserves_price (test_pricing.PricingTests.test_zero_discount_preserves_price)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/test_pricing.py\", line 9, in test_zero_discount_preserves_price\n    self.assertEqual(discounted(Decimal(\"12.34\"), 0), Decimal(\"12.34\"))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 12.34 != Decimal('12.34')\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (failures=1, errors=1)\n"
+      }
+    },
+    {
+      "action": {
+        "name": "read",
+        "args": {
+          "path": "pricing.py",
+          "start": 1,
+          "end": 40
+        }
+      },
+      "observation": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return float(price)\n    return price * (Decimal(100) - percent) / 100"
+    },
+    {
+      "action": {
+        "name": "propose",
+        "args": {
+          "edits": [
+            {
+              "path": "pricing.py",
+              "old": "return float(price)",
+              "new": "return price"
+            }
+          ],
+          "test": "test_pricing.py"
+        }
+      },
+      "observation": {
+        "exit": 0,
+        "log": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n"
+      }
+    }
+  ],
+  "trace": [
+    {
+      "event": "request",
+      "call": 1
+    },
+    {
+      "event": "model",
+      "action": {
+        "name": "search",
+        "args": {
+          "query": "discount"
+        }
+      },
+      "usage": {},
+      "seconds": 0.0
+    },
+    {
+      "event": "result",
+      "observation": [
+        [
+          "pricing.py",
+          4,
+          "def discounted(price, percent):"
+        ],
+        [
+          "pricing.py",
+          5,
+          "    \"\"\"Apply a percentage discount to a Decimal price.\"\"\""
+        ],
+        [
+          "test_pricing.py",
+          3,
+          "from pricing import discounted"
+        ],
+        [
+          "test_pricing.py",
+          8,
+          "        self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))"
+        ],
+        [
+          "test_pricing.py",
+          12,
+          "        self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())"
+        ]
+      ]
+    },
+    {
+      "event": "request",
+      "call": 2
+    },
+    {
+      "event": "model",
+      "action": {
+        "name": "read",
+        "args": {
+          "path": "pricing.py",
+          "start": 1,
+          "end": 40
+        }
+      },
+      "usage": {},
+      "seconds": 0.0
+    },
+    {
+      "event": "result",
+      "observation": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return 0\n    return price * (Decimal(100) - percent) / 100"
+    },
+    {
+      "event": "request",
+      "call": 3
+    },
+    {
+      "event": "model",
+      "action": {
+        "name": "read",
+        "args": {
+          "path": "test_pricing.py",
+          "start": 1,
+          "end": 40
+        }
+      },
+      "usage": {},
+      "seconds": 0.0
+    },
+    {
+      "event": "result",
+      "observation": "import unittest\nfrom decimal import Decimal\nfrom pricing import discounted\n\n\nclass PricingTests(unittest.TestCase):\n    def test_regular(self):\n        self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))\n\n    def test_precision(self):\n        price = Decimal(\"19.900\")\n        self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())"
+    },
+    {
+      "event": "request",
+      "call": 4
+    },
+    {
+      "event": "model",
+      "action": {
+        "name": "propose",
+        "args": {
+          "edits": [
+            {
+              "path": "pricing.py",
+              "old": "return 0",
+              "new": "return float(price)"
+            },
+            {
+              "path": "test_pricing.py",
+              "old": "class PricingTests(unittest.TestCase):",
+              "new": "class PricingTests(unittest.TestCase):\n\n    def test_zero_discount_preserves_price(self):\n        self.assertEqual(discounted(Decimal(\"12.34\"), 0), Decimal(\"12.34\"))\n"
+            }
+          ],
+          "test": "test_pricing.py"
+        }
+      },
+      "usage": {},
+      "seconds": 0.0
+    },
+    {
+      "event": "proposal",
+      "diff": "--- a/pricing.py\n+++ b/pricing.py\n@@ -4,5 +4,5 @@\n def discounted(price, percent):\n     \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n     if percent == 0:\n-        return 0\n+        return float(price)\n     return price * (Decimal(100) - percent) / 100\n--- a/test_pricing.py\n+++ b/test_pricing.py\n@@ -4,6 +4,10 @@\n \n \n class PricingTests(unittest.TestCase):\n+\n+    def test_zero_discount_preserves_price(self):\n+        self.assertEqual(discounted(Decimal(\"12.34\"), 0), Decimal(\"12.34\"))\n+\n     def test_regular(self):\n         self.assertEqual(discounted(Decimal(\"19.90\"), 10), Decimal(\"17.91\"))\n \n",
+      "target": "test_pricing.py"
+    },
+    {
+      "event": "approval_requested"
+    },
+    {
+      "event": "approved"
+    },
+    {
+      "event": "written"
+    },
+    {
+      "event": "test",
+      "target": "",
+      "exit": 1,
+      "seconds": 0.0645
+    },
+    {
+      "event": "request",
+      "call": 5
+    },
+    {
+      "event": "model",
+      "action": {
+        "name": "read",
+        "args": {
+          "path": "pricing.py",
+          "start": 1,
+          "end": 40
+        }
+      },
+      "usage": {},
+      "seconds": 2e-05
+    },
+    {
+      "event": "result",
+      "observation": "from decimal import Decimal\n\n\ndef discounted(price, percent):\n    \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n    if percent == 0:\n        return float(price)\n    return price * (Decimal(100) - percent) / 100"
+    },
+    {
+      "event": "request",
+      "call": 6
+    },
+    {
+      "event": "model",
+      "action": {
+        "name": "propose",
+        "args": {
+          "edits": [
+            {
+              "path": "pricing.py",
+              "old": "return float(price)",
+              "new": "return price"
+            }
+          ],
+          "test": "test_pricing.py"
+        }
+      },
+      "usage": {},
+      "seconds": 0.0
+    },
+    {
+      "event": "proposal",
+      "diff": "--- a/pricing.py\n+++ b/pricing.py\n@@ -4,5 +4,5 @@\n def discounted(price, percent):\n     \"\"\"Apply a percentage discount to a Decimal price.\"\"\"\n     if percent == 0:\n-        return float(price)\n+        return price\n     return price * (Decimal(100) - percent) / 100\n",
+      "target": "test_pricing.py"
+    },
+    {
+      "event": "approval_requested"
+    },
+    {
+      "event": "approved"
+    },
+    {
+      "event": "written"
+    },
+    {
+      "event": "test",
+      "target": "",
+      "exit": 0,
+      "seconds": 0.0643
+    },
+    {
+      "event": "completion",
+      "reason": "Verified by test runner"
+    }
+  ],
+  "tests": [
+    {
+      "command": [
+        "python3",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".",
+        "-p",
+        "test*.py"
+      ],
+      "exit": 1,
+      "output": "E.F\n======================================================================\nERROR: test_precision (test_pricing.PricingTests.test_precision)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/test_pricing.py\", line 16, in test_precision\n    self.assertEqual(discounted(price, 0).as_tuple(), price.as_tuple())\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: 'float' object has no attribute 'as_tuple'\n\n======================================================================\nFAIL: test_zero_discount_preserves_price (test_pricing.PricingTests.test_zero_discount_preserves_price)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/test_pricing.py\", line 9, in test_zero_discount_preserves_price\n    self.assertEqual(discounted(Decimal(\"12.34\"), 0), Decimal(\"12.34\"))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 12.34 != Decimal('12.34')\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (failures=1, errors=1)\n",
+      "seconds": 0.0645
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".",
+        "-p",
+        "test*.py"
+      ],
+      "exit": 0,
+      "output": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n",
+      "seconds": 0.0643
+    }
+  ],
+  "requests": 2,
+  "navigation": false,
+  "compact": true,
+  "elapsed": 0.149,
+  "target": "test_pricing.py",
+  "reason": "Verified by test runner",
+  "passed": true
+}

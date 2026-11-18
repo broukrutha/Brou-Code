@@ -1,4 +1,10 @@
-# Open CodeAgent
+# BrouCode
+
+[Open the hosted studio](https://codeagent-trial-studio.tastyjasmine1.chatgpt.site) · [Visual project guide](BROUCODE.md)
+
+Open the separate local interface with `py -3 broucode.py` from this directory on Windows. Select **Repository trial** for a model-assisted change or **Starter preview** for a browser prototype.
+
+## Terminal assistant
 
 A terminal coding assistant for small Git repositories. Ask for a change, inspect a unified diff, approve it, and see the isolated test result. The application uses Python 3.11+ and Git. Runtime Python dependencies are all in the standard library. The editable install provides the `codeagent` command.
 

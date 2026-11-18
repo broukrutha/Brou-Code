@@ -1,0 +1,11 @@
+[
+ {
+  "path": "todo/models.py",
+  "edits": [
+   {
+    "old": "    return sorted(tasks, key=lambda t: t.priority)\n",
+    "new": "    return sorted(tasks, key=lambda t: PRIORITIES.index(t.priority))\n"
+   }
+  ]
+ }
+]

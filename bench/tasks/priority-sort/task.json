@@ -1,0 +1,7 @@
+{
+ "id": "priority-sort",
+ "repo": "todo",
+ "split": "heldout",
+ "category": "bugfix",
+ "prompt": "Sorting tasks by priority is wrong: it should put high first, then medium, then low."
+}

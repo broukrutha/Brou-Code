@@ -1,0 +1,7 @@
+{
+ "id": "tests-parse-priority",
+ "repo": "todo",
+ "split": "heldout",
+ "category": "test-addition",
+ "prompt": "Add unit tests for parse_priority covering valid values, case and surrounding whitespace, and invalid input. Do not change the implementation."
+}

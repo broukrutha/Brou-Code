@@ -1,0 +1,11 @@
+[
+ {
+  "path": "textkit/strings.py",
+  "edits": [
+   {
+    "old": "    return \" \".join(w.capitalize() for w in text.split())\n",
+    "new": "    words = text.split()\n    return \" \".join(w.capitalize() if i == 0 or w.lower() not in SMALL_WORDS else w.lower()\n                    for i, w in enumerate(words))\n"
+   }
+  ]
+ }
+]

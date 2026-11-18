@@ -1,0 +1,20 @@
+[
+ {
+  "path": "shop/cart.py",
+  "edits": [
+   {
+    "old": "    def line_total(",
+    "new": "    def remove(self, name: str) -> None:\n        for i, item in enumerate(self.items):\n            if item.name == name:\n                del self.items[i]\n                return\n        raise KeyError(name)\n\n    def line_total("
+   }
+  ]
+ },
+ {
+  "path": "tests/test_cart.py",
+  "edits": [
+   {
+    "old": "def test_cart_default_promo():",
+    "new": "def test_remove_missing():\n    import pytest\n    with pytest.raises(KeyError):\n        Cart().remove(\"x\")\n\n\ndef test_cart_default_promo():"
+   }
+  ]
+ }
+]

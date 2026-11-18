@@ -1,0 +1,7 @@
+{
+ "id": "add-truncate",
+ "repo": "textkit",
+ "split": "tune",
+ "category": "feature+tests",
+ "prompt": "Add a truncate(text, width) helper that shortens text to at most width characters, ending with '...' when it has to cut, and export it from the textkit package. Add tests for it."
+}

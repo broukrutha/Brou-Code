@@ -1,0 +1,30 @@
+[
+ {
+  "path": "textkit/strings.py",
+  "edits": [
+   {
+    "old": "def title_case(text):",
+    "new": "def truncate(text, width):\n    \"\"\"Shorten to at most `width` chars, ending with '...' when cut.\"\"\"\n    if len(text) <= width:\n        return text\n    return text[: max(0, width - 3)] + \"...\"\n\n\ndef title_case(text):"
+   }
+  ]
+ },
+ {
+  "path": "textkit/__init__.py",
+  "edits": [
+   {
+    "old": "from .strings import slugify, title_case, word_count\n\n__all__ = [\"slugify\", \"title_case\", \"word_count\"]",
+    "new": "from .strings import slugify, title_case, truncate, word_count\n\n__all__ = [\"slugify\", \"title_case\", \"truncate\", \"word_count\"]"
+   }
+  ]
+ },
+ {
+  "path": "tests/test_truncate.py",
+  "create": true,
+  "edits": [
+   {
+    "old": "",
+    "new": "from textkit import truncate\n\n\ndef test_truncate():\n    assert truncate(\"hello world\", 8) == \"hello...\"\n    assert truncate(\"hi\", 8) == \"hi\"\n"
+   }
+  ]
+ }
+]

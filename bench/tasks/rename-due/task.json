@@ -1,0 +1,7 @@
+{
+ "id": "rename-due",
+ "repo": "todo",
+ "split": "heldout",
+ "category": "refactor-multifile",
+ "prompt": "Rename the Task field `due` to `due_date` everywhere in the todo package. Files saved by older versions use the JSON key \"due\" and must still load; new files should be written with \"due_date\"."
+}

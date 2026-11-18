@@ -1,0 +1,53 @@
+# Copy to %USERPROFILE%\.codeagent\config.toml (Windows) or ~/.codeagent/config.toml.
+# This file lives OUTSIDE your repositories. Never put API keys here; use api_key_env.
+
+default_profile = "local"
+
+[profiles.local]                      # Ollama (default port 11434)
+kind = "openai"
+base_url = "http://127.0.0.1:11434/v1"
+model = "qwen3:4b-instruct-2507-q4_K_M"
+tool_mode = "json"                    # json = prompt protocol + JSON grammar; works on any server
+json_response_format = true
+temperature = 0.0
+max_tokens = 1024
+# Ollama's OpenAI endpoint ignores num_ctx; set the context once with:
+#   $env:OLLAMA_CONTEXT_LENGTH = "16384"   before `ollama serve`
+
+[profiles.llamacpp]                   # llama.cpp llama-server or llama-cpp-python server
+kind = "openai"
+base_url = "http://127.0.0.1:8080/v1"
+model = "Qwen3-4B-Instruct-2507-Q4_K_M"
+tool_mode = "json"
+
+[profiles.remote]                     # your GPU box / hosted endpoint serving an open model
+kind = "openai"
+base_url_env = "CODEAGENT_REMOTE_BASE_URL" # e.g. https://my-gpu-host:8000/v1, set in the environment
+api_key_env = "CODEAGENT_REMOTE_API_KEY"
+model = "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+tool_mode = "native"                  # vLLM: --enable-auto-tool-choice --tool-call-parser qwen3_coder
+max_tokens = 2048
+
+[runner]
+mode = "podman"                       # podman | docker | local (local = no isolation, explicit opt-in)
+image = "localhost/codeagent-runner:py312"
+test_command = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"]
+# Java/Maven example (target = a test file path inside the repo):
+# image = "localhost/codeagent-runner:jdk21"
+# test_command = ["mvn", "-q", "-o", "test", "-Dsurefire.failIfNoSpecifiedTests=false", "-Dtest={target_class}"]
+# ({target_class} turns src/test/java/com/acme/FooTest.java into com.acme.FooTest; omitted for the full suite)
+timeout_s = 120
+max_output_bytes = 64000
+
+[budgets]
+max_model_calls = 30
+max_wall_s = 1500
+max_repairs = 4
+
+[options]                             # experiment switches; defaults = measured baseline
+dedup_reads = false
+failure_excerpt = "tail"
+impact_hints = false
+
+[approval]
+edits = "ask"                         # ask | auto

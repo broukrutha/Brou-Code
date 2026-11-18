@@ -1,0 +1,7 @@
+{
+ "id": "overdue-excludes-done",
+ "repo": "todo",
+ "split": "tune",
+ "category": "navigation-bugfix",
+ "prompt": "The overdue report lists tasks that are already completed. Completed tasks should never be reported as overdue."
+}

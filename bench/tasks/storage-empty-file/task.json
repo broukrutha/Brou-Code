@@ -1,0 +1,7 @@
+{
+ "id": "storage-empty-file",
+ "repo": "todo",
+ "split": "tune",
+ "category": "bugfix",
+ "prompt": "Loading tasks crashes when the file is empty or does not exist yet. In both cases it should just return an empty list. Add tests."
+}

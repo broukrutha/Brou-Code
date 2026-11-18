@@ -1,0 +1,214 @@
+"""Thin CLI: argument parsing, wiring, and terminal approval. No agent logic lives here."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from .agent import Agent, Budgets, Options, Outcome
+from .config import load_config, resolve_profile, resolve_runner_mode
+from .providers import ProviderError, provider_from_profile
+from .runner import Runner
+from .session import Session, sessions_dir
+from .workspace import Patch, Workspace
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _out(msg: str) -> None:
+    try:
+        print(msg, flush=True)
+    except UnicodeEncodeError:  # legacy Windows code pages
+        print(msg.encode("ascii", "replace").decode(), flush=True)
+
+
+def make_approver(auto: bool):
+    def approve(patch: Patch) -> str:
+        if auto:
+            _out(f"[approve] auto-approved {patch.path} (--yes)")
+            return "yes"
+        if not sys.stdin.isatty():
+            _out("[approve] no interactive terminal and --yes not given; rejecting patch")
+            return "no"
+        while True:
+            ans = input(f"Apply this patch to {patch.path}? [y]es / [n]o / [q]uit: ").strip().lower()
+            if ans in ("y", "yes"):
+                return "yes"
+            if ans in ("n", "no"):
+                return "no"
+            if ans in ("q", "quit"):
+                return "quit"
+    return approve
+
+
+def build_runner(cfg: dict, ws: Workspace, args) -> Runner:
+    rc = cfg["runner"]
+    mode = resolve_runner_mode(getattr(args, "runner", None) or rc.get("mode", "auto"))
+    test_cmd = rc["test_command"]
+    if getattr(args, "test_cmd", None):
+        test_cmd = args.test_cmd.split()
+        if "{target}" not in test_cmd:
+            test_cmd.append("{target}")
+    return Runner(ws, test_cmd, mode=mode, image=rc.get("image", ""), timeout_s=int(rc.get("timeout_s", 120)),
+                  max_output_bytes=int(rc.get("max_output_bytes", 64000)))
+
+
+def build_agent(cfg: dict, args, session: Session) -> Agent:
+    ws = Workspace(args.repo)
+    profile = resolve_profile(cfg, args.profile)
+    provider = provider_from_profile(profile, allow_remote=args.allow_remote)
+    if not provider.is_local:
+        _out(f"[warning] remote inference selected: repository content will be sent to {profile.get('base_url_env') or profile.get('base_url')}")
+    runner = build_runner(cfg, ws, args)
+    budgets = Budgets(**cfg.get("budgets", {}))
+    if args.max_calls:
+        budgets.max_model_calls = args.max_calls
+    opts = Options(**cfg.get("options", {}))
+    auto = args.yes or cfg.get("approval", {}).get("edits") == "auto"
+    _out(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id}")
+    return Agent(ws, provider, runner, session, make_approver(auto), budgets, opts, ui=_out)
+
+
+def report(outcome: Outcome) -> int:
+    _out("\n" + "=" * 70)
+    _out(f"RESULT: {outcome.status.upper()} - {outcome.stop_reason}")
+    _out("=" * 70)
+    _out("Final diff:" if outcome.diff else "Final diff: (no changes)")
+    if outcome.diff:
+        _out(outcome.diff.rstrip())
+    _out("\nTests executed:")
+    for t in outcome.tests:
+        _out(f"  [{t['by']:>10}] {' '.join(t['command'][-4:])} -> exit {t['exit_code']} ({t['duration_s']}s)"
+             f"{' TIMEOUT' if t['timed_out'] else ''}")
+    if not outcome.tests:
+        _out("  (none)")
+    c = outcome.counters
+    _out(f"\nUsage: {c['model_calls']} model calls, {c['prompt_tokens']} input + {c['completion_tokens']} output tokens, "
+         f"{c['tool_calls']} tool calls, {c['format_errors']} invalid actions, {c['repairs']} repair cycles, "
+         f"model {c['model_time_s']:.1f}s, tests {c['test_time_s']:.1f}s, wall {c['wall_s']:.1f}s")
+    if outcome.unresolved:
+        _out("Unresolved:")
+        for u in outcome.unresolved:
+            _out(f"  - {u}")
+    _out(f"Session: {outcome.session_id} (trace: {sessions_dir() / outcome.session_id / 'trace.jsonl'})")
+    return 0 if outcome.status == "verified" else 1
+
+
+def cmd_run(args) -> int:
+    cfg = load_config(args.config)
+    args.repo = os.path.abspath(args.repo)
+    session = Session.create(args.repo, args.task)
+    try:
+        agent = build_agent(cfg, args, session)
+    except (ProviderError, RuntimeError, KeyError) as exc:
+        _out(f"error: {exc}")
+        return 2
+    return report(agent.run(args.task))
+
+
+def cmd_resume(args) -> int:
+    cfg = load_config(args.config)
+    args.repo = os.path.abspath(args.repo)
+    session = Session.load(args.session) if args.session else Session.latest_for(args.repo)
+    if session is None:
+        _out("no session to resume for this repository")
+        return 2
+    if session.data["status"] in ("verified",):
+        _out(f"session {session.id} already completed")
+        return 0
+    args.repo = session.data["repo_root"]
+    try:
+        agent = build_agent(cfg, args, session)
+    except (ProviderError, RuntimeError, KeyError) as exc:
+        _out(f"error: {exc}")
+        return 2
+    return report(agent.resume())
+
+
+def cmd_sessions(args) -> int:
+    for p in sorted(sessions_dir().glob("*/state.json"))[-20:]:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        _out(f"{d['id']}  {d['status']:<16} {d['repo_root']}  {d['task'][:50]!r}")
+    return 0
+
+
+def cmd_fixture(args) -> int:
+    src = PROJECT_ROOT / "fixtures" / args.name
+    if not src.is_dir():
+        _out(f"unknown fixture '{args.name}'. Available: {', '.join(p.name for p in (PROJECT_ROOT / 'fixtures').iterdir())}")
+        return 2
+    dest = Path(args.dest).resolve()
+    if dest.exists() and any(dest.iterdir()):
+        _out(f"{dest} exists and is not empty")
+        return 2
+    shutil.copytree(src, dest, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"), dirs_exist_ok=True)
+    git_init(dest)
+    _out(f"fixture '{args.name}' created at {dest} (git initialised, one commit)")
+    return 0
+
+
+def git_init(dest: Path) -> None:
+    env = {**os.environ, "GIT_AUTHOR_NAME": "codeagent", "GIT_AUTHOR_EMAIL": "codeagent@example.invalid",
+           "GIT_COMMITTER_NAME": "codeagent", "GIT_COMMITTER_EMAIL": "codeagent@example.invalid"}
+    for cmd in (["git", "init", "-q"], ["git", "config", "core.autocrlf", "false"], ["git", "add", "-A"],
+                ["git", "commit", "-q", "-m", "fixture"]):
+        subprocess.run(cmd, cwd=dest, check=True, env=env, capture_output=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="codeagent", description="Terminal coding assistant using open models.")
+    ap.add_argument("--config", help="config file (default: ~/.codeagent/config.toml)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def common(p):
+        p.add_argument("--repo", default=".", help="repository root (default: current directory)")
+        p.add_argument("--profile", help="inference profile from config (local, llamacpp, remote, ...)")
+        p.add_argument("--allow-remote", action="store_true", help="confirm sending repository content to a non-local endpoint")
+        p.add_argument("--runner", choices=["auto", "podman", "docker", "local"], help="test runner isolation")
+        p.add_argument("--test-cmd", help="override test command, e.g. \"python -m pytest -q\"")
+        p.add_argument("--yes", "-y", action="store_true", help="auto-approve proposed edits")
+        p.add_argument("--max-calls", type=int, help="model call budget")
+
+    p = sub.add_parser("run", help="run a task")
+    p.add_argument("task")
+    common(p)
+    p.set_defaults(fn=cmd_run)
+
+    p = sub.add_parser("resume", help="resume the latest (or given) session for --repo")
+    p.add_argument("session", nargs="?")
+    common(p)
+    p.set_defaults(fn=cmd_resume)
+
+    p = sub.add_parser("doctor", help="check endpoint, model, a structured tool call and a real edit")
+    common(p)
+    p.set_defaults(fn=lambda a: __import__("codeagent.doctor", fromlist=["x"]).cmd_doctor(a))
+
+    p = sub.add_parser("sessions", help="list recent sessions")
+    p.set_defaults(fn=cmd_sessions)
+
+    p = sub.add_parser("fixture", help="create a fixture repository (e.g. 'shop')")
+    p.add_argument("name")
+    p.add_argument("dest")
+    p.set_defaults(fn=cmd_fixture)
+
+    p = sub.add_parser("bench", help="run the benchmark harness")
+    p.add_argument("--profile")
+    p.add_argument("--allow-remote", action="store_true")
+    p.add_argument("--split", default="all", choices=["tune", "heldout", "all"])
+    p.add_argument("--tasks", help="comma-separated task ids")
+    p.add_argument("--variant", default="baseline")
+    p.add_argument("--trials", type=int, default=1)
+    p.add_argument("--out", default="bench/results")
+    p.add_argument("--server-pid", type=int, help="PID of local inference server, for peak-memory sampling")
+    p.set_defaults(fn=lambda a: __import__("codeagent.bench", fromlist=["x"]).cmd_bench(a))
+
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

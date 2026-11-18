@@ -1,0 +1,7 @@
+{
+ "id": "cart-remove",
+ "repo": "shop",
+ "split": "heldout",
+ "category": "feature",
+ "prompt": "Add a Cart.remove(name) method that removes the item with that name from the cart. Removing a name that is not in the cart should raise KeyError. Add tests."
+}

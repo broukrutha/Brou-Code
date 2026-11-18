@@ -1,3 +1,4 @@
+import ast
 from contextlib import contextmanager
 import difflib
 import hashlib
@@ -118,6 +119,11 @@ def prepare(ws, edits, seen):
         after = before.replace(old, new, 1)
         if len(after.encode()) > MAX_FILE:
             raise ValueError("Edited file exceeds size bound")
+        if name.endswith(".py"):
+            try:
+                ast.parse(after, filename=name)
+            except (SyntaxError, RecursionError) as exc:
+                raise ValueError(f"Proposed Python edit does not parse: {exc}") from exc
         pending.append(dict(path=name, before=before, after=after))
     return pending
 

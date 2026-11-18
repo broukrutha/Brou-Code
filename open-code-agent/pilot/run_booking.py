@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from codeagent.agent import engage
+from codeagent.trial import trial
 from codeagent.models import Endpoint, Script, action
 from codeagent.receipt import receipt as make_receipt
 from codeagent.runner import run_tests
@@ -47,6 +48,7 @@ def main():
     parser.add_argument("checkout", type=Path, help="Local Ai-Calling-Agent repository at the pinned revision")
     parser.add_argument("--profile", choices=["fixture","local"], default="fixture")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--trial", action="store_true", help="Use disposable trial with baseline failure localization")
     args = parser.parse_args()
     data = (args.checkout / SOURCE).read_bytes().replace(b"\r\n", b"\n").rstrip(b"\n") + b"\n"
     if hashlib.sha256(data).hexdigest() != SOURCE_HASH:
@@ -73,7 +75,12 @@ def main():
                        model=model.model, before=before, synthetic_records=True)
         start = time.perf_counter()
         try:
-            state = engage(root,file,REQUEST,model,lambda _:True,acceptance=CONTRACT)
+            if args.trial:
+                patchfile = Path(tmp)/"candidate.patch"
+                state = trial(root,file,REQUEST,model,lambda _:True,CONTRACT,patchfile)
+                receipt["exported_patch"] = patchfile.read_text() if patchfile.exists() else None
+            else:
+                state = engage(root,file,REQUEST,model,lambda _:True,acceptance=CONTRACT)
         except (ValueError, OSError, KeyError) as exc:
             state = json.loads(file.read_text()) if file.exists() else {}
             state.update(passed=False,reason=str(exc))

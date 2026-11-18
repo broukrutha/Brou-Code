@@ -147,3 +147,58 @@ class PilotEdges(unittest.TestCase):
         result=ws.search("provider booking UID")
         self.assertEqual(result["lines"][0][:2],["logic.py",1])
         self.assertIsInstance(ws.search("cal_booking_uid"),list)
+
+    def trial(self, approve=lambda _:True):
+        from codeagent.trial import trial
+        model=Script([action("read",path="logic.py",start=1,end=4),
+                      action("propose",edits=[dict(path="logic.py",old="False",new="True")],test="test_logic.py")])
+        return trial(self.root,self.journal,"Enable",model,approve,self.suite,self.base/"patch.diff",show=lambda _:None)
+
+    def test_verified_patch_applies_to_dirty_source(self):
+        self.subject.write_text("# user work\nenabled = False\n")
+        initial=self.subject.read_bytes()
+        self.assertTrue(self.trial()["passed"])
+        self.assertEqual(self.subject.read_bytes(),initial)
+        patchfile = self.base/"patch.diff"
+        subprocess.run(["git","-C",str(self.root),"apply","--check",str(patchfile)],check=True)
+        subprocess.run(["git","-C",str(self.root),"apply",str(patchfile)],check=True)
+        self.assertEqual(self.subject.read_text(),"# user work\nenabled = True\n")
+
+    def test_failed_trial_never_exports(self):
+        self.suite.write_text(SIMPLE.replace("assertTrue(True)","fail()"))
+        initial=self.subject.read_bytes()
+        with self.assertRaisesRegex(ValueError,"Script exhausted"):
+            self.trial()
+        self.assertFalse((self.base/"patch.diff").exists())
+        self.assertEqual(initial,self.subject.read_bytes())
+
+    def test_trial_catches_source_drift(self):
+        def change(_):
+            self.subject.write_text("# edited externally")
+            return True
+        with self.assertRaisesRegex(ValueError,"Source changed during trial"):
+            self.trial(change)
+        self.assertFalse((self.base/"patch.diff").exists())
+        self.assertEqual(self.subject.read_text(),"# edited externally")
+
+    def test_syntax_error_caught_before_writing(self):
+        from codeagent.workspace import prepare
+        ws=Workspace(self.root)
+        with self.assertRaisesRegex(ValueError,"does not parse"):
+            prepare(ws,[dict(path="logic.py",old="False",new="(")],ws.snapshot())
+        self.assertIn("False",self.subject.read_text())
+
+    def test_traceback_localization_uses_project_code(self):
+        from codeagent.trial import failing_frame
+        self.subject.write_text("def compute():\n    return 1/0\n")
+        log = 'File "/work/.codeagent-check.py", line 55\nFile "/work/logic.py", line 2'
+        frame = failing_frame(Workspace(self.root),log)
+        self.assertEqual((frame["path"],frame["start"],frame["end"]),("logic.py",1,2))
+        self.assertNotIn("codeagent-check",str(frame))
+
+    def test_exported_receipt_binds_patch(self):
+        import hashlib
+        from codeagent.receipt import receipt
+        s=self.trial()
+        self.assertTrue(receipt(s)["patch_exported"])
+        self.assertEqual(receipt(s)["patch_sha256"],hashlib.sha256((self.base/"patch.diff").read_bytes()).hexdigest())

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import uuid
 
+from .trial import trial
 from .receipt import receipt
 from .agent import engage, terminal
 from .models import Endpoint, Script, validate
@@ -44,10 +45,11 @@ def doctor(model):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["run","ask","resume","doctor","receipt"])
+    parser.add_argument("command", choices=["run","ask","resume","doctor","receipt","trial"])
     parser.add_argument("request", nargs="?")
     parser.add_argument("--profile", choices=["local","remote","fixture"], default="local")
     parser.add_argument("--acceptance", type=Path, help="External unittest suite required for success")
+    parser.add_argument("--output", type=Path, help="New external patch file for a trial")
     args = parser.parse_args()
     try:
         if args.command == "receipt":
@@ -71,9 +73,15 @@ def main():
             raise ValueError("Use a session from the codeagent sessions directory")
         print("Session:", file)
         with workspace_lock(parent, Path.cwd()):
-            state = engage(Path.cwd(), file, args.request, model,
-                           lambda q: input(q+" [y/N] ").strip().lower() in {"y","yes"},
-                           resume=args.command=="resume", navigation=args.command=="ask", acceptance=args.acceptance)
+            def approve(question):
+                return input(question+" [y/N] ").strip().lower() in {"y","yes"}
+            if args.command == "trial":
+                if not args.acceptance or not args.output:
+                    raise ValueError("trial requires --acceptance and --output")
+                state = trial(Path.cwd(), file, args.request, model, approve, args.acceptance, args.output)
+            else:
+                state = engage(Path.cwd(), file, args.request, model, approve,
+                               resume=args.command=="resume", navigation=args.command=="ask", acceptance=args.acceptance)
         return 0 if state["passed"] or "answer" in state else 1
     except (KeyboardInterrupt, EOFError):
         return 130

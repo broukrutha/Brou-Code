@@ -28,7 +28,7 @@ try {
     }
     $env:PYTHONPATH = $PSScriptRoot
     if ($ProfileName -eq 'local') { $env:CODEAGENT_TOOL_FORMAT = 'json' }
-    & py -3 (Join-Path $PSScriptRoot 'pilot/run_booking.py') $Checkout --profile $ProfileName --output $Output
+    & py -3 (Join-Path $PSScriptRoot 'pilot/run_booking.py') $Checkout --profile $ProfileName --trial --output $Output
     $result = $LASTEXITCODE
     if (Test-Path $Output) { Write-Host "Review evidence: $Output" }
     if ($result -ne 0) { throw "Pilot did not pass (exit $result)." }

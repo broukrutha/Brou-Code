@@ -22,3 +22,5 @@ The tasks are small, scripted, and reused across trials. The 72 attempts represe
 [Initial development data](results/initial.json) · [Paired raw rows](results/paired.json) · [Example execution trace](results/discount-trace.json)
 
 For Windows local memory sampling run `& .\bench\measure-local.ps1` from the installed project root. It samples the combined working set of Ollama processes every 500 ms, including server overhead and possible shared pages. Set CODEAGENT_MODEL_REVISION to the digest from your serving runtime. For remote cost estimates set CODEAGENT_INPUT_USD_PER_M and CODEAGENT_OUTPUT_USD_PER_M to your provider's USD prices per million tokens. The harness derives usage from endpoint responses and includes failed attempts when computing tokens per accepted task. A missing usage count yields null.
+
+Subsequent work ran a real Qwen 7B checkpoint on a booking persistence ticket. The live findings, including failed runs, are recorded in [the pilot report](PILOT.md#live-model-findings).

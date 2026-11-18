@@ -52,7 +52,7 @@ $env:CODEAGENT_MODEL = Read-Host 'Exact served model ID'
 & $agent run $task --profile remote
 ```
 
-Only explicitly selecting remote sends task and repository excerpts to the configured endpoint. `config.example.ps1` lists configuration variables. The inference adapter expects OpenAI-compatible model listing, chat completions and function calls.
+Only explicitly selecting remote sends task and repository excerpts to the configured endpoint. `config.example.ps1` lists configuration variables. The inference adapter expects OpenAI-compatible model listing and chat completions. It supports native function calls and an optional JSON Schema action format (`CODEAGENT_TOOL_FORMAT=json`) for runtimes with constrained decoding.
 
 ## Controller and runner
 
@@ -95,4 +95,4 @@ The repository has the project-scoped Ponytail skill in `.agents/skills/ponytail
 
 ## Startup pilot: retry-safe bookings
 
-Run a real booking-persistence ticket with an operator-owned acceptance suite and export a review receipt. The pilot includes the exact PowerShell commands, a pinned source revision, seven product checks and repeated results. [Pilot guide](PILOT.md)
+Run a real booking-persistence ticket with an operator-owned acceptance suite and export a review receipt. In PowerShell, run `./pilot.ps1` for the known-good replay or `./pilot.ps1 -ProfileName local` to evaluate your model. The `codeagent trial` command uses a disposable copy and exports a patch only after verification. Three completed live Qwen 7B attempts failed to solve this ticket. The pilot includes the exact PowerShell commands, a pinned source revision, seven product checks and repeated results. [Pilot guide](PILOT.md)

@@ -17,7 +17,7 @@ def terminal(value):
     print("".join(c if c in "\n\t" or c.isprintable() else repr(c)[1:-1] for c in str(value)))
 
 
-def engage(root, file, task, model, approve, *, resume=False, compact=True, show=terminal, navigation=False, acceptance=None):
+def engage(root, file, task, model, approve, *, resume=False, compact=True, show=terminal, navigation=False, acceptance=None, failure_frame=None):
     ws = Workspace(root)
     start = time.perf_counter()
     if resume:
@@ -32,6 +32,9 @@ def engage(root, file, task, model, approve, *, resume=False, compact=True, show
                  base=git(ws.root, "rev-parse", "HEAD").strip(), branch=git(ws.root,"rev-parse","--abbrev-ref","HEAD").strip(), phase="inspection", snapshot=ws.snapshot(), seen={}, pending=[], applied=[], calls=0,
                  history=[{"git_status": status[:2000], "files": ws.names[:80]}], trace=[],
                  tests=[], requests=0, navigation=navigation, compact=compact, elapsed=0)
+        if failure_frame:
+            s["history"][0]["failure_frame"] = failure_frame
+            s["seen"][failure_frame["path"]] = digest(ws.data(failure_frame["path"]))
         show("Git status: " + (status or "clean"))
     configured = s.get("acceptance")
     if resume and acceptance and (not configured or str(Path(acceptance).resolve()) != configured["path"]):

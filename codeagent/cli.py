@@ -57,7 +57,7 @@ def build_runner(cfg: dict, ws: Workspace, args) -> Runner:
                   max_output_bytes=int(rc.get("max_output_bytes", 64000)))
 
 
-def build_agent(cfg: dict, args, session: Session) -> Agent:
+def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Agent:
     ws = Workspace(args.repo)
     profile = resolve_profile(cfg, args.profile)
     provider = provider_from_profile(profile, allow_remote=args.allow_remote)
@@ -71,8 +71,8 @@ def build_agent(cfg: dict, args, session: Session) -> Agent:
     if profile.get("edit_format") and "edit_format" not in cfg.get("options", {}):
         opts.edit_format = profile["edit_format"]  # the edit format is coupled to the model's decoding mode
     auto = args.yes or cfg.get("approval", {}).get("edits") == "auto"
-    _out(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id}")
-    return Agent(ws, provider, runner, session, make_approver(auto), budgets, opts, ui=_out)
+    ui(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id}")
+    return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui)
 
 
 def _known(cls, values: dict, section: str) -> dict:
@@ -195,6 +195,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("doctor", help="check endpoint, model, a structured tool call and a real edit")
     common(p)
     p.set_defaults(fn=lambda a: __import__("codeagent.doctor", fromlist=["x"]).cmd_doctor(a))
+
+    p = sub.add_parser("ui", help="local web UI: run tasks, review diffs, approve, see tests")
+    common(p)
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
+    p.set_defaults(fn=lambda a: __import__("codeagent.webui", fromlist=["x"]).cmd_ui(a))
 
     p = sub.add_parser("sessions", help="list recent sessions")
     p.set_defaults(fn=cmd_sessions)

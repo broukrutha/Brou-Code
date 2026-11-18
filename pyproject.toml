@@ -19,5 +19,8 @@ codeagent = "codeagent.cli:main"
 [tool.setuptools]
 packages = ["codeagent"]
 
+[tool.setuptools.package-data]
+codeagent = ["ui.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

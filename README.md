@@ -74,12 +74,30 @@ codeagent doctor --profile remote --allow-remote
 codeagent run "..." --profile remote --allow-remote
 ```
 
+## Web UI
+
+```powershell
+codeagent ui                                   # opens http://127.0.0.1:8765 in your browser
+codeagent ui --repo C:\src\my-project --profile local --runner podman
+```
+
+Pick a demo repository or type a folder path, describe the change, and press **Run task**. Each proposed
+edit appears as a diff with **Apply / Reject / Stop run** (keys `y` / `n`). The page shows the steps live,
+then the tests that ran, token usage and the final diff. It drives the same controller as `codeagent run`:
+the same path checks, hash-checked writes, and test-verified finish. The server listens on 127.0.0.1
+only and rejects requests without the page's per-launch token.
+
+![Reviewing a proposed edit](docs/img/ui-review.png)
+
+![Result after approval](docs/img/ui-result.png)
+
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `codeagent run "<task>" [--repo DIR] [--profile P] [--yes] [--runner podman\|local]` | Run a task. Asks `[y]es/[n]o/[q]uit` for every patch unless `--yes`. |
 | `codeagent resume [SESSION]` | Continue the latest (or a given) interrupted session for `--repo`. Re-checks the tree first. |
+| `codeagent ui [--repo DIR] [--profile P] [--port 8765]` | Local web UI: run a task, review and approve diffs in the browser, see tests and usage. |
 | `codeagent doctor [--profile P]` | Connectivity, model identity, one structured tool call, one real edit on a throwaway repo. |
 | `codeagent sessions` | List recent sessions (`~/.codeagent/sessions`, or `$env:CODEAGENT_HOME`). |
 | `codeagent fixture shop DIR` | Create a fixture repo (`shop`, `textkit`, `todo`) with a git commit. |

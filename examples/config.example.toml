@@ -7,8 +7,9 @@ default_profile = "local"
 kind = "openai"
 base_url = "http://127.0.0.1:11434/v1"
 model = "qwen3:4b-instruct-2507-q4_K_M"
-tool_mode = "json"                    # json = prompt protocol + JSON grammar; works on any server
-json_response_format = true
+tool_mode = "json"                    # prompt protocol; works on any OpenAI-compatible server
+edit_format = "blocks"                # code goes in SEARCH/REPLACE text, not JSON strings (measured: see docs/benchmark.md)
+json_response_format = false          # must be false with blocks (a JSON grammar forbids text after the JSON)
 temperature = 0.0
 max_tokens = 1024
 # Ollama's OpenAI endpoint ignores num_ctx; set the context once with:
@@ -17,8 +18,10 @@ max_tokens = 1024
 [profiles.llamacpp]                   # llama.cpp llama-server or llama-cpp-python server
 kind = "openai"
 base_url = "http://127.0.0.1:8080/v1"
-model = "Qwen3-4B-Instruct-2507-Q4_K_M"
+model = "Qwen3-4B-Instruct-2507-Q4_K_M"      # the exact configuration benchmarked
 tool_mode = "json"
+edit_format = "blocks"
+json_response_format = false
 
 [profiles.remote]                     # your GPU box / hosted endpoint serving an open model
 kind = "openai"
@@ -46,8 +49,9 @@ max_repairs = 4
 
 [options]                             # experiment switches; defaults = measured baseline
 dedup_reads = false
-failure_excerpt = "tail"
+failure_excerpt = "tail"              # "structured": assertion + repo frames only (useful for long Maven logs)
 impact_hints = false
+check_requested_tests = false
 
 [approval]
 edits = "ask"                         # ask | auto

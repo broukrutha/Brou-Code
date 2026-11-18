@@ -107,3 +107,10 @@ def test_lenient_match_tolerates_collapsed_blank_lines(tmp_path):
     out3 = lenient_replace(src, 'def a():\n    """A."""\n    return 1\ndef b():', 'def a():\n    """A."""\n    return 42\ndef b():')
     assert out3 == src.replace("return 1", "return 42")
     assert lenient_replace(src + src, "def b():\n    return 2", "x") is None  # ambiguous
+
+
+def test_copied_line_number_prefixes_are_stripped(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py", [{"old": " 6| def discounted_price(price, percent=None):",
+                                                  "new": " 6| def discounted_price(price, percent=None):  # noqa"}])
+    assert "+def discounted_price(price, percent=None):  # noqa" in p.diff

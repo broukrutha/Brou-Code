@@ -24,13 +24,14 @@ DEFAULTS: dict = {
     "default_profile": "local",
     "profiles": {
         # Ollama on Windows/Linux/macOS: `ollama pull qwen3:4b-instruct-2507-q4_K_M`
+        # edit_format "blocks" + no JSON grammar: measured 6/13 vs 2/13 tasks for Qwen3-4B (docs/benchmark.md)
         "local": {"kind": "openai", "base_url": "http://127.0.0.1:11434/v1",
-                  "model": "qwen3:4b-instruct-2507-q4_K_M", "tool_mode": "json", "temperature": 0.0,
-                  "max_tokens": 1024, "timeout_s": 300},
+                  "model": "qwen3:4b-instruct-2507-q4_K_M", "tool_mode": "json", "edit_format": "blocks",
+                  "json_response_format": False, "temperature": 0.0, "max_tokens": 1024, "timeout_s": 300},
         # llama.cpp `llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --port 8080 -c 16384 --jinja`
         "llamacpp": {"kind": "openai", "base_url": "http://127.0.0.1:8080/v1",
-                     "model": "Qwen3-4B-Instruct-2507-Q4_K_M", "tool_mode": "json", "temperature": 0.0,
-                     "max_tokens": 1024, "timeout_s": 300},
+                     "model": "Qwen3-4B-Instruct-2507-Q4_K_M", "tool_mode": "json", "edit_format": "blocks",
+                     "json_response_format": False, "temperature": 0.0, "max_tokens": 1024, "timeout_s": 300},
         # Any OpenAI-compatible server you run on a GPU box (vLLM, SGLang, llama-server, ...).
         "remote": {"kind": "openai", "base_url_env": "CODEAGENT_REMOTE_BASE_URL",
                    "api_key_env": "CODEAGENT_REMOTE_API_KEY", "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct",

@@ -108,7 +108,7 @@ def cmd_doctor(args) -> int:
         session = Session.create(str(repo), "doctor", base_dir=Path(tmp) / "sessions")
         agent = Agent(ws, provider, Runner(ws, ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"], timeout_s=60),
                       session, approver=lambda p: "yes", budgets=Budgets(max_model_calls=8, max_wall_s=600),
-                      options=Options(), ui=lambda m: None)
+                      options=Options(edit_format=profile.get("edit_format", "json")), ui=lambda m: None)
         t0 = time.monotonic()
         out = agent.run("greet() is missing a space after the comma. Fix it and run the tests.")
         c = out.counters

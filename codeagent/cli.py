@@ -68,6 +68,8 @@ def build_agent(cfg: dict, args, session: Session) -> Agent:
     if args.max_calls:
         budgets.max_model_calls = args.max_calls
     opts = Options(**_known(Options, cfg.get("options", {}), "options"))
+    if profile.get("edit_format") and "edit_format" not in cfg.get("options", {}):
+        opts.edit_format = profile["edit_format"]  # the edit format is coupled to the model's decoding mode
     auto = args.yes or cfg.get("approval", {}).get("edits") == "auto"
     _out(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id}")
     return Agent(ws, provider, runner, session, make_approver(auto), budgets, opts, ui=_out)

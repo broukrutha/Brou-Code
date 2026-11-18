@@ -232,3 +232,28 @@ def test_blocks_edit_format_end_to_end(shop):
                        options=Options(edit_format="blocks"))
     out = agent.run(TASK)
     assert out.status == "verified" and "SEARCH/REPLACE" in agent.session.data["messages"][0]["content"]
+
+
+def test_blocks_two_step_header_then_blocks(shop):
+    header = '{"tool": "propose_patch", "args": {"path": "shop/pricing.py"}}'
+    blocks = ('<<<<<<< SEARCH\n    percent = percent or DEFAULT_PROMO_PERCENT\n=======\n'
+              '    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n>>>>>>> REPLACE\n')
+    agent = make_agent(shop, [READ_PRICING, header, blocks, {"tool": "run_tests", "args": {}}, {"tool": "finish", "args": {"summary": "x"}}],
+                       options=Options(edit_format="blocks"))
+    out = agent.run(TASK)
+    assert out.status == "verified" and out.counters["format_errors"] == 0
+    assert any("Header received" in m["content"] for m in agent.session.data["messages"])
+
+
+def test_requested_test_check_rejects_first_finish(shop):
+    fix = {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [
+        {"old": "    percent = percent or DEFAULT_PROMO_PERCENT\n", "new": "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"}]}}
+    script = [READ_PRICING, fix, {"tool": "run_tests", "args": {}}, {"tool": "finish", "args": {"summary": "x"}},
+              {"tool": "read_file", "args": {"path": "tests/test_pricing.py"}}, ADD_TEST,
+              {"tool": "run_tests", "args": {}}, {"tool": "finish", "args": {"summary": "x"}}]
+    agent = make_agent(shop, script, options=Options(check_requested_tests=True, impact_hints=True))
+    out = agent.run(TASK)
+    msgs = [m["content"] for m in agent.session.data["messages"]]
+    assert any("no test file was changed" in m for m in msgs)
+    assert any("Other references" in m and "shop/cart.py" in m for m in msgs)  # call-site hint
+    assert out.status == "verified" and "tests/test_pricing.py" in out.diff

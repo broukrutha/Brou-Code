@@ -61,6 +61,7 @@ class Options:
     read_max_lines: int = 200
     impact_hints: bool = False        # after an edit, list other references to the changed functions
     edit_format: str = "json"         # "json": edits inside the JSON args | "blocks": SEARCH/REPLACE text blocks
+    check_requested_tests: bool = False  # reject the first `finish` if the task asks for a test and none changed
 
 
 @dataclass
@@ -245,6 +246,14 @@ class Agent:
         call = reply.tool_call
         err = reply.parse_error
         args = {}
+        if self.opts.edit_format == "blocks":
+            call, err, pending_reply = self._blocks_protocol(reply, call, err)
+            if pending_reply:
+                self.session.trace("model", latency_s=round(reply.latency_s, 3), prompt_tokens=reply.prompt_tokens,
+                                   completion_tokens=reply.completion_tokens, tool="propose_patch(header)")
+                self._tool_result("propose_patch", pending_reply)
+                self.session.save()
+                return None
         if call and not err:
             try:
                 args = validate_call(call.name, call.args)
@@ -278,6 +287,27 @@ class Agent:
                            result_chars=len(d["messages"][-1].get("content") or ""))
         self.session.save()
         return result if isinstance(result, Stop) else None
+
+    def _blocks_protocol(self, reply: ModelReply, call, err):
+        """Blocks edit format, two-step tolerant: small models often end their turn right after the
+        JSON header line. Accept the header, ask for the blocks, and accept a blocks-only next turn."""
+        from .providers import ToolCall, parse_edit_blocks
+        d = self.session.data
+        pending = d.get("pending_patch_header")
+        if pending and "<<<<<<< SEARCH" in (reply.text or ""):
+            blocks = parse_edit_blocks(reply.text)
+            d["pending_patch_header"] = None
+            if not blocks:
+                return None, "malformed SEARCH/REPLACE block: use <<<<<<< SEARCH, =======, >>>>>>> REPLACE each on its own line", None
+            if call is None or call.name != "propose_patch":
+                call = ToolCall("propose_patch", {**pending, "edits": blocks})
+            return call, None, None
+        d["pending_patch_header"] = None
+        if call and not err and call.name == "propose_patch" and not call.args.get("edits"):
+            d["pending_patch_header"] = {k: v for k, v in call.args.items() if k in ("path", "create")}
+            return None, None, (f"Header received for {call.args.get('path')}. Now reply with ONLY the SEARCH/REPLACE "
+                                "block(s) for this file (raw code, no JSON).")
+        return call, err, None
 
     # ================================================================ tools
     def _tool_list_files(self, args: dict):
@@ -436,6 +466,15 @@ class Agent:
         if c["patches_applied"] == 0:
             d["final_summary"] = summary
             return Stop(("no_change", "model finished without changing any file"))
+        if self.opts.check_requested_tests and not d.get("test_reminder_sent"):
+            import re
+            asks = re.search(r"\b(add|write|create|include)\b[^.]*\btests?\b|\bregression tests?\b", d["task"], re.I)
+            touched = any("test" in p["path"].lower() for p in d["patches"] if p["status"] == "applied")
+            if asks and not touched:
+                d["test_reminder_sent"] = True
+                self._tool_result("finish", "Not finished: the task asks for a test, but no test file was changed. "
+                                            "Add a test that fails without your fix, run it, then finish.")
+                return None
         if d["last_full_pass_version"] != d["ws_version"]:
             self.ui("[verify] controller runs the full test suite")
             result = self._tool_run_tests({"target": ""}, controller=True)

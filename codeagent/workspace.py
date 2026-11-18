@@ -242,6 +242,10 @@ class Workspace:
             if not old_s:
                 raise PatchError(f"edit {i}: 'old' must be non-empty text copied from the file")
             count = new.count(old_s)
+            if count == 0 and _LINENO.search(old_s):
+                # the model copied read_file's "N| " prefixes; they are our artifact, never file content
+                old_s, new_s = _strip_linenos(old_s), _strip_linenos(new_s)
+                count = new.count(old_s)
             if count == 0:
                 lenient = lenient_replace(new, old_s, new_s, newline)
                 if lenient is None:
@@ -307,6 +311,17 @@ class Workspace:
                 os.unlink(tmp)
             raise
         return "applied"
+
+
+_LINENO = re.compile(r"^ *\d+\| ?", re.M)
+
+
+def _strip_linenos(text: str) -> str:
+    lines = text.split("\n")
+    nonblank = [l for l in lines if l.strip()]
+    if nonblank and sum(bool(_LINENO.match(l)) for l in nonblank) >= max(1, len(nonblank) // 2):
+        return "\n".join(_LINENO.sub("", l, count=1) for l in lines)
+    return text
 
 
 def lenient_replace(content: str, old: str, new: str, newline: str = "\n") -> str | None:

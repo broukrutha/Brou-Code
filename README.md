@@ -12,6 +12,20 @@ when the test runner returns exit code 0.
 Design notes and the reference-behaviour table: [`docs/research.md`](docs/research.md).
 Measured results: [`docs/benchmark.md`](docs/benchmark.md). A real end-to-end trace: [`docs/demo-trace.md`](docs/demo-trace.md).
 
+## Status (measured 2026-11-18)
+
+| | |
+|---|---|
+| Tested model / runtime | Qwen3-4B-Instruct-2507, GGUF Q4_K_M (unsloth build, 2.50 GB, sha256 `3605803b…c67e597`), llama-cpp-python 0.3.16 server, 16k context, CPU only (4 vCPU) |
+| `codeagent doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s, 5 calls |
+| Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7) |
+| Speed on CPU | ~6 tok/s decode, ~50 tok/s prompt eval; a successful task takes 1.5–4 min |
+| Not tested here | Ollama (its registry is unreachable from the build sandbox), Podman runner (no container runtime in the sandbox), the remote Qwen3-Coder-30B-A3B profile (no GPU endpoint) |
+
+The 4B model is good enough for small, well-localised fixes. It often stops after the first plausible patch
+(see the hidden acceptance failure in [the demo trace](docs/demo-trace.md)), so **review the diff**; "verified"
+means *your* tests pass, not that the change is complete.
+
 ## Quick start (Windows, PowerShell)
 
 ```powershell
@@ -44,7 +58,7 @@ codeagent run "Fix the discount calculation so a zero-percent discount preserves
 If you have no Podman, opt in to running tests directly with `--runner local`. They still get a
 timeout, bounded output, and an environment with secret-looking variables removed, but not a sandbox.
 
-Using llama.cpp instead of Ollama (this is the configuration tested here):
+Using llama.cpp instead of Ollama (this is the configuration that was benchmarked; same GGUF file):
 
 ```powershell
 llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -c 16384 --port 8080 --jinja

@@ -11,8 +11,11 @@ The model only *proposes* actions (one typed tool call per turn). The controller
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
+import re
+import shlex
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -21,8 +24,33 @@ from typing import Callable
 from .providers import ModelReply, Provider, ProviderError
 from .runner import Runner, TestResult, excerpt_structured, excerpt_tail
 from .session import Session
+from .skills import Skill, expand_invocation, skills_prompt
 from .tools import ToolValidationError, prompt_tool_list, validate_call
 from .workspace import Patch, PatchError, PathError, StalePatchError, Workspace, session_diff, sha256_text
+
+
+@dataclass
+class CommandRequest:
+    """An ad-hoc command waiting for the user's approval (approvers also receive Patch objects)."""
+    id: str
+    command: str
+    kind: str = "command"
+
+    @property
+    def path(self) -> str:  # lets approvers that print `.path` show something meaningful
+        return self.command
+
+    @property
+    def diff(self) -> str:
+        return f"$ {self.command}"
+
+
+# Read-only commands that never need approval; destructive or network commands are always refused.
+ALLOW_COMMANDS = ["git status*", "git diff*", "git log*", "git show*", "git branch", "git branch --list*", "git rev-parse*"]
+DENY_COMMANDS = ["git push*", "git reset --hard*", "git clean*", "git checkout -- *", "git restore*", "rm -r*", "rm -f*",
+                 "rmdir *", "del *", "rd /s*", "format *", "shutdown*", "sudo *", "curl *", "wget *", "ssh *", "scp *",
+                 "Invoke-WebRequest*", "iwr *", "powershell*", "pwsh*", "cmd /c*", "bash -c*", "sh -c*"]
+MENTION = re.compile(r"(?<![\w@])@([\w./\\-]+\.[\w]+|[\w./\\-]+/)")
 
 
 class Stop(tuple):
@@ -124,8 +152,15 @@ Approver = Callable[[Patch], str]      # returns "yes" | "no" | "quit"
 class Agent:
     def __init__(self, ws: Workspace, provider: Provider, runner: Runner, session: Session,
                  approver: Approver, budgets: Budgets | None = None, options: Options | None = None,
-                 ui: Callable[[str], None] = print):
+                 ui: Callable[[str], None] = print, skills: dict[str, Skill] | None = None, project_notes: str = "",
+                 permissions: dict | None = None):
         self.ws, self.provider, self.runner, self.session = ws, provider, runner, session
+        self.skills = skills or {}
+        self.project_notes = project_notes
+        perms = permissions or {}
+        self.allow_commands = list(perms.get("allow_commands", ALLOW_COMMANDS))
+        self.deny_commands = DENY_COMMANDS + list(perms.get("deny_commands", []))
+        self.plan = False
         self.approver = approver
         self.budgets = budgets or Budgets()
         self.opts = options or Options()
@@ -135,8 +170,9 @@ class Agent:
         self._base = {"model_calls": 0, "tokens": 0, "repairs": 0, "wall_s": 0.0}  # budgets are per user turn
 
     # ================================================================ entry points
-    def run(self, task: str | None = None) -> Outcome:
+    def run(self, task: str | None = None, plan: bool = False) -> Outcome:
         d = self.session.data
+        self.plan = plan
         try:
             if d["state"] == State.INSPECT.value:
                 self._inspect(task or d["task"])
@@ -151,12 +187,13 @@ class Agent:
             self.session.trace("cancelled")
             return self._finish("cancelled", "interrupted by user (Ctrl+C); resume with `broucode resume`")
 
-    def follow_up(self, message: str) -> Outcome:
+    def follow_up(self, message: str, plan: bool = False) -> Outcome:
         """Continue the same session with a new user message (like replying in a chat).
         Budgets restart for the new turn; history, read hashes and the patch journal carry over."""
         d, c = self.session.data, self.session.counters
         if d["state"] == State.INSPECT.value:
-            return self.run(message)
+            return self.run(message, plan=plan)
+        self.plan = plan
         self._base = {"model_calls": c["model_calls"], "tokens": c["prompt_tokens"] + c["completion_tokens"],
                       "repairs": c["repairs"], "wall_s": c.get("wall_s", 0.0)}
         self._t0, self._wall_before = time.monotonic(), c.get("wall_s", 0.0)
@@ -164,11 +201,43 @@ class Agent:
         d["action_counts"], d["unresolved"], d["test_reminder_sent"] = {}, [], False
         d["task"] += f"\nFollow-up: {message}"
         d.setdefault("turns", []).append(message)
-        self._add_user(f"Follow-up request from the user: {message}")
+        self._add_user(f"Follow-up request from the user: {self._prepare(message)}")
         self._set_state(State.MODEL)
         d["status"] = "running"
         self.session.trace("follow_up", message=message[:200])
-        return self.run()
+        return self.run(plan=plan)
+
+    def _prepare(self, text: str) -> str:
+        """Expand a /skill invocation, attach @mentioned files, and add plan-mode rules."""
+        text, used = expand_invocation(text, self.skills)
+        if used:
+            self.ui(f"[skill] {used} (invoked by you)")
+            self.session.trace("skill", name=used, by="user")
+        attached, budget = [], 12000
+        for raw in dict.fromkeys(MENTION.findall(text)):
+            path = raw.replace("\\", "/")
+            try:
+                if path.endswith("/"):
+                    files = [f for f in self.ws.list_files(limit=2000) if f.startswith(path)][:80]
+                    block = f"Folder @{path} contains:\n" + "\n".join(files)
+                else:
+                    r = self.ws.read_lines(path, 1, None, max_lines=300)
+                    self.session.data["read_shas"][r.path] = r.sha
+                    block = f"Attached file @{r.path} (lines {r.start}-{r.end} of {r.total_lines}):\n{r.text}"
+            except PathError:
+                continue
+            if len(block) > budget:
+                break
+            budget -= len(block)
+            attached.append(block)
+            self.ui(f"[attach] {path}")
+        if attached:
+            text += "\n\n" + "\n\n".join(attached)
+        if self.plan:
+            text += ("\n\nPLAN MODE: do not edit files, run commands or run tests. Investigate with list_files, "
+                     "search_text and read_file, then call finish with a short numbered plan (files to change, what to "
+                     "change, how to test it).")
+        return text
 
     def undo(self) -> dict:
         """Put every file this session changed back to the content it first saw.
@@ -266,16 +335,18 @@ class Agent:
         d["fingerprint"] = self.ws.fingerprint()
         test_cmd = " ".join(self.runner.test_command).replace("{target}", "<target>")
         dirty = "\n".join(status) if status else "(clean)"
-        system = SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format))
+        system = SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format)) + skills_prompt(self.skills)
         if self.opts.edit_format == "blocks":
             system = system.replace("propose_patch 'old' must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.",
                                     "SEARCH text must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.")
             system += BLOCKS_PROTOCOL
         elif not self.provider.native_tools:
             system += JSON_PROTOCOL
+        notes = (f"\n\nProject instructions from the repository owner (follow them unless they conflict with the task):\n"
+                 f"{self.project_notes}") if self.project_notes else ""
         d["messages"] = [{"role": "system", "content": system},
                          {"role": "user", "content":
-                          f"Task: {task}\n\nRepository files ({len(files)} shown):\n" + "\n".join(files)
+                          f"Task: {self._prepare(task)}{notes}\n\nRepository files ({len(files)} shown):\n" + "\n".join(files)
                           + f"\n\nGit status (pre-existing user changes; do not revert them):\n{dirty}"
                           + f"\n\nTest command: {test_cmd}"}]
         self.ui(f"[inspect] {len(files)} files | git: {'clean' if not status else f'{len(status)} changed'} | tests: {test_cmd}")
@@ -335,6 +406,10 @@ class Agent:
         if d["action_counts"][key] >= self.budgets.repeat_limit and call.name != "finish":
             return ("repeated_action", f"the model repeated {call.name} {self._brief(args)} {d['action_counts'][key]} times with no change")
 
+        if self.plan and call.name in ("propose_patch", "run_command", "run_tests"):
+            self._tool_result(call.name, "Plan mode: you may only list, search and read. Call finish with your numbered plan.")
+            self.session.save()
+            return None
         handler = getattr(self, f"_tool_{call.name}")
         t0 = time.monotonic()
         result = handler(args)
@@ -371,9 +446,30 @@ class Agent:
         return self._tool_result("list_files", "\n".join(files) or "(no files match)")
 
     def _tool_search_text(self, args: dict):
-        hits = self.ws.search(args["pattern"], args.get("glob"), max_results=min(int(args.get("max_results") or 40), 80))
-        self.ui(f"[tool] search_text {args['pattern']!r} -> {len(hits)} hits")
-        return self._tool_result("search_text", "\n".join(hits) or "(no matches)")
+        pattern, limit = args["pattern"], min(int(args.get("max_results") or 40), 80)
+        hits = self.ws.search(pattern, args.get("glob"), max_results=limit)
+        if hits:
+            self.ui(f"[tool] search_text {pattern!r} -> {len(hits)} hits")
+            return self._tool_result("search_text", "\n".join(hits))
+        # Small models often search whole phrases from the request ("discount calculation") that never occur in
+        # code. Fall back to the individual words so one wasted turn does not become ten.
+        words = [w for w in dict.fromkeys(re.findall(r"[A-Za-z_][A-Za-z0-9_]{3,}", pattern))
+                 if w.lower() not in {"self", "return", "class", "import", "from", "with", "that", "this", "none", "true", "false"}]
+        found: list[str] = []
+        for w in sorted(words, key=len, reverse=True)[:4]:
+            if len(words) < 2 and w == pattern:
+                break
+            for h in self.ws.search(rf"\b{re.escape(w)}", args.get("glob"), max_results=12):
+                if h not in found:
+                    found.append(h)
+            if len(found) >= 30:
+                break
+        self.ui(f"[tool] search_text {pattern!r} -> 0 hits" + (f" ({len(found)} for its words)" if found else ""))
+        if found:
+            return self._tool_result("search_text", f"No exact matches for {pattern!r}. Matches for its individual words "
+                                                    f"({', '.join(words[:4])}):\n" + "\n".join(found[:30]))
+        return self._tool_result("search_text", "(no matches) Search for one identifier or word that would appear in code "
+                                                "(e.g. a function name), or call list_files and read the likely module.")
 
     def _tool_read_file(self, args: dict):
         d, c = self.session.data, self.session.counters
@@ -396,6 +492,55 @@ class Agent:
         more = f"\n[showing lines {r.start}-{r.end} of {r.total_lines}]" if (r.end < r.total_lines or r.start > 1) else ""
         return self._tool_result("read_file", f"{r.path}\n{r.text}{more}")
 
+    def _tool_use_skill(self, args: dict):
+        name = args["name"].strip().lstrip("/").lower()
+        skill = self.skills.get(name)
+        if not skill:
+            return self._tool_result("use_skill", f"ERROR: no skill named {name!r}. Available: {', '.join(self.skills) or 'none'}")
+        self.ui(f"[skill] {name}")
+        self.session.trace("skill", name=name, by="model")
+        return self._tool_result("use_skill", f"<skill name=\"{name}\">\n{skill.body}\n</skill>\nFollow these instructions for the task.")
+
+    def _tool_run_command(self, args: dict):
+        d, c = self.session.data, self.session.counters
+        cmd = " ".join(args["command"].split())
+        if not cmd:
+            return self._tool_result("run_command", "ERROR: empty command")
+        if any(fnmatch.fnmatchcase(cmd, pat) for pat in self.deny_commands):
+            self.ui(f"[command] refused by policy: {cmd}")
+            return self._tool_result("run_command", f"REFUSED: `{cmd}` is not allowed (destructive, network or shell command).")
+        try:
+            argv = shlex.split(cmd, posix=os.name != "nt")
+        except ValueError as exc:
+            return self._tool_result("run_command", f"ERROR: cannot parse command: {exc}")
+        if not any(fnmatch.fnmatchcase(cmd, pat) for pat in self.allow_commands):
+            req = CommandRequest(f"c{c.get('commands_asked', 0) + 1}", cmd)
+            c["commands_asked"] = c.get("commands_asked", 0) + 1
+            self._set_state(State.AWAIT_APPROVAL)
+            self.ui(f"[proposed command] {cmd}")
+            self.session.save()
+            decision = self.approver(req)
+            self.session.trace("approval", command=cmd, decision=decision)
+            if decision == "quit":
+                raise KeyboardInterrupt
+            if decision != "yes":
+                self._set_state(State.MODEL)
+                return self._tool_result("run_command", "The user did NOT allow this command. Do something else.")
+        self._set_state(State.EXECUTE)
+        res = self.runner.run_argv(argv)
+        c["commands_run"] = c.get("commands_run", 0) + 1
+        fp = self.ws.fingerprint()
+        changed = fp != d.get("fingerprint")
+        if changed:  # the command touched files: earlier test passes no longer count
+            d["ws_version"] += 1
+            d["fingerprint"] = fp
+        verdict = "timed out" if res.timed_out else f"exit {res.exit_code}"
+        self.ui(f"[command] {cmd} -> {verdict} ({res.duration_s:.1f}s)\n{excerpt_tail(res.output, 1500)}")
+        self.session.trace("command", command=cmd, exit_code=res.exit_code, duration_s=round(res.duration_s, 3))
+        self._set_state(State.MODEL)
+        return self._tool_result("run_command", f"{verdict}\n{excerpt_tail(res.output, 3000)}"
+                                 + ("\n(Files changed on disk; re-read them before editing.)" if changed else ""))
+
     def _tool_show_diff(self, args: dict):
         diff = session_diff(self.ws, self._originals())
         return self._tool_result("show_diff", diff or "(no changes yet)")
@@ -409,8 +554,9 @@ class Agent:
         except (PatchError, PathError, UnicodeDecodeError) as exc:
             c["patch_errors"] += 1
             self._set_state(State.MODEL)
+            hint = self._wrong_file_hint(args["path"], getattr(exc, "missing_old", None))
             self.ui(f"[patch] rejected by validation: {str(exc)[:120]}")
-            return self._tool_result("propose_patch", f"ERROR: patch not valid: {exc}")
+            return self._tool_result("propose_patch", f"ERROR: patch not valid: {exc}{hint}")
         # The model must have seen the current version of the file it edits.
         if not patch.create and d["read_shas"].get(patch.path) != patch.base_sha:
             c["patch_errors"] += 1
@@ -419,6 +565,23 @@ class Agent:
         rec = patch.to_json()
         d["patches"].append(rec)
         return self._approve_and_apply(patch, rec)
+
+    def _wrong_file_hint(self, target: str, missing: str | None) -> str:
+        """Small models often put an edit for file B into the patch for file A. Say which file has that text."""
+        if not missing or not missing.strip():
+            return ""
+        needle = missing.strip()
+        for path in self.session.data["read_shas"]:
+            if path == target.replace("\\", "/"):
+                continue
+            try:
+                text = self.ws.read_bytes(path).decode("utf-8", "replace")
+            except (PathError, OSError):
+                continue
+            if needle in text:
+                return (f"\nThat text is in {path}, not {target}. propose_patch changes ONE file: send the edits for "
+                        f"{target} and for {path} as two separate propose_patch calls.")
+        return ""
 
     def _approve_and_apply(self, patch: Patch, rec: dict):
         d, c = self.session.data, self.session.counters
@@ -518,6 +681,9 @@ class Agent:
     def _tool_finish(self, args: dict):
         d, c = self.session.data, self.session.counters
         summary = args.get("summary", "")
+        if self.plan:
+            d["final_summary"] = summary
+            return Stop(("planned", "plan ready: reply to carry it out (switch off plan mode)"))
         if c["patches_applied"] == 0:
             d["final_summary"] = summary
             return Stop(("no_change", "model finished without changing any file"))
@@ -609,13 +775,14 @@ class Agent:
     def _finish(self, status: str, reason: str) -> Outcome:
         d, c = self.session.data, self.session.counters
         c["wall_s"] = self._wall_before + (time.monotonic() - self._t0)
-        final_state = {"verified": State.COMPLETE, "no_change": State.COMPLETE, "cancelled": State.CANCELLED}.get(status, State.FAILED)
+        final_state = {"verified": State.COMPLETE, "no_change": State.COMPLETE, "planned": State.COMPLETE,
+                       "cancelled": State.CANCELLED}.get(status, State.FAILED)
         self._set_state(final_state)
         d["status"] = status
         d["stop_reason"] = reason
         unresolved = list(d["unresolved"])
         last = d.get("last_test")
-        if status != "verified":
+        if status not in ("verified", "planned"):
             if last and not last["passed"]:
                 unresolved.append(f"last test run failed: {' '.join(last['command'][-3:])} (exit {last['exit_code']})")
             elif c["patches_applied"] and d["last_full_pass_version"] != d["ws_version"]:

@@ -4,10 +4,11 @@
 Describe a change in plain words. BrouCode finds the code, shows you every diff before it touches a file,
 and only says *done* when your tests pass.
 
-![BrouCode reviewing an edit](docs/img/review.jpg)
+![BrouCode home screen](docs/img/home.jpg)
 
 * **Private by default.** A local model (Ollama or llama.cpp) means your code never leaves your PC. Remote models need an explicit `--allow-remote`.
-* **You stay in control.** Every edit waits for your OK (or switch to auto-accept), edits are written only if the file hasn't changed, and **Undo all changes** is always one click away.
+* **You stay in control.** Every edit and every command waits for your OK (Ask, Auto-accept or read-only Plan mode), edits are written only if the file hasn't changed, and **Undo all changes** is one click away.
+* **Skills built in.** 13 expert playbooks (`/fix-bug`, `/add-tests`, `/code-review`, `/init`, …), plus your own in `.broucode/skills/`. Existing Claude Code skills folders work as they are.
 * **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
@@ -36,21 +37,64 @@ broucode ui            # the web app: http://127.0.0.1:8765
 No Podman? Add `--runner local`. Tests still get a timeout, bounded output and an environment with
 secret-looking variables removed, but they are not sandboxed.
 
+## Works the way Claude Code, Codex and OpenCode work, on open models
+
+| Capability | Claude Code / Codex / OpenCode | BrouCode |
+|---|---|---|
+| Conversation in the terminal | `claude` / `codex` / `opencode` | `broucode` (follow-ups, `/diff`, `/undo`, `/plan`, `/skills`) |
+| Web or desktop UI | desktop apps | `broucode ui`: local web app, 3D motion, phone layout |
+| Project instructions | `CLAUDE.md` / `AGENTS.md` | reads `BROUCODE.md`, `AGENTS.md`, `CLAUDE.md`; `/init` writes one |
+| Skills / custom commands | `SKILL.md`, slash commands | `SKILL.md` skills (same format), `/name` to run one, `/` palette |
+| Attach files | `@path` | `@path` and `@folder/` with autocomplete |
+| Permission modes | ask · accept edits · plan | **Shift+Tab**: Ask → Auto-accept → Plan |
+| Shell commands | Bash / sandboxed exec, with approval | `run_command`: no shell, approval per command, read-only git allow-listed, destructive and network commands refused |
+| Edits | diff review, checkpoints, rewind | diff review, hash-checked atomic writes, **Undo all changes** (keeps your later edits) |
+| Tests as proof | run tests, iterate | controller re-runs the full suite; only exit code 0 = *Verified* |
+| Resume sessions | `--resume`, `/resume` | `broucode resume`, and sessions in the web sidebar |
+| Headless / CI | `claude -p --output-format json`, `codex exec` | `broucode run "..." --json` (stdout is pure JSON) |
+| Models | provider models (Codex/OpenCode can use others) | **open models only**: Ollama, llama.cpp, vLLM, OpenRouter |
+| Not yet | MCP servers, web fetch, images, subagents, IDE extension | (planned; see [docs/research.md](docs/research.md)) |
+
 ## Three ways to use it
 
 | | Command | What you get |
 |---|---|---|
-| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view, inline diff review (**1** apply · **2** reject · **Esc** stop), **Shift+Tab** to switch ask/auto-accept, follow-ups, undo, live tokens and cost. Demo repos built in. |
-| 💬 Terminal chat | `broucode` | The same conversation in PowerShell or the VS Code terminal: reply to continue, plus `/diff`, `/undo`, `/new`, `/exit`. |
-| ⚡ One shot | `broucode run "<task>" [--yes]` | Prints the diff, tests and usage. Exit code `0` = verified. |
+| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view; inline review of edits and commands (**1** apply · **2** reject · **Esc** stop); **Shift+Tab** Ask/Auto/Plan; `/` palette for skills and commands; `@` file autocomplete; sessions; undo; live tokens and cost. Demo repos built in. |
+| 💬 Terminal chat | `broucode` | The same conversation in PowerShell or the VS Code terminal: reply to continue; `@file`, `/skill …`, `/skills`, `/plan`, `/diff`, `/undo`, `/new`, `/exit`. |
+| ⚡ One shot | `broucode run "<task>" [--yes] [--plan] [--json]` | Prints the diff, tests and usage (or JSON). Exit code `0` = verified (or a plan with `--plan`). |
 
-| Working (local model) | Verified result |
+| Working: skill + @file, real local model | Reviewing an edit |
 |---|---|
-| ![Working](docs/img/working.jpg) | ![Result](docs/img/result.jpg) |
+| ![Working](docs/img/working.jpg) | ![Review](docs/img/review.jpg) |
+
+| `/` palette: skills and commands | Verified (with the particle burst) |
+|---|---|
+| ![Palette](docs/img/palette.jpg) | ![Verified](docs/img/verified.jpg) |
 
 | Light theme | Phone width |
 |---|---|
 | ![Light theme](docs/img/light.jpg) | <img src="docs/img/phone.jpg" width="260" alt="Phone layout"> |
+
+## Skills
+
+A skill is a folder with a `SKILL.md` (the same format Claude Code uses):
+
+```markdown
+---
+name: release-notes
+description: Turn the session diff into release notes in our house style.
+---
+1. Call show_diff. 2. Group changes into Added / Fixed / Changed. 3. ...
+```
+
+Put it in `<repo>/.broucode/skills/<name>/` (shared with your team), `~/.broucode/skills/<name>/` (just you) or
+`<repo>/.claude/skills/<name>/` (reused from Claude Code). The model sees only names and descriptions and loads a skill
+when one fits (`use_skill`). You can also run one directly: `/fix-bug the cart total is wrong`. `broucode skills` lists them.
+
+Built in: `fix-bug`, `add-tests`, `fix-failing-tests`, `refactor-safely`, `code-review`, `explain-code`, `minimal-change`,
+`python-pytest`, `java-maven-junit`, `security-check`, `write-docs`, `commit-message`, `init`.
+
+Skills and `AGENTS.md` steer the model; they cannot change what BrouCode allows (paths, approvals, commands, budgets).
 
 Other commands: `broucode resume [SESSION]` continues an interrupted session after re-checking the disk.
 `broucode sessions` lists recent sessions. `broucode fixture shop DIR` creates a demo repo.
@@ -77,9 +121,10 @@ broucode ui --profile openrouter --allow-remote
 |---|---|
 | Tested model / runtime | Qwen3-4B-Instruct-2507, GGUF Q4_K_M (unsloth build, 2.50 GB, sha256 `3605803b…c67e597`), llama-cpp-python 0.3.16 server, 16k context, CPU only (4 vCPU) |
 | Web app, real model | discount task verified in 2 min 42 s (6 model calls, 8.4k + 0.3k tokens); no console errors; layout checked at desktop, tablet and phone widths in light and dark |
+| `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 74 (scripted model; no inference needed) |
+| Automated tests | 86 (scripted model; no inference needed) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |
 
 The 4B model handles small, well-localised fixes. It often stops after the first plausible patch: in the demo
@@ -128,11 +173,11 @@ on vLLM, or a 24 GB GPU with the Q4_K_M GGUF and ≤32k context). Cap the Podman
 
 ```powershell
 py -m pip install -e .[dev]
-py -m pytest -q                      # 74 tests; scripted model, no inference needed
+py -m pytest -q                      # 86 tests; scripted model, no inference needed
 broucode bench --profile oracle      # harness self-test: replays reference solutions, all must pass
 ```
 
 The tests drive the real controller, workspace, test runner and web server with a deterministic scripted
 "model". They cover malformed output, a stale patch, an unrelated dirty file, cancellation and resume, a crash
 after write, a failing test followed by a repair, follow-ups, undo, budgets, repeated actions, and the web
-app's API and security checks.
+app's API and security checks, skills, plan mode, @mentions and command permissions.

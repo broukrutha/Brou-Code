@@ -36,3 +36,25 @@ validation with a "closest line" hint, so the model can retry without re-reading
 | "If a tool can't read something, say so instead of pretending" | Already enforced: tool errors go back to the model and into the transcript. |
 | Switching the agent from workspace-only to "full access" | **Rejected.** Path boundaries and the sandboxed runner are what make it safe to run on your laptop. |
 | Reverse-engineering and cloning other companies' apps | **Out of scope.** BrouCode works on repositories you own. |
+
+## Gap analysis against Claude Code, Codex and OpenCode (2026-11-18)
+
+| Capability | Status in BrouCode | Notes |
+|---|---|---|
+| Interactive terminal session, follow-ups | done | `broucode` |
+| Project instructions file | done | `BROUCODE.md` / `AGENTS.md` / `CLAUDE.md`, bounded to 4k chars, passed as owner-written guidance |
+| Skills (progressive disclosure) and slash invocation | done | same `SKILL.md` format; 13 built-in |
+| `@` file mentions | done | the attached file counts as read, so the model can edit without a separate read turn |
+| Plan mode | done | edits, commands and tests refused; ends with status `planned` |
+| Shell commands with approval | done | shell-free argv; allow-list, deny-list, per-command approval; runs locally (tests stay sandboxed) |
+| Resume and session list | done | CLI `resume`, web sidebar (events saved per session) |
+| Headless JSON output | done | `run --json` |
+| Undo / checkpoints | partial | undo restores everything BrouCode edited; no per-turn rewind yet |
+| MCP servers, web fetch, image input, subagents, IDE extension | not done | out of scope for a CPU-sized local model for now |
+| Line-range edits anchored to the read hash | not done | still the best trace-justified efficiency change (39% of patch text is re-typed SEARCH text) |
+
+Real-model lessons from adding skills (Qwen3-4B, one run each):
+* A skill that said "search for the words in the report" made the model search whole phrases and loop (0 hits × 18).
+  Skills for small models must give concrete, literal instructions ("search one identifier at a time").
+* Two controller hints fixed the follow-on failures deterministically: a phrase search with no hits falls back to its
+  individual words, and an edit whose text belongs to another file says which file.

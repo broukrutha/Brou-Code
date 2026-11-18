@@ -28,6 +28,10 @@ class PathError(Exception):
 class PatchError(Exception):
     """A proposed patch failed validation (reported back to the model)."""
 
+    def __init__(self, msg: str, missing_old: str | None = None):
+        super().__init__(msg)
+        self.missing_old = missing_old  # the search text that was not found, for a "wrong file?" hint
+
 
 class StalePatchError(Exception):
     """The file changed between proposal/approval and application."""
@@ -251,7 +255,7 @@ class Workspace:
                 if lenient is None:
                     hint = _closest_hint(new, old_s)
                     raise PatchError(f"edit {i}: 'old' text not found in {relp}. Copy it exactly from read_file output "
-                                     f"(without line-number prefixes).{hint}")
+                                     f"(without line-number prefixes).{hint}", missing_old=old_s)
                 new = lenient
                 continue
             if count > 1:

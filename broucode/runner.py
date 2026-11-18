@@ -110,7 +110,16 @@ class Runner:
     # ------------------------------------------------------------ execution
     def run(self, target: str | None = None) -> TestResult:
         target = self.validate_target(target)
-        cmd = self.build_command(target)
+        return self._exec(self.build_command(target), target)
+
+    def run_argv(self, argv: list[str]) -> TestResult:
+        """An approved ad-hoc command (run_command tool): runs in the repo on this machine, no shell,
+        with the same timeout, output bound and scrubbed environment as tests."""
+        if argv and argv[0] in ("python", "python3", "py") and self.mode == "local":
+            argv = [sys.executable, *argv[1:]]
+        return self._exec(list(argv), "", label="command")
+
+    def _exec(self, cmd: list[str], target: str, label: str = "test command") -> TestResult:
         env = self._scrubbed_env()
         start = time.monotonic()
         timed_out = False
@@ -124,7 +133,7 @@ class Runner:
                 proc = subprocess.Popen(cmd, cwd=self.ws.root, stdout=out, stderr=subprocess.STDOUT,
                                         stdin=subprocess.DEVNULL, env=env, **kwargs)
             except OSError as exc:
-                return TestResult(cmd, target, 127, 0.0, f"could not start test command: {exc}")
+                return TestResult(cmd, target, 127, 0.0, f"could not start {label}: {exc}")
             try:
                 code = proc.wait(timeout=self.timeout_s)
             except subprocess.TimeoutExpired:
@@ -149,13 +158,14 @@ class Runner:
                 text = out.read().decode("utf-8", "replace")
                 truncated = False
         if timed_out:
-            text += f"\n[broucode] test command timed out after {self.timeout_s}s and was killed"
+            text += f"\n[broucode] {label} timed out after {self.timeout_s}s and was killed"
         return TestResult(cmd, target, code, duration, text, timed_out, truncated)
 
     def _scrubbed_env(self) -> dict:
         keep = {}
         for k, v in os.environ.items():
-            if SECRET_ENV.search(k):
+            # GIT_CONFIG_COUNT/KEY_n/VALUE_n must go together (dropping only KEY_n breaks git), and may carry tokens
+            if SECRET_ENV.search(k) or k.startswith("GIT_CONFIG_"):
                 continue
             keep[k] = v
         keep["PYTHONDONTWRITEBYTECODE"] = "1"

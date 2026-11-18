@@ -40,6 +40,16 @@ TOOL_SCHEMAS: dict[str, dict] = {
         "description": "Run the project's configured test command. Optional target: a test file or pytest node id (path::test_name). Empty target runs the whole suite.",
         "parameters": {"type": "object", "properties": {"target": {"type": "string"}}, "required": []},
     },
+    "use_skill": {
+        "description": "Load an expert playbook (skill) by name and follow its instructions. Use it when a listed skill matches the task.",
+        "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
+    },
+    "run_command": {
+        "description": ("Run one command in the repository folder without a shell (no pipes or redirection), e.g. "
+                        "`git status`, `python -m pylint pkg`, `mvn -q compile`. The user approves each command unless it is "
+                        "allow-listed. Use run_tests for tests."),
+        "parameters": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]},
+    },
     "finish": {
         "description": "Declare the task complete. The controller re-runs the full test suite; finishing only succeeds if it passes.",
         "parameters": {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]},

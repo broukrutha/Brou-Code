@@ -14,6 +14,7 @@ import shutil
 import tempfile
 import threading
 import time
+import urllib.parse
 import webbrowser
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,7 +24,9 @@ from types import SimpleNamespace
 from .cli import PROJECT_ROOT, build_agent, git_init
 from .config import load_config, resolve_profile, resolve_runner_mode
 from .providers import OpenAICompatProvider, ProviderError, provider_from_profile
-from .session import Session
+from .session import Session, sessions_dir
+from .skills import load_skills
+from .workspace import Workspace, session_diff
 from .workspace import PathError
 
 PAGE = Path(__file__).with_name("ui.html")
@@ -53,8 +56,15 @@ class Conversation:
         self.turn_started = 0.0
 
     def emit(self, kind: str, **data) -> None:
+        ev = {"kind": kind, "t": round(time.time(), 2), **data}
         with self.lock:
-            self.events.append({"kind": kind, "t": round(time.time(), 2), **data})
+            self.events.append(ev)
+        if self.agent is not None and kind != "config":  # saved with the session so it can be reopened later
+            try:
+                with open(self.agent.session.dir / "events.jsonl", "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(ev) + "\n")
+            except OSError:
+                pass
 
     def log(self, msg: str) -> None:
         """Agent progress lines ("[tool] search_text ...") become structured events."""
@@ -63,6 +73,11 @@ class Conversation:
         if tag == "proposed edit":
             path, _, diff = body.partition("\n")
             self.emit("edit", path=path.strip(), diff=diff)
+        elif tag == "proposed command":
+            self.emit("cmdreq", command=body.strip())
+        elif tag == "command":
+            head, _, output = body.partition("\n")
+            self.emit("command", text=head, output=output[-1500:])
         elif tag == "tool":
             name, _, rest = body.partition(" ")
             self.emit("tool", tool=name, text=rest)
@@ -71,12 +86,14 @@ class Conversation:
         if self.cancel:
             raise KeyboardInterrupt  # the agent turns this into a clean, resumable 'cancelled' stop
 
-    def approve(self, patch) -> str:
-        if self.auto:
-            self.log(f"[approve] {patch.path}: yes (auto-accept)")
+    def approve(self, req) -> str:
+        kind = getattr(req, "kind", "edit")
+        if self.auto and kind == "edit":  # auto-accept covers edits only; commands always ask
+            self.log(f"[approve] {req.path}: yes (auto-accept)")
             return "yes"
         with self.lock:
-            self.pending = {"id": patch.id, "path": patch.path, "diff": patch.diff}
+            self.pending = {"id": req.id, "kind": kind, "path": req.path, "diff": req.diff,
+                            "command": getattr(req, "command", None)}
             self.status = "awaiting_approval"
             self.decided.clear()
         while not self.decided.wait(0.4):
@@ -85,7 +102,7 @@ class Conversation:
                 break
         with self.lock:
             self.pending, self.status = None, "running"
-        self.log(f"[approve] {patch.path}: {self.decision}")
+        self.log(f"[approve] {req.path}: {self.decision}")
         return self.decision
 
 
@@ -117,21 +134,23 @@ class App:
         if body.get("new") or conv is None or conv.repo != repo:
             if not os.path.isdir(repo):
                 return 400, {"error": f"Repository folder not found: {repo}"}
-            fresh = Conversation(repo, bool(body.get("auto_approve")))
+            fresh = Conversation(repo, False)
             args = SimpleNamespace(**{**vars(self.args), "repo": repo, "yes": False})
             try:
                 fresh.agent = build_agent(self.cfg, args, Session.create(repo, text), approver=fresh.approve, ui=fresh.log)
             except (ProviderError, RuntimeError, KeyError, PathError) as exc:
                 return 400, {"error": str(exc)}
             self.conv = conv = fresh
-        conv.auto, conv.cancel = bool(body.get("auto_approve")), False
-        conv.emit("user", text=text)
+        mode = body.get("mode") or ("auto" if body.get("auto_approve") else "ask")
+        conv.auto, conv.cancel = mode == "auto", False
+        conv.emit("user", text=text, mode=mode)
         conv.status, conv.turn_started = "running", time.time()
         first = conv.agent.session.data["state"] == "INSPECT"
+        plan = mode == "plan"
 
         def work():
             try:
-                out = conv.agent.run(text) if first else conv.agent.follow_up(text)
+                out = conv.agent.run(text, plan=plan) if first else conv.agent.follow_up(text, plan=plan)
                 if out.summary:
                     conv.emit("assistant", text=out.summary)
                 conv.emit("result", outcome=asdict(out))
@@ -160,8 +179,90 @@ class App:
 
     def mode(self, body: dict) -> tuple[int, dict]:
         if self.conv:
-            self.conv.auto = bool(body.get("auto_approve"))
+            self.conv.auto = body.get("mode") == "auto" or bool(body.get("auto_approve"))
         return 200, {}
+
+    # -- browsing: skills, files (@ autocomplete), sessions, diff ------------------------------
+    def repo(self, query: dict | None = None) -> str:
+        q = (query or {}).get("repo")
+        return os.path.abspath(q) if q else (self.conv.repo if self.conv else self.args.repo)
+
+    def skills(self, query: dict) -> dict:
+        repo = self.repo(query)
+        return {"skills": [s.to_json() for s in load_skills(repo if os.path.isdir(repo) else None).values()]}
+
+    def files(self, query: dict) -> dict:
+        repo = self.repo(query)
+        if not os.path.isdir(repo):
+            return {"files": []}
+        q = query.get("q", "").lower().replace("\\", "/")
+        files = Workspace(repo).list_files(limit=3000)
+        dirs = sorted({f.rsplit("/", 1)[0] + "/" for f in files if "/" in f})
+        hits = [f for f in dirs + files if q in f.lower()]
+        hits.sort(key=lambda f: (not f.lower().split("/")[-1 if not f.endswith("/") else -2].startswith(q.split("/")[-1]), len(f)))
+        return {"files": hits[:12]}
+
+    def sessions(self, query: dict) -> dict:
+        repo, rows = self.repo(query), []
+        for p in sessions_dir().glob("*/state.json"):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if os.path.normcase(d.get("repo_root", "")) == os.path.normcase(repo):
+                rows.append({"id": d["id"], "title": d.get("task", "").split("\n")[0][:120], "status": d.get("status"),
+                             "created": d.get("created", 0), "current": bool(self.conv and self.conv.agent
+                                                                            and self.conv.agent.session.id == d["id"])})
+        rows.sort(key=lambda r: -r["created"])
+        return {"sessions": rows[:20]}
+
+    def diff(self, query: dict) -> dict:
+        if not self.conv or not self.conv.agent:
+            return {"diff": ""}
+        a = self.conv.agent
+        return {"diff": session_diff(a.ws, a.session.data["originals"])}
+
+    def open(self, body: dict) -> tuple[int, dict]:
+        """Reopen a saved session (like /resume): replay its transcript, then continue it."""
+        if self.busy():
+            return 409, {"error": "Stop the current turn first."}
+        try:
+            session = Session.load(str(body.get("session", "")))
+        except (OSError, ValueError):
+            return 404, {"error": "Session not found."}
+        repo = session.data["repo_root"]
+        if not os.path.isdir(repo):
+            return 400, {"error": f"The repository for that session no longer exists: {repo}"}
+        conv = Conversation(repo, False)
+        args = SimpleNamespace(**{**vars(self.args), "repo": repo, "yes": False})
+        try:
+            agent = build_agent(self.cfg, args, session, approver=conv.approve, ui=conv.log)
+        except (ProviderError, RuntimeError, KeyError, PathError) as exc:
+            return 400, {"error": str(exc)}
+        conv.events = []
+        ev_file = session.dir / "events.jsonl"
+        if ev_file.exists():
+            conv.events = [json.loads(l) for l in ev_file.read_text(encoding="utf-8").splitlines() if l.strip()]
+        else:  # sessions from the CLI: rebuild a minimal transcript
+            conv.events = [{"kind": "user", "text": t} for t in [session.data["task"].split("\nFollow-up: ")[0]]]
+            if session.data.get("final_summary"):
+                conv.events.append({"kind": "assistant", "text": session.data["final_summary"]})
+        conv.agent = agent
+        self.conv = conv
+        if session.data.get("status") == "running":  # it was interrupted: re-check the disk and continue
+            conv.emit("info", text="This session was interrupted. Re-checking the files and continuing.")
+            conv.status, conv.turn_started = "running", time.time()
+
+            def work():
+                try:
+                    out = agent.resume()
+                    conv.emit("result", outcome=asdict(out))
+                except Exception as exc:
+                    conv.emit("error", text=f"{type(exc).__name__}: {exc}")
+                finally:
+                    conv.status = "idle"
+            threading.Thread(target=work, daemon=True).start()
+        return 200, {"repo": repo, "session": session.id}
 
     def undo(self, body: dict) -> tuple[int, dict]:
         if not self.conv or not self.conv.agent:
@@ -204,7 +305,7 @@ class App:
     def state(self, since: int) -> dict:
         conv = self.conv
         base = {"info": self.info, "status": "idle", "events": [], "next": 0, "pending": None, "live": None,
-                "repo": self.args.repo, "auto": False, "session": None}
+                "repo": self.args.repo, "auto": False, "session": None, "plan": False}
         if not conv:
             return base
         with conv.lock:
@@ -256,6 +357,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.app.state(int(params.get("since", 0) or 0)))
         if path == "/api/health":
             return self._send(200, self.app.health())
+        params = {k: urllib.parse.unquote_plus(v) for k, v in (p.split("=", 1) for p in query.split("&") if "=" in p)}
+        browse = {"/api/skills": self.app.skills, "/api/files": self.app.files, "/api/sessions": self.app.sessions,
+                  "/api/diff": self.app.diff}
+        if path in browse:
+            return self._send(200, browse[path](params))
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -267,7 +373,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "invalid JSON"})
         a = self.app
         routes = {"/api/send": a.send, "/api/approve": a.decide, "/api/cancel": a.cancel, "/api/mode": a.mode,
-                  "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture}
+                  "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture, "/api/open": a.open}
         if self.path not in routes:
             return self._send(404, {"error": "not found"})
         code, out = routes[self.path](body if isinstance(body, dict) else {})

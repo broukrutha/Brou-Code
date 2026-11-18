@@ -20,7 +20,7 @@ broucode = "broucode.cli:main"
 packages = ["broucode"]
 
 [tool.setuptools.package-data]
-broucode = ["ui.html"]
+broucode = ["ui.html", "builtin_skills/*/SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

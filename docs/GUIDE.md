@@ -55,9 +55,9 @@ sequenceDiagram
 
 | You see | It means |
 |---|---|
-| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. The stars speed up while it thinks. |
+| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. The stars streak and the current step gets a spinning ring while it thinks. |
 | ![Review](img/review.jpg) | **Needs your OK.** Nothing has been written yet. Press **1** to apply, **2** to reject, **Esc** to stop. |
-| ![Result](img/result.jpg) | **Verified.** Your full test suite passed on the final code. Undo or copy the diff, or reply to keep going. |
+| ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo or copy the diff, or reply to keep going. |
 
 ---
 
@@ -70,6 +70,7 @@ sequenceDiagram
 | ✋ **Your edits win** | An edit is written only if the file still matches what the AI read. Undo skips files you changed afterwards. |
 | ✅ **"Done" needs proof** | *Verified* comes from your test runner's exit code, never from the AI saying so. |
 | 📦 **Tests run boxed** | In Podman: no network, read-only repo, CPU, memory and process limits. |
+| ⌨️ **Commands ask first** | The model can ask to run a command (no shell, no pipes). Read-only `git status/diff/log` run straight away; anything else needs your OK; `git push`, `rm -r`, `curl`, shells and the like are always refused. |
 | 🏠 **Local by default** | Code leaves your PC only with `--allow-remote`, and BrouCode never switches to a remote model on its own. |
 | ⏸️ **Crash-safe** | If it's interrupted, `broucode resume` re-checks the disk first and never applies an edit twice. |
 
@@ -116,7 +117,30 @@ Keyboard shortcuts in the web app: **Enter** send · **Shift+Enter** new line ·
 
 ---
 
-## 6. Pick a model
+## 6. Skills, commands and modes
+
+![Command palette](img/palette.jpg)
+
+| Type | What happens |
+|---|---|
+| `/` | Opens the palette: built-in commands (`/help`, `/new`, `/diff`, `/undo`, `/plan`, `/ask`, `/auto`) and every skill. |
+| `/fix-bug the cart total is wrong` | Runs a **skill**: an expert checklist the model follows (13 built in, or write your own `SKILL.md`). |
+| `@shop/pricing.py` or `@shop/` | Attaches a file (or a folder listing) to your message, so the model can start right away. |
+| **Shift+Tab** | Cycles **Ask** (approve each edit) → **Auto-accept** (edits apply, commands still ask) → **Plan** (read-only; ends with a plan and a *Run this plan* button). |
+
+```mermaid
+flowchart LR
+    A["🛡️ Ask<br/>you approve each edit"] -->|Shift+Tab| B["✨ Auto-accept<br/>edits apply, commands still ask"]
+    B -->|Shift+Tab| C["🗺️ Plan<br/>read-only, ends with a plan"]
+    C -->|Shift+Tab| A
+```
+
+**Project instructions:** put an `AGENTS.md` (or `BROUCODE.md` / `CLAUDE.md`) at the repo root with your build commands and
+conventions; BrouCode passes it to the model at the start of every session. `/init` writes a first version for you.
+
+---
+
+## 7. Pick a model
 
 ```mermaid
 flowchart TD
@@ -138,7 +162,7 @@ Your laptop (i7-1255U, 16 GB): the 4B model needs about 5–6 GB with a 16k cont
 
 ---
 
-## 7. What "Verified" means (and doesn't)
+## 8. What "Verified" means (and doesn't)
 
 > ✅ **Verified** = your existing test suite passes on the final code.
 > ⚠️ It does **not** prove the change is complete. In our demo, the small model fixed `pricing.py`
@@ -147,7 +171,7 @@ Your laptop (i7-1255U, 16 GB): the 4B model needs about 5–6 GB with a 16k cont
 
 ---
 
-## 8. When something goes wrong
+## 9. When something goes wrong
 
 | You see | Do this |
 |---|---|
@@ -157,11 +181,13 @@ Your laptop (i7-1255U, 16 GB): the 4B model needs about 5–6 GB with a 16k cont
 | `needs --allow-remote` | Intended: you picked a non-local model. Add the flag only if that's OK. |
 | "Stopped: the model was going in circles" | Rephrase the request more specifically, or name the function. |
 | Edits look wrong | Press **Reject**, or **Undo all changes** after a run. Your own later edits are kept. |
-| It crashed or you closed it | `broucode resume` continues safely. |
+| It crashed or you closed it | `broucode resume` continues safely, or click the session in the web app's sidebar. |
+| "REFUSED: ... is not allowed" | The model tried a destructive, network or shell command. Run it yourself if you really want it. |
+| The model keeps searching | Point it at the code: `@path/to/file.py`, or name the function. |
 
 ---
 
-## 9. How the code is organised
+## 10. How the code is organised
 
 ```mermaid
 flowchart LR
@@ -171,13 +197,15 @@ flowchart LR
     agent --> workspace["workspace.py<br/>safe paths · diffs · atomic writes · undo"]
     agent --> runner["runner.py<br/>sandboxed tests"]
     agent --> session["session.py<br/>save · resume · trace"]
-    agent --> tools["tools.py<br/>the 7 tools the model may use"]
+    agent --> tools["tools.py<br/>the 9 tools the model may use"]
+    agent --> skills["skills.py + builtin_skills/<br/>playbooks + AGENTS.md"]
 ```
 
 | File | One-line job |
 |---|---|
 | `broucode/agent.py` | The loop: ask the model, check the action, approve, apply, test, verify. Start reading here. |
-| `broucode/tools.py` | `list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `finish`. |
+| `broucode/tools.py` | `list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `run_command`, `use_skill`, `finish`. |
+| `broucode/skills.py` | Finds `SKILL.md` files and `AGENTS.md`; the 13 built-in skills live in `broucode/builtin_skills/`. |
 | `broucode/workspace.py` | Path checks, patch validation, hash-checked atomic writes, the session diff. |
 | `broucode/runner.py` | Runs tests in Podman (or locally), with timeouts and bounded output. |
 | `broucode/providers.py` | OpenAI-compatible client (Ollama, llama.cpp, vLLM, OpenRouter) plus a scripted fake for tests. |

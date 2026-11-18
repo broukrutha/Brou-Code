@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 import os
 import shutil
@@ -14,28 +15,35 @@ from .config import load_config, resolve_profile, resolve_runner_mode
 from .providers import ProviderError, provider_from_profile
 from .runner import Runner
 from .session import Session, sessions_dir
+from .skills import load_project_notes, load_skills
 from .workspace import Patch, Workspace
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
+PROGRESS = {"stream": None}  # set to sys.stderr by `run --json` so stdout carries only the JSON document
+
+
 def _out(msg: str) -> None:
+    stream = PROGRESS["stream"] or sys.stdout
     try:
-        print(msg, flush=True)
+        print(msg, flush=True, file=stream)
     except UnicodeEncodeError:  # legacy Windows code pages
-        print(msg.encode("ascii", "replace").decode(), flush=True)
+        print(msg.encode("ascii", "replace").decode(), flush=True, file=stream)
 
 
 def make_approver(auto: bool):
-    def approve(patch: Patch) -> str:
-        if auto:
-            _out(f"[approve] auto-approved {patch.path} (--yes)")
+    def approve(req) -> str:
+        command = getattr(req, "kind", "edit") == "command"
+        if auto and not command:  # --yes / auto-accept covers edits; commands always ask unless allow-listed
+            _out(f"[approve] auto-approved {req.path} (--yes)")
             return "yes"
         if not sys.stdin.isatty():
-            _out("[approve] no interactive terminal and --yes not given; rejecting patch")
+            _out(f"[approve] no interactive terminal; {'command' if command else 'patch'} rejected")
             return "no"
+        question = f"Run `{req.command}`?" if command else f"Apply this patch to {req.path}?"
         while True:
-            ans = input(f"Apply this patch to {patch.path}? [y]es / [n]o / [q]uit: ").strip().lower()
+            ans = input(f"{question} [y]es / [n]o / [q]uit: ").strip().lower()
             if ans in ("y", "yes"):
                 return "yes"
             if ans in ("n", "no"):
@@ -71,8 +79,12 @@ def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Ag
     if profile.get("edit_format") and "edit_format" not in cfg.get("options", {}):
         opts.edit_format = profile["edit_format"]  # the edit format is coupled to the model's decoding mode
     auto = args.yes or cfg.get("approval", {}).get("edits") == "auto"
-    ui(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id}")
-    return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui)
+    skills = load_skills(ws.root)
+    notes = load_project_notes(ws.root)
+    ui(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id} "
+       f"skills={len(skills)}{' project-notes=yes' if notes else ''}")
+    return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui,
+                 skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}))
 
 
 def _known(cls, values: dict, section: str) -> dict:
@@ -108,12 +120,14 @@ def report(outcome: Outcome) -> int:
         for u in outcome.unresolved:
             _out(f"  - {u}")
     _out(f"Session: {outcome.session_id} (trace: {sessions_dir() / outcome.session_id / 'trace.jsonl'})")
-    return 0 if outcome.status == "verified" else 1
+    return 0 if outcome.status in ("verified", "planned") else 1
 
 
 CHAT_HELP = """Type a change in plain language and press Enter. Replies continue the same session.
-  /diff   show everything changed so far      /undo   put changed files back as they were
-  /new    start a fresh session               /exit   quit (Ctrl+C stops a running step)"""
+  @path      attach a file (or @folder/)       /<skill> use a skill, e.g. /fix-bug the cart total is wrong
+  /skills    list skills                       /plan    toggle plan mode (read-only, ends with a plan)
+  /diff      show everything changed so far    /undo    put changed files back as they were
+  /new       start a fresh session             /exit    quit (Ctrl+C stops a running step)"""
 
 
 def cmd_chat(args) -> int:
@@ -122,10 +136,10 @@ def cmd_chat(args) -> int:
     cfg = load_config(args.config)
     args.repo = os.path.abspath(args.repo)
     _out(f"BrouCode - {args.repo}\n{CHAT_HELP}")
-    agent = None
+    agent, plan = None, False
     while True:
         try:
-            line = input("\n> ").strip()
+            line = input("\n[plan] > " if plan else "\n> ").strip()
         except (EOFError, KeyboardInterrupt):
             _out("")
             return 0
@@ -135,6 +149,12 @@ def cmd_chat(args) -> int:
             return 0
         if line == "/help":
             _out(CHAT_HELP)
+        elif line == "/skills":
+            for sk in load_skills(args.repo).values():
+                _out(f"  /{sk.name:<18} {sk.description}")
+        elif line == "/plan":
+            plan = not plan
+            _out(f"[plan mode {'on: read-only, ends with a plan' if plan else 'off'}]")
         elif line == "/new":
             agent = None
             _out("[new session] the next message starts fresh")
@@ -153,12 +173,14 @@ def cmd_chat(args) -> int:
             except (ProviderError, RuntimeError, KeyError) as exc:
                 _out(f"error: {exc}")
                 return 2
-            report(agent.run(line))
+            report(agent.run(line, plan=plan))
         else:
-            report(agent.follow_up(line))
+            report(agent.follow_up(line, plan=plan))
 
 
 def cmd_run(args) -> int:
+    if args.json:
+        PROGRESS["stream"] = sys.stderr
     cfg = load_config(args.config)
     args.repo = os.path.abspath(args.repo)
     session = Session.create(args.repo, args.task)
@@ -167,7 +189,17 @@ def cmd_run(args) -> int:
     except (ProviderError, RuntimeError, KeyError) as exc:
         _out(f"error: {exc}")
         return 2
-    return report(agent.run(args.task))
+    outcome = agent.run(args.task, plan=args.plan)
+    if args.json:  # headless mode for scripts and CI
+        print(json.dumps(asdict(outcome), indent=1), file=sys.stdout, flush=True)
+        return 0 if outcome.status in ("verified", "planned") else 1
+    return report(outcome)
+
+
+def cmd_skills(args) -> int:
+    for s in load_skills(os.path.abspath(args.repo)).values():
+        _out(f"/{s.name:<20} [{s.source}] {s.description}")
+    return 0
 
 
 def cmd_resume(args) -> int:
@@ -240,7 +272,13 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("run", help="run a task")
     p.add_argument("task")
     common(p)
+    p.add_argument("--plan", action="store_true", help="plan mode: read-only investigation, ends with a plan")
+    p.add_argument("--json", action="store_true", help="print the outcome as JSON (headless / CI)")
     p.set_defaults(fn=cmd_run)
+
+    p = sub.add_parser("skills", help="list available skills (built-in, ~/.broucode/skills, repo .broucode/skills)")
+    p.add_argument("--repo", default=".")
+    p.set_defaults(fn=cmd_skills)
 
     p = sub.add_parser("resume", help="resume the latest (or given) session for --repo")
     p.add_argument("session", nargs="?")

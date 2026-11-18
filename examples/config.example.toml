@@ -65,5 +65,11 @@ failure_excerpt = "tail"              # "structured": assertion + repo frames on
 impact_hints = false
 check_requested_tests = false         # reject the first "finish" if you asked for a test and none changed
 
+[permissions]                         # the run_command tool (shell-free, runs in the repo on this machine)
+# Commands matching allow_commands run without asking; everything else asks you each time.
+allow_commands = ["git status*", "git diff*", "git log*", "git show*", "git branch", "git rev-parse*"]
+# Always refused, on top of the built-in list (push, reset --hard, rm -r, curl, shells, ...):
+deny_commands = []
+
 [approval]
 edits = "ask"                         # ask | auto

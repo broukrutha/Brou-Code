@@ -1,4 +1,4 @@
-"""The control loop. Read this file to understand codeagent.
+"""The control loop. Read this file to understand broucode.
 
     INSPECT -> MODEL -> (PROPOSED_EDIT -> AWAIT_APPROVAL -> APPLY) | EXECUTE -> VERIFY -> ... -> COMPLETE
 
@@ -12,6 +12,7 @@ The model only *proposes* actions (one typed tool call per turn). The controller
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -73,9 +74,10 @@ class Outcome:
     counters: dict
     unresolved: list[str] = field(default_factory=list)
     session_id: str = ""
+    summary: str = ""                 # the model's own one-line summary from `finish`
 
 
-SYSTEM_PROMPT = """You are codeagent, a careful software engineer working in a local repository through tools.
+SYSTEM_PROMPT = """You are broucode, a careful software engineer working in a local repository through tools.
 
 How to work:
 1. Locate the relevant code yourself: search_text for identifiers and words from the request, then read_file only the line ranges you need. The user may not name any file.
@@ -130,6 +132,7 @@ class Agent:
         self.ui = ui
         self._t0 = time.monotonic()
         self._wall_before = session.counters.get("wall_s", 0.0)
+        self._base = {"model_calls": 0, "tokens": 0, "repairs": 0, "wall_s": 0.0}  # budgets are per user turn
 
     # ================================================================ entry points
     def run(self, task: str | None = None) -> Outcome:
@@ -146,7 +149,57 @@ class Agent:
                     return self._finish(*done)
         except KeyboardInterrupt:
             self.session.trace("cancelled")
-            return self._finish("cancelled", "interrupted by user (Ctrl+C); resume with `codeagent resume`")
+            return self._finish("cancelled", "interrupted by user (Ctrl+C); resume with `broucode resume`")
+
+    def follow_up(self, message: str) -> Outcome:
+        """Continue the same session with a new user message (like replying in a chat).
+        Budgets restart for the new turn; history, read hashes and the patch journal carry over."""
+        d, c = self.session.data, self.session.counters
+        if d["state"] == State.INSPECT.value:
+            return self.run(message)
+        self._base = {"model_calls": c["model_calls"], "tokens": c["prompt_tokens"] + c["completion_tokens"],
+                      "repairs": c["repairs"], "wall_s": c.get("wall_s", 0.0)}
+        self._t0, self._wall_before = time.monotonic(), c.get("wall_s", 0.0)
+        c["consecutive_format_errors"] = 0
+        d["action_counts"], d["unresolved"], d["test_reminder_sent"] = {}, [], False
+        d["task"] += f"\nFollow-up: {message}"
+        d.setdefault("turns", []).append(message)
+        self._add_user(f"Follow-up request from the user: {message}")
+        self._set_state(State.MODEL)
+        d["status"] = "running"
+        self.session.trace("follow_up", message=message[:200])
+        return self.run()
+
+    def undo(self) -> dict:
+        """Put every file this session changed back to the content it first saw.
+        A file is skipped if it changed after BrouCode's last write (your edits are never overwritten)."""
+        d = self.session.data
+        last_write = {p["path"]: p["new_sha"] for p in d["patches"] if p["status"] == "applied"}
+        restored, skipped = [], []
+        for path, original in d["originals"].items():
+            if self.ws.file_sha(path) != last_write.get(path):
+                skipped.append(path)
+                continue
+            if original is None:
+                os.remove(self.ws.resolve(path, for_write=True))
+            else:
+                self.ws.write_atomic(path, original.encode("utf-8"))
+            restored.append(path)
+        for p in d["patches"]:
+            if p["status"] == "applied" and p["path"] in restored:
+                p["status"] = "reverted"
+        d["originals"] = {k: v for k, v in d["originals"].items() if k not in restored}
+        if restored:
+            for path in restored:
+                d["read_shas"].pop(path, None)
+            d["ws_version"] += 1
+            d["last_full_pass_version"] = None
+            d["fingerprint"] = self.ws.fingerprint()
+            self._add_user("The user reverted your changes to " + ", ".join(restored)
+                           + ". Those files are back to their original content; re-read before editing them.")
+        self.session.trace("undo", restored=restored, skipped=skipped)
+        self.session.save()
+        return {"restored": restored, "skipped": skipped}
 
     def resume(self) -> Outcome:
         """Re-validate the world before continuing an interrupted session."""
@@ -242,6 +295,8 @@ class Agent:
         c["prompt_tokens"] += reply.prompt_tokens
         c["completion_tokens"] += reply.completion_tokens
         c["model_time_s"] += reply.latency_s
+        if reply.cost_usd is not None:
+            c["cost_usd"] = c.get("cost_usd", 0.0) + reply.cost_usd
         self._add_assistant(reply)
         call = reply.tool_call
         err = reply.parse_error
@@ -480,7 +535,7 @@ class Agent:
             result = self._tool_run_tests({"target": ""}, controller=True)
             if not isinstance(result, TestResult) or not result.passed:
                 self._add_user("finish rejected: the full test suite does not pass (see output above). Fix it, then finish.")
-                if c["repairs"] > self.budgets.max_repairs:
+                if c["repairs"] - self._base["repairs"] > self.budgets.max_repairs:
                     return Stop(("failed", "full suite still failing after the repair budget"))
                 return None
         d["final_summary"] = summary
@@ -491,15 +546,15 @@ class Agent:
         return dict(self.session.data["originals"])
 
     def _check_budgets(self) -> tuple[str, str] | None:
-        c, b = self.session.counters, self.budgets
+        c, b, base = self.session.counters, self.budgets, self._base
         c["wall_s"] = self._wall_before + (time.monotonic() - self._t0)
-        if c["model_calls"] >= b.max_model_calls:
+        if c["model_calls"] - base["model_calls"] >= b.max_model_calls:
             return ("budget_exhausted", f"model call budget ({b.max_model_calls}) exhausted")
-        if c["prompt_tokens"] + c["completion_tokens"] >= b.max_total_tokens:
+        if c["prompt_tokens"] + c["completion_tokens"] - base["tokens"] >= b.max_total_tokens:
             return ("budget_exhausted", f"token budget ({b.max_total_tokens}) exhausted")
-        if c["wall_s"] >= b.max_wall_s:
+        if c["wall_s"] - base["wall_s"] >= b.max_wall_s:
             return ("budget_exhausted", f"wall-clock budget ({b.max_wall_s:.0f}s) exhausted")
-        if c["repairs"] > b.max_repairs:
+        if c["repairs"] - base["repairs"] > b.max_repairs:
             return ("budget_exhausted", f"repair budget ({b.max_repairs} failing runs after edits) exhausted")
         return None
 
@@ -568,4 +623,24 @@ class Agent:
         d["unresolved"] = unresolved
         self.session.trace("finish", status=status, reason=reason, counters=dict(c))
         self.session.save()
-        return Outcome(status, reason, session_diff(self.ws, self._originals()), d["tests"], dict(c), unresolved, self.session.id)
+        diff = session_diff(self.ws, self._originals())
+        self._write_handoff(diff)
+        return Outcome(status, reason, diff, d["tests"], dict(c), unresolved, self.session.id, d.get("final_summary", ""))
+
+    def _write_handoff(self, diff: str) -> None:
+        """Plain-language progress file so a person or another agent can pick the work up."""
+        d, c = self.session.data, self.session.counters
+        tests = "\n".join(f"- {t['by']}: `{' '.join(t['command'][-3:])}` -> exit {t['exit_code']}" for t in d["tests"]) or "- none"
+        lines = [f"# BrouCode handoff: session {self.session.id}", "", f"**Task:** {d['task']}", "",
+                 f"**Status:** {d['status']}: {d['stop_reason']}", "",
+                 f"**Model summary:** {d.get('final_summary') or '(none)'}", "",
+                 "**Files changed:** " + (", ".join(sorted(d["originals"])) or "none"), "", "**Tests run:**", tests, "",
+                 "**Unresolved:**", "\n".join(f"- {u}" for u in d["unresolved"]) or "- none", "",
+                 f"**Usage:** {c['model_calls']} model calls, {c['prompt_tokens']} input + {c['completion_tokens']} output tokens"
+                 + (f", ${c['cost_usd']:.4f}" if c.get("cost_usd") else ""), "",
+                 f"**Continue:** `broucode resume {self.session.id}` or reply in `broucode ui`.", "",
+                 "## Diff", "", "```diff", diff.rstrip() or "(no changes)", "```", ""]
+        try:
+            (self.session.dir / "handoff.md").write_text("\n".join(lines), encoding="utf-8")
+        except OSError:
+            pass

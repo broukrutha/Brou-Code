@@ -1,12 +1,12 @@
-"""The real HTTP adapter and `codeagent doctor`, against a fake OpenAI-compatible server (no model)."""
+"""The real HTTP adapter and `broucode doctor`, against a fake OpenAI-compatible server (no model)."""
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from codeagent.cli import main
-from codeagent.providers import OpenAICompatProvider, ProviderError
+from broucode.cli import main
+from broucode.providers import OpenAICompatProvider, ProviderError
 
 
 class FakeServer:

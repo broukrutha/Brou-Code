@@ -1,7 +1,7 @@
 """Configuration: built-in defaults < user config file < CLI flags.
 
-The config file lives OUTSIDE the repository (default ~/.codeagent/config.toml, or
-$CODEAGENT_CONFIG). Repository files are never read as configuration, because a repo could
+The config file lives OUTSIDE the repository (default ~/.broucode/config.toml, or
+$BROUCODE_CONFIG). Repository files are never read as configuration, because a repo could
 otherwise choose which commands run or where its content is sent.
 Endpoint URLs and API keys can be indirected through environment variables
 (base_url_env / api_key_env) so they never appear in source control.
@@ -18,7 +18,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     tomllib = None  # type: ignore
 
-from .session import codeagent_home
+from .session import broucode_home
 
 DEFAULTS: dict = {
     "default_profile": "local",
@@ -32,14 +32,20 @@ DEFAULTS: dict = {
         "llamacpp": {"kind": "openai", "base_url": "http://127.0.0.1:8080/v1",
                      "model": "Qwen3-4B-Instruct-2507-Q4_K_M", "tool_mode": "json", "edit_format": "blocks",
                      "json_response_format": False, "temperature": 0.0, "max_tokens": 1024, "timeout_s": 300},
+        # OpenRouter: one key, many hosted open models (e.g. DeepSeek). Content LEAVES your machine:
+        # needs --allow-remote, OPENROUTER_API_KEY, and a model id copied from openrouter.ai/models.
+        "openrouter": {"kind": "openai", "base_url": "https://openrouter.ai/api/v1", "api_key_env": "OPENROUTER_API_KEY",
+                       "model": "", "tool_mode": "json", "edit_format": "blocks", "json_response_format": False,
+                       "temperature": 0.0, "max_tokens": 2048, "timeout_s": 300,
+                       "extra_body": {"usage": {"include": True}}},  # OpenRouter then reports the real cost per call
         # Any OpenAI-compatible server you run on a GPU box (vLLM, SGLang, llama-server, ...).
-        "remote": {"kind": "openai", "base_url_env": "CODEAGENT_REMOTE_BASE_URL",
-                   "api_key_env": "CODEAGENT_REMOTE_API_KEY", "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+        "remote": {"kind": "openai", "base_url_env": "BROUCODE_REMOTE_BASE_URL",
+                   "api_key_env": "BROUCODE_REMOTE_API_KEY", "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
                    "tool_mode": "native", "temperature": 0.0, "max_tokens": 2048, "timeout_s": 300},
     },
     "runner": {
         "mode": "auto",                     # auto | podman | docker | local
-        "image": "localhost/codeagent-runner:py312",
+        "image": "localhost/broucode-runner:py312",
         "test_command": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"],
         "timeout_s": 120,
         "max_output_bytes": 64000,
@@ -63,9 +69,9 @@ def _merge(base: dict, over: dict) -> dict:
 def config_path(explicit: str | None = None) -> Path:
     if explicit:
         return Path(explicit)
-    if os.environ.get("CODEAGENT_CONFIG"):
-        return Path(os.environ["CODEAGENT_CONFIG"])
-    return codeagent_home() / "config.toml"
+    if os.environ.get("BROUCODE_CONFIG"):
+        return Path(os.environ["BROUCODE_CONFIG"])
+    return broucode_home() / "config.toml"
 
 
 def load_config(explicit: str | None = None) -> dict:

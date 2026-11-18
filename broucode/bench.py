@@ -73,7 +73,7 @@ def acceptance(task: dict, repo: Path) -> dict:
     """Run hidden acceptance tests from a directory the agent never saw, plus the repo's own suite."""
     with tempfile.TemporaryDirectory(prefix="accept-") as adir:
         shutil.copy(Path(task["dir"]) / "accept_test.py", Path(adir) / f"test_accept_{task['id'].replace('-', '_')}.py")
-        env = {**os.environ, "CODEAGENT_REPO": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {**os.environ, "BROUCODE_REPO": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
         a = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", adir],
                            cwd=adir, env=env, capture_output=True, text=True, timeout=300)
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=repo,

@@ -99,12 +99,63 @@ def report(outcome: Outcome) -> int:
     _out(f"\nUsage: {c['model_calls']} model calls, {c['prompt_tokens']} input + {c['completion_tokens']} output tokens, "
          f"{c['tool_calls']} tool calls, {c['format_errors']} invalid actions, {c['repairs']} repair cycles, "
          f"model {c['model_time_s']:.1f}s, tests {c['test_time_s']:.1f}s, wall {c['wall_s']:.1f}s")
+    if c.get("cost_usd"):
+        _out(f"Cost: ${c['cost_usd']:.4f}")
+    if outcome.summary:
+        _out(f"Model summary: {outcome.summary}")
     if outcome.unresolved:
         _out("Unresolved:")
         for u in outcome.unresolved:
             _out(f"  - {u}")
     _out(f"Session: {outcome.session_id} (trace: {sessions_dir() / outcome.session_id / 'trace.jsonl'})")
     return 0 if outcome.status == "verified" else 1
+
+
+CHAT_HELP = """Type a change in plain language and press Enter. Replies continue the same session.
+  /diff   show everything changed so far      /undo   put changed files back as they were
+  /new    start a fresh session               /exit   quit (Ctrl+C stops a running step)"""
+
+
+def cmd_chat(args) -> int:
+    """Interactive mode: `broucode` with no subcommand. A conversation, not a one-shot run."""
+    from .workspace import session_diff
+    cfg = load_config(args.config)
+    args.repo = os.path.abspath(args.repo)
+    _out(f"BrouCode - {args.repo}\n{CHAT_HELP}")
+    agent = None
+    while True:
+        try:
+            line = input("\n> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            _out("")
+            return 0
+        if not line:
+            continue
+        if line in ("/exit", "/quit"):
+            return 0
+        if line == "/help":
+            _out(CHAT_HELP)
+        elif line == "/new":
+            agent = None
+            _out("[new session] the next message starts fresh")
+        elif line in ("/diff", "/undo"):
+            if agent is None:
+                _out("nothing changed yet")
+            elif line == "/diff":
+                _out(session_diff(agent.ws, agent.session.data["originals"]) or "(no changes)")
+            else:
+                r = agent.undo()
+                _out(f"[undo] restored: {', '.join(r['restored']) or 'nothing'}"
+                     + (f"; skipped (changed since BrouCode wrote them): {', '.join(r['skipped'])}" if r["skipped"] else ""))
+        elif agent is None:
+            try:
+                agent = build_agent(cfg, args, Session.create(args.repo, line))
+            except (ProviderError, RuntimeError, KeyError) as exc:
+                _out(f"error: {exc}")
+                return 2
+            report(agent.run(line))
+        else:
+            report(agent.follow_up(line))
 
 
 def cmd_run(args) -> int:
@@ -161,17 +212,17 @@ def cmd_fixture(args) -> int:
 
 
 def git_init(dest: Path) -> None:
-    env = {**os.environ, "GIT_AUTHOR_NAME": "codeagent", "GIT_AUTHOR_EMAIL": "codeagent@example.invalid",
-           "GIT_COMMITTER_NAME": "codeagent", "GIT_COMMITTER_EMAIL": "codeagent@example.invalid"}
+    env = {**os.environ, "GIT_AUTHOR_NAME": "broucode", "GIT_AUTHOR_EMAIL": "broucode@example.invalid",
+           "GIT_COMMITTER_NAME": "broucode", "GIT_COMMITTER_EMAIL": "broucode@example.invalid"}
     for cmd in (["git", "init", "-q"], ["git", "config", "core.autocrlf", "false"], ["git", "add", "-A"],
                 ["git", "commit", "-q", "-m", "fixture"]):
         subprocess.run(cmd, cwd=dest, check=True, env=env, capture_output=True)
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="codeagent", description="Terminal coding assistant using open models.")
-    ap.add_argument("--config", help="config file (default: ~/.codeagent/config.toml)")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    ap = argparse.ArgumentParser(prog="broucode", description="Terminal coding assistant using open models.")
+    ap.add_argument("--config", help="config file (default: ~/.broucode/config.toml)")
+    sub = ap.add_subparsers(dest="cmd")
 
     def common(p):
         p.add_argument("--repo", default=".", help="repository root (default: current directory)")
@@ -181,6 +232,10 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--test-cmd", help="override test command, e.g. \"python -m pytest -q\"")
         p.add_argument("--yes", "-y", action="store_true", help="auto-approve proposed edits")
         p.add_argument("--max-calls", type=int, help="model call budget")
+
+    p = sub.add_parser("chat", help="interactive session (the default when no command is given)")
+    common(p)
+    p.set_defaults(fn=cmd_chat)
 
     p = sub.add_parser("run", help="run a task")
     p.add_argument("task")
@@ -194,13 +249,13 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("doctor", help="check endpoint, model, a structured tool call and a real edit")
     common(p)
-    p.set_defaults(fn=lambda a: __import__("codeagent.doctor", fromlist=["x"]).cmd_doctor(a))
+    p.set_defaults(fn=lambda a: __import__("broucode.doctor", fromlist=["x"]).cmd_doctor(a))
 
     p = sub.add_parser("ui", help="local web UI: run tasks, review diffs, approve, see tests")
     common(p)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="do not open a browser tab")
-    p.set_defaults(fn=lambda a: __import__("codeagent.webui", fromlist=["x"]).cmd_ui(a))
+    p.set_defaults(fn=lambda a: __import__("broucode.webui", fromlist=["x"]).cmd_ui(a))
 
     p = sub.add_parser("sessions", help="list recent sessions")
     p.set_defaults(fn=cmd_sessions)
@@ -219,9 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--trials", type=int, default=1)
     p.add_argument("--out", default="bench/results")
     p.add_argument("--server-pid", type=int, help="PID of local inference server, for peak-memory sampling")
-    p.set_defaults(fn=lambda a: __import__("codeagent.bench", fromlist=["x"]).cmd_bench(a))
+    p.set_defaults(fn=lambda a: __import__("broucode.bench", fromlist=["x"]).cmd_bench(a))
 
+    argv = list(sys.argv[1:] if argv is None else argv)
     args = ap.parse_args(argv)
+    if args.cmd is None:  # plain `broucode` (optionally with --config) opens the interactive session
+        args = ap.parse_args(argv + ["chat"])
     return args.fn(args)
 
 

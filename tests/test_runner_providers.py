@@ -4,11 +4,11 @@ import sys
 
 import pytest
 
-from codeagent.config import DEFAULTS, resolve_profile
-from codeagent.providers import ProviderError, parse_tool_text, provider_from_profile
-from codeagent.runner import Runner, excerpt_structured
-from codeagent.tools import ToolValidationError, validate_call
-from codeagent.workspace import PathError, Workspace
+from broucode.config import DEFAULTS, resolve_profile
+from broucode.providers import ProviderError, parse_tool_text, provider_from_profile
+from broucode.runner import Runner, excerpt_structured
+from broucode.tools import ToolValidationError, validate_call
+from broucode.workspace import PathError, Workspace
 
 
 def test_runner_rejects_injection_and_outside_targets(shop):
@@ -90,7 +90,7 @@ def test_schema_validation_and_coercion():
 def test_remote_profile_requires_explicit_opt_in(monkeypatch):
     cfg = json.loads(json.dumps(DEFAULTS))
     prof = resolve_profile(cfg, "remote")
-    monkeypatch.setenv("CODEAGENT_REMOTE_BASE_URL", "https://gpu.example.com/v1")
+    monkeypatch.setenv("BROUCODE_REMOTE_BASE_URL", "https://gpu.example.com/v1")
     with pytest.raises(ProviderError, match="--allow-remote"):
         provider_from_profile(prof)
     p = provider_from_profile(prof, allow_remote=True)

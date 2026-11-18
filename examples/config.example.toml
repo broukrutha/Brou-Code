@@ -1,4 +1,4 @@
-# Copy to %USERPROFILE%\.codeagent\config.toml (Windows) or ~/.codeagent/config.toml.
+# Copy to %USERPROFILE%\.broucode\config.toml (Windows) or ~/.broucode/config.toml.
 # This file lives OUTSIDE your repositories. Never put API keys here; use api_key_env.
 
 default_profile = "local"
@@ -23,20 +23,32 @@ tool_mode = "json"
 edit_format = "blocks"
 json_response_format = false
 
+[profiles.openrouter]                 # hosted open models (e.g. DeepSeek); code LEAVES your PC: needs --allow-remote
+kind = "openai"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"    # set the key in your environment, never in this file
+model = ""                            # REQUIRED: copy the exact id from openrouter.ai/models
+tool_mode = "json"
+edit_format = "blocks"
+json_response_format = false
+max_tokens = 2048
+extra_body = { usage = { include = true } }   # OpenRouter then reports the real cost of each call
+# price_input_per_mtok = 0.0          # or set prices yourself (USD per million tokens) for any endpoint
+
 [profiles.remote]                     # your GPU box / hosted endpoint serving an open model
 kind = "openai"
-base_url_env = "CODEAGENT_REMOTE_BASE_URL" # e.g. https://my-gpu-host:8000/v1, set in the environment
-api_key_env = "CODEAGENT_REMOTE_API_KEY"
+base_url_env = "BROUCODE_REMOTE_BASE_URL" # e.g. https://my-gpu-host:8000/v1, set in the environment
+api_key_env = "BROUCODE_REMOTE_API_KEY"
 model = "Qwen/Qwen3-Coder-30B-A3B-Instruct"
 tool_mode = "native"                  # vLLM: --enable-auto-tool-choice --tool-call-parser qwen3_coder
 max_tokens = 2048
 
 [runner]
 mode = "podman"                       # podman | docker | local (local = no isolation, explicit opt-in)
-image = "localhost/codeagent-runner:py312"
+image = "localhost/broucode-runner:py312"
 test_command = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"]
 # Java/Maven example (target = a test file path inside the repo):
-# image = "localhost/codeagent-runner:jdk21"
+# image = "localhost/broucode-runner:jdk21"
 # test_command = ["mvn", "-q", "-o", "test", "-Dsurefire.failIfNoSpecifiedTests=false", "-Dtest={target_class}"]
 # ({target_class} turns src/test/java/com/acme/FooTest.java into com.acme.FooTest; omitted for the full suite)
 timeout_s = 120
@@ -51,7 +63,7 @@ max_repairs = 4
 dedup_reads = false
 failure_excerpt = "tail"              # "structured": assertion + repo frames only (useful for long Maven logs)
 impact_hints = false
-check_requested_tests = false
+check_requested_tests = false         # reject the first "finish" if you asked for a test and none changed
 
 [approval]
 edits = "ask"                         # ask | auto

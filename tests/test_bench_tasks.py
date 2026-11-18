@@ -2,7 +2,7 @@
 pass after the reference solution is applied through the real controller (oracle provider)."""
 import pytest
 
-from codeagent.bench import acceptance, load_tasks, prepare_repo, run_one
+from broucode.bench import acceptance, load_tasks, prepare_repo, run_one
 
 TASKS = load_tasks()
 

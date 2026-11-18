@@ -1,22 +1,24 @@
-"""`codeagent ui` over real HTTP, with a scripted model (no inference)."""
+"""`broucode ui` over real HTTP, with a scripted model (no inference)."""
 import http.client
 import json
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from codeagent.config import load_config
-from codeagent.webui import make_server
+from broucode.config import load_config
+from broucode.webui import make_server
 
-SCRIPT = [
-    {"tool": "read_file", "args": {"path": "shop/pricing.py"}},
-    {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [
-        {"old": "    percent = percent or DEFAULT_PROMO_PERCENT\n", "new": "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"}]}},
-    {"tool": "run_tests", "args": {}},
-    {"tool": "finish", "args": {"summary": "fixed"}},
-]
+FIX = {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [
+    {"old": "    percent = percent or DEFAULT_PROMO_PERCENT\n", "new": "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"}]}}
+CART = {"tool": "propose_patch", "args": {"path": "shop/cart.py", "edits": [
+    {"old": "        if item.discount_percent:\n", "new": "        if item.discount_percent is not None:\n"}]}}
+SCRIPT = [{"tool": "read_file", "args": {"path": "shop/pricing.py"}}, FIX, {"tool": "run_tests", "args": {}},
+          {"tool": "finish", "args": {"summary": "Fixed the zero-percent case in pricing."}},
+          {"tool": "read_file", "args": {"path": "shop/cart.py"}}, CART, {"tool": "run_tests", "args": {}},
+          {"tool": "finish", "args": {"summary": "Cart now keeps the price for 0% items."}}]
 
 
 @pytest.fixture
@@ -37,7 +39,7 @@ def call(server, method, path, body=None, token=True, host=None):
     conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
     headers = {"Content-Type": "application/json", "Host": host or f"127.0.0.1:{server.server_port}"}
     if token:
-        headers["X-Codeagent-Token"] = server.app.token
+        headers["X-BrouCode-Token"] = server.app.token
     conn.request(method, path, json.dumps(body) if body is not None else None, headers)
     r = conn.getresponse()
     data = r.read()
@@ -47,54 +49,79 @@ def call(server, method, path, body=None, token=True, host=None):
 def wait_for(server, pred, timeout=30):
     end = time.time() + timeout
     while time.time() < end:
-        _, s = call(server, "GET", "/api/state")
+        _, s = call(server, "GET", "/api/state?since=0")
         if pred(s):
             return s
         time.sleep(0.1)
     raise AssertionError(f"timed out; last state: {s}")
 
 
-def test_page_has_token_and_no_external_resources(ui):
+def results(s):
+    return [e["outcome"] for e in s["events"] if e["kind"] == "result"]
+
+
+def test_page_is_self_contained_and_carries_token(ui):
     code, html = call(ui, "GET", "/")
-    assert code == 200 and ui.app.token in html and "__TOKEN__" not in html
-    assert "http://" not in html.replace("http://127.0.0.1", "") and "https://" not in html
+    assert code == 200 and ui.app.token in html and "__TOKEN__" not in html and "<title>BrouCode</title>" in html
+    assert "http://" not in html.replace("http://www.w3.org/2000/svg", "") and "https://" not in html
 
 
-def test_full_flow_run_review_apply_verify(ui, shop):
-    code, out = call(ui, "POST", "/api/run", {"task": "fix zero discount", "repo": str(shop)})
-    assert code == 200, out
+def test_conversation_review_apply_verify_then_follow_up(ui, shop):
+    assert call(ui, "POST", "/api/send", {"text": "fix zero discount", "repo": str(shop)})[0] == 200
     s = wait_for(ui, lambda s: s.get("pending"))
     assert s["status"] == "awaiting_approval" and "+    if percent is None:" in s["pending"]["diff"]
-    assert "percent or DEFAULT" in (shop / "shop" / "pricing.py").read_text()  # nothing written before approval
-    assert call(ui, "POST", "/api/run", {"task": "again"})[0] == 409            # one run at a time
+    assert "percent or DEFAULT" in (shop / "shop" / "pricing.py").read_text()      # nothing written before approval
+    assert call(ui, "POST", "/api/send", {"text": "again"})[0] == 409               # one turn at a time
     assert call(ui, "POST", "/api/approve", {"id": "nope", "decision": "yes"})[0] == 409
     assert call(ui, "POST", "/api/approve", {"id": s["pending"]["id"], "decision": "yes"})[0] == 200
-    s = wait_for(ui, lambda s: s["status"] == "done")
-    last = s["outcome"]["tests"][-1]
-    assert s["outcome"]["status"] == "verified" and last["exit_code"] == 0 and last["target"] == ""  # full suite
-    assert "if percent is None" in (shop / "shop" / "pricing.py").read_text()
-    _, all_events = call(ui, "GET", "/api/state?since=0")
-    assert any(e.startswith("[test]") for e in all_events["events"])
+    s = wait_for(ui, lambda s: s["status"] == "idle" and results(s))
+    kinds = [e["kind"] for e in s["events"] if e["kind"] != "config"]  # config is logged while the agent is built
+    assert kinds[0] == "user" and "edit" in kinds and "assistant" in kinds and kinds[-1] == "result"
+    assert next(e for e in s["events"] if e["kind"] == "tool")["tool"] == "read_file"
+    first = results(s)[0]
+    assert first["status"] == "verified" and first["summary"].startswith("Fixed the zero-percent")
+    session = s["session"]
+    # follow-up in the same session, auto-accepting edits this time
+    assert call(ui, "POST", "/api/send", {"text": "also fix the cart", "auto_approve": True})[0] == 200
+    s = wait_for(ui, lambda s: s["status"] == "idle" and len(results(s)) == 2)
+    assert s["session"] == session                                                   # same session continued
+    last = results(s)[-1]
+    assert last["status"] == "verified" and "shop/cart.py" in last["diff"] and "shop/pricing.py" in last["diff"]
+    assert any(e["kind"] == "approve" and "auto-accept" in e["text"] for e in s["events"])
+    # undo restores both files, then a new session starts clean
+    code, r = call(ui, "POST", "/api/undo", {})
+    assert code == 200 and sorted(r["restored"]) == ["shop/cart.py", "shop/pricing.py"]
+    assert "percent or DEFAULT" in (shop / "shop" / "pricing.py").read_text()
+    assert call(ui, "POST", "/api/new", {})[0] == 200 and call(ui, "GET", "/api/state")[1]["session"] is None
 
 
 def test_stop_while_awaiting_approval_writes_nothing(ui, shop):
-    call(ui, "POST", "/api/run", {"task": "fix", "repo": str(shop)})
+    call(ui, "POST", "/api/send", {"text": "fix", "repo": str(shop)})
     wait_for(ui, lambda s: s.get("pending"))
     call(ui, "POST", "/api/cancel", {})
-    s = wait_for(ui, lambda s: s["status"] == "done")
-    assert s["outcome"]["status"] == "cancelled"
+    s = wait_for(ui, lambda s: s["status"] == "idle" and results(s))
+    assert results(s)[-1]["status"] == "cancelled"
     assert "percent or DEFAULT" in (shop / "shop" / "pricing.py").read_text()
 
 
-def test_security_gates(ui, shop):
-    assert call(ui, "POST", "/api/run", {"task": "x", "repo": str(shop)}, token=False)[0] == 403
+def test_live_mode_switch(ui, shop):
+    call(ui, "POST", "/api/send", {"text": "fix", "repo": str(shop)})
+    wait_for(ui, lambda s: s.get("pending"))
+    assert call(ui, "POST", "/api/mode", {"auto_approve": True})[0] == 200
+    assert call(ui, "GET", "/api/state")[1]["auto"] is True
+    call(ui, "POST", "/api/cancel", {})
+
+
+def test_security_and_validation(ui, shop):
+    assert call(ui, "POST", "/api/send", {"text": "x", "repo": str(shop)}, token=False)[0] == 403
     assert call(ui, "GET", "/api/state", host="evil.example.com")[0] == 403
-    assert call(ui, "POST", "/api/run", {"task": "", "repo": str(shop)})[0] == 400
-    assert call(ui, "POST", "/api/run", {"task": "x", "repo": "/no/such/dir"})[0] == 400
+    assert call(ui, "POST", "/api/send", {"text": " ", "repo": str(shop)})[0] == 400
+    assert call(ui, "POST", "/api/send", {"text": "x", "repo": "/no/such/dir"})[0] == 400
+    assert call(ui, "POST", "/api/undo", {})[0] == 409
+    assert call(ui, "GET", "/api/health")[1]["ok"] is True
 
 
 def test_fixture_endpoint_creates_git_repo(ui):
     code, out = call(ui, "POST", "/api/fixture", {"name": "textkit"})
     assert code == 200 and "slug" in out["task"].lower()
-    from pathlib import Path
     assert (Path(out["repo"]) / ".git").is_dir() and (Path(out["repo"]) / "textkit" / "strings.py").is_file()

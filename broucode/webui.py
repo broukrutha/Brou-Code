@@ -1,0 +1,305 @@
+"""`broucode ui`: a local, conversation-style web UI over the same controller as the CLI.
+
+The browser is just another approver and event sink. Security: binds 127.0.0.1 only; every
+request needs a localhost Host header (blocks DNS rebinding) and every POST the per-launch
+token embedded in the page (blocks cross-site requests from other websites).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+import shutil
+import tempfile
+import threading
+import time
+import webbrowser
+from dataclasses import asdict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+
+from .cli import PROJECT_ROOT, build_agent, git_init
+from .config import load_config, resolve_profile, resolve_runner_mode
+from .providers import OpenAICompatProvider, ProviderError, provider_from_profile
+from .session import Session
+from .workspace import PathError
+
+PAGE = Path(__file__).with_name("ui.html")
+EXAMPLES = {
+    "shop": "Fix the discount calculation so a zero-percent discount preserves the original price. "
+            "Add a regression test and run the relevant tests.",
+    "textkit": "Slugs should not contain repeated, leading or trailing dashes: 'Hello,  World!' should become "
+               "'hello-world'. Fix it and add a regression test.",
+    "todo": "The overdue report lists tasks that are already completed. Completed tasks should never be reported as overdue.",
+}
+_TAG = re.compile(r"^\[([\w ]+)\]\s?(.*)$", re.S)
+
+
+class Conversation:
+    """One BrouCode session; each user message is a turn that runs on a background thread."""
+
+    def __init__(self, repo: str, auto: bool):
+        self.repo, self.auto = repo, auto
+        self.lock = threading.Lock()
+        self.events: list[dict] = []
+        self.status = "idle"              # idle | running | awaiting_approval
+        self.pending: dict | None = None
+        self.decision = "no"
+        self.decided = threading.Event()
+        self.cancel = False
+        self.agent = None
+        self.turn_started = 0.0
+
+    def emit(self, kind: str, **data) -> None:
+        with self.lock:
+            self.events.append({"kind": kind, "t": round(time.time(), 2), **data})
+
+    def log(self, msg: str) -> None:
+        """Agent progress lines ("[tool] search_text ...") become structured events."""
+        m = _TAG.match(msg)
+        tag, body = (m.group(1), m.group(2)) if m else ("info", msg)
+        if tag == "proposed edit":
+            path, _, diff = body.partition("\n")
+            self.emit("edit", path=path.strip(), diff=diff)
+        elif tag == "tool":
+            name, _, rest = body.partition(" ")
+            self.emit("tool", tool=name, text=rest)
+        else:
+            self.emit(tag.replace(" ", "_"), text=body)
+        if self.cancel:
+            raise KeyboardInterrupt  # the agent turns this into a clean, resumable 'cancelled' stop
+
+    def approve(self, patch) -> str:
+        if self.auto:
+            self.log(f"[approve] {patch.path}: yes (auto-accept)")
+            return "yes"
+        with self.lock:
+            self.pending = {"id": patch.id, "path": patch.path, "diff": patch.diff}
+            self.status = "awaiting_approval"
+            self.decided.clear()
+        while not self.decided.wait(0.4):
+            if self.cancel:
+                self.decision = "quit"
+                break
+        with self.lock:
+            self.pending, self.status = None, "running"
+        self.log(f"[approve] {patch.path}: {self.decision}")
+        return self.decision
+
+
+class App:
+    def __init__(self, cfg: dict, args):
+        self.cfg, self.args = cfg, args
+        self.token = secrets.token_urlsafe(24)
+        self.conv: Conversation | None = None
+        profile = resolve_profile(cfg, args.profile)
+        self.provider = provider_from_profile(profile, allow_remote=args.allow_remote)  # fail fast, before serving
+        self.info = {"profile": profile["name"], "model": self.provider.model, "local": self.provider.is_local,
+                     "runner": resolve_runner_mode(args.runner or cfg["runner"].get("mode", "auto")),
+                     "repo": args.repo, "examples": EXAMPLES, "priced": "price_input_per_mtok" in profile
+                     or bool(profile.get("extra_body", {}).get("usage"))}
+        self._health = (0.0, {"ok": True, "detail": ""})
+
+    def busy(self) -> bool:
+        return bool(self.conv and self.conv.status != "idle")
+
+    # -- actions ------------------------------------------------------------------------------
+    def send(self, body: dict) -> tuple[int, dict]:
+        text = (body.get("text") or "").strip()
+        if not text:
+            return 400, {"error": "Describe the change you want."}
+        if self.busy():
+            return 409, {"error": "BrouCode is still working on the last message."}
+        conv = self.conv
+        repo = os.path.abspath(body.get("repo") or (conv.repo if conv else self.args.repo))
+        if body.get("new") or conv is None or conv.repo != repo:
+            if not os.path.isdir(repo):
+                return 400, {"error": f"Repository folder not found: {repo}"}
+            fresh = Conversation(repo, bool(body.get("auto_approve")))
+            args = SimpleNamespace(**{**vars(self.args), "repo": repo, "yes": False})
+            try:
+                fresh.agent = build_agent(self.cfg, args, Session.create(repo, text), approver=fresh.approve, ui=fresh.log)
+            except (ProviderError, RuntimeError, KeyError, PathError) as exc:
+                return 400, {"error": str(exc)}
+            self.conv = conv = fresh
+        conv.auto, conv.cancel = bool(body.get("auto_approve")), False
+        conv.emit("user", text=text)
+        conv.status, conv.turn_started = "running", time.time()
+        first = conv.agent.session.data["state"] == "INSPECT"
+
+        def work():
+            try:
+                out = conv.agent.run(text) if first else conv.agent.follow_up(text)
+                if out.summary:
+                    conv.emit("assistant", text=out.summary)
+                conv.emit("result", outcome=asdict(out))
+            except Exception as exc:  # show crashes in the page instead of a silent dead thread
+                conv.emit("error", text=f"{type(exc).__name__}: {exc}")
+            finally:
+                conv.status = "idle"
+        threading.Thread(target=work, daemon=True).start()
+        return 200, {"session": conv.agent.session.id}
+
+    def decide(self, body: dict) -> tuple[int, dict]:
+        conv = self.conv
+        if not conv or not conv.pending or body.get("id") != conv.pending["id"]:
+            return 409, {"error": "No matching edit is waiting for approval."}
+        if body.get("decision") not in ("yes", "no", "quit"):
+            return 400, {"error": "decision must be yes, no or quit"}
+        conv.decision = body["decision"]
+        conv.decided.set()
+        return 200, {}
+
+    def cancel(self, body: dict) -> tuple[int, dict]:
+        if self.busy():
+            self.conv.cancel = True
+            self.conv.decided.set()
+        return 200, {}
+
+    def mode(self, body: dict) -> tuple[int, dict]:
+        if self.conv:
+            self.conv.auto = bool(body.get("auto_approve"))
+        return 200, {}
+
+    def undo(self, body: dict) -> tuple[int, dict]:
+        if not self.conv or not self.conv.agent:
+            return 409, {"error": "Nothing to undo yet."}
+        if self.busy():
+            return 409, {"error": "Wait for the current turn to finish (or stop it) before undoing."}
+        result = self.conv.agent.undo()
+        self.conv.emit("undo", **result)
+        return 200, result
+
+    def new(self, body: dict) -> tuple[int, dict]:
+        if self.busy():
+            return 409, {"error": "Stop the current turn first."}
+        self.conv = None
+        return 200, {}
+
+    def fixture(self, body: dict) -> tuple[int, dict]:
+        name = body.get("name", "shop")
+        if name not in EXAMPLES:
+            return 400, {"error": f"unknown demo repository {name!r}"}
+        dest = Path(tempfile.mkdtemp(prefix=f"broucode-{name}-")) / name
+        shutil.copytree(PROJECT_ROOT / "fixtures" / name, dest, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+        git_init(dest)
+        return 200, {"repo": str(dest), "task": EXAMPLES[name]}
+
+    def health(self) -> dict:
+        when, cached = self._health
+        if time.time() - when < 15:
+            return cached
+        result = {"ok": True, "detail": "scripted"}
+        if isinstance(self.provider, OpenAICompatProvider):
+            try:
+                models = self.provider.list_models()
+                result = {"ok": True, "detail": f"{len(models)} model(s) served"}
+            except ProviderError as exc:
+                result = {"ok": False, "detail": str(exc)}
+        self._health = (time.time(), result)
+        return result
+
+    def state(self, since: int) -> dict:
+        conv = self.conv
+        base = {"info": self.info, "status": "idle", "events": [], "next": 0, "pending": None, "live": None,
+                "repo": self.args.repo, "auto": False, "session": None}
+        if not conv:
+            return base
+        with conv.lock:
+            events = conv.events[since:]
+            d = conv.agent.session.data if conv.agent else {}
+            c = d.get("counters", {})
+            live = {"state": d.get("state"), "elapsed": round(time.time() - conv.turn_started, 1) if conv.status != "idle" else None,
+                    "calls": c.get("model_calls", 0), "tokens_in": c.get("prompt_tokens", 0),
+                    "tokens_out": c.get("completion_tokens", 0), "cost": c.get("cost_usd", 0.0), "tests": c.get("test_runs", 0)}
+            return {**base, "status": conv.status, "events": events, "next": since + len(events), "pending": conv.pending,
+                    "live": live, "repo": conv.repo, "auto": conv.auto, "session": d.get("id")}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "broucode-ui"
+
+    def log_message(self, *a):  # keep the terminal quiet
+        pass
+
+    @property
+    def app(self) -> App:
+        return self.server.app  # type: ignore[attr-defined]
+
+    def _send(self, code: int, body, ctype="application/json") -> None:
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _host_ok(self) -> bool:
+        return self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
+
+    def do_GET(self):
+        if not self._host_ok():
+            return self._send(403, {"error": "bad host"})
+        path, _, query = self.path.partition("?")
+        if path == "/":
+            html = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", self.app.token)
+            return self._send(200, html.encode(), "text/html; charset=utf-8")
+        if path == "/api/state":
+            params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
+            return self._send(200, self.app.state(int(params.get("since", 0) or 0)))
+        if path == "/api/health":
+            return self._send(200, self.app.health())
+        self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        if not self._host_ok() or not secrets.compare_digest(self.headers.get("X-BrouCode-Token", ""), self.app.token):
+            return self._send(403, {"error": "forbidden"})
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        except json.JSONDecodeError:
+            return self._send(400, {"error": "invalid JSON"})
+        a = self.app
+        routes = {"/api/send": a.send, "/api/approve": a.decide, "/api/cancel": a.cancel, "/api/mode": a.mode,
+                  "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture}
+        if self.path not in routes:
+            return self._send(404, {"error": "not found"})
+        code, out = routes[self.path](body if isinstance(body, dict) else {})
+        self._send(code, out)
+
+
+def make_server(cfg: dict, args, port: int = 0) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.app = App(cfg, args)  # type: ignore[attr-defined]
+    return server
+
+
+def cmd_ui(args) -> int:
+    cfg = load_config(args.config)
+    args.repo = os.path.abspath(args.repo)
+    try:
+        server = make_server(cfg, args, args.port)
+    except (ProviderError, RuntimeError, KeyError) as exc:
+        print(f"error: {exc}")
+        return 2
+    except OSError as exc:
+        print(f"error: cannot listen on 127.0.0.1:{args.port} ({exc}); try --port 0")
+        return 2
+    url = f"http://127.0.0.1:{server.server_port}/"
+    info = server.app.info  # type: ignore[attr-defined]
+    print(f"BrouCode UI on {url}  (model {info['model']}, runner {info['runner']}; Ctrl+C to stop)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0

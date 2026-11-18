@@ -1,0 +1,189 @@
+# BrouCode in 5 minutes
+
+**BrouCode is a coding assistant that runs on your own computer with free, open AI models.**
+You describe a change in plain words. It finds the code, shows you the edit, waits for your OK,
+and proves the result with *your* tests.
+
+![BrouCode home screen](img/home.jpg)
+
+---
+
+## 1. The big picture
+
+```mermaid
+flowchart LR
+    You(["🧑‍💻 You<br/>describe a change"]) --> BC["🔮 BrouCode<br/>the controller"]
+    BC <-->|"asks for the next step"| AI["🧠 AI model<br/>runs on your PC"]
+    BC -->|"search · read"| Repo[("📁 Your repository")]
+    BC -->|"edit, only after your OK"| Repo
+    BC -->|"run"| Tests["🧪 Your tests<br/>in a sandbox"]
+    Tests -->|"pass / fail"| BC
+    BC -->|"diff + proof"| You
+```
+
+The AI model only **suggests** the next step. BrouCode decides what is allowed, what you must approve,
+and when the job is really done.
+
+---
+
+## 2. What happens when you press Enter
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant B as BrouCode
+    participant M as AI model
+    participant F as Files
+    participant T as Tests
+    You->>B: "Zero-percent discounts should keep the price"
+    B->>M: task + list of files
+    M->>B: search "discount"
+    B->>F: search (read-only)
+    M->>B: read shop/pricing.py
+    M->>B: propose an edit
+    B->>You: show the diff: Apply?
+    You->>B: Apply (key 1)
+    B->>F: write (only if the file hasn't changed)
+    M->>B: run the tests
+    B->>T: run (no network, read-only)
+    T-->>B: passed
+    M->>B: finish
+    B->>T: run the FULL suite itself
+    T-->>B: passed
+    B->>You: ✅ Verified + diff + cost
+```
+
+| You see | It means |
+|---|---|
+| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. The stars speed up while it thinks. |
+| ![Review](img/review.jpg) | **Needs your OK.** Nothing has been written yet. Press **1** to apply, **2** to reject, **Esc** to stop. |
+| ![Result](img/result.jpg) | **Verified.** Your full test suite passed on the final code. Undo or copy the diff, or reply to keep going. |
+
+---
+
+## 3. Safety rules you can count on
+
+| Rule | What it means for you |
+|---|---|
+| 🛡️ **You approve every edit** | Each change appears as a diff first (unless you switch to *Auto-accept*). |
+| 🔒 **Stays inside the repo** | No paths outside the folder, no writing through symlinks, never touches `.git`. |
+| ✋ **Your edits win** | An edit is written only if the file still matches what the AI read. Undo skips files you changed afterwards. |
+| ✅ **"Done" needs proof** | *Verified* comes from your test runner's exit code, never from the AI saying so. |
+| 📦 **Tests run boxed** | In Podman: no network, read-only repo, CPU, memory and process limits. |
+| 🏠 **Local by default** | Code leaves your PC only with `--allow-remote`, and BrouCode never switches to a remote model on its own. |
+| ⏸️ **Crash-safe** | If it's interrupted, `broucode resume` re-checks the disk first and never applies an edit twice. |
+
+---
+
+## 4. Set up on Windows (about 10 minutes)
+
+```powershell
+# 1. Install BrouCode (needs Python 3.11+ and Git)
+git clone <this repo> broucode; cd broucode
+py -m pip install -e .
+
+# 2. Get a free local model (about 2.5 GB)
+winget install Ollama.Ollama
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+
+# 3. Put the settings file in your user folder (not in any repo)
+mkdir $env:USERPROFILE\.broucode -Force
+copy examples\config.example.toml $env:USERPROFILE\.broucode\config.toml
+
+# 4. Optional but recommended: a sandbox for running tests
+podman machine init; podman machine start
+podman build -t localhost/broucode-runner:py312 runner\
+
+# 5. Check everything works
+broucode doctor
+```
+
+`doctor` checks the model server, the model's name, one real tool call, and one real edit on a throwaway project.
+If the model loads but can't produce a valid edit, it says so.
+
+---
+
+## 5. Three ways to use it
+
+| | Start it with | Best for |
+|---|---|---|
+| 🌌 **Web app** | `broucode ui` | Reviewing diffs comfortably, follow-ups, undo. Opens `http://127.0.0.1:8765`. |
+| 💬 **Terminal chat** | `broucode` | Staying in PowerShell or the VS Code terminal. Reply to continue; `/diff`, `/undo`, `/new`, `/exit`. |
+| ⚡ **One shot** | `broucode run "..."` | Scripts and quick fixes. Exit code 0 means verified. |
+
+Keyboard shortcuts in the web app: **Enter** send · **Shift+Enter** new line · **Shift+Tab** ask/auto-accept ·
+**1 / 2 / Esc** apply / reject / stop.
+
+---
+
+## 6. Pick a model
+
+```mermaid
+flowchart TD
+    Q{"Is it OK for your code<br/>to leave your PC?"} -->|"No"| L["🏠 local (Ollama)<br/>free · private · ~6 words/sec on a laptop CPU"]
+    Q -->|"Yes"| C{"Have your own GPU server?"}
+    C -->|"Yes"| R["🖥️ remote (vLLM)<br/>Qwen3-Coder-30B-A3B · fast"]
+    C -->|"No"| O["☁️ openrouter<br/>many hosted open models · pay per token"]
+```
+
+| Profile | Where the code goes | Cost | How to use |
+|---|---|---|---|
+| `local` (default) | Stays on your PC | Free | Ollama running |
+| `llamacpp` | Stays on your PC | Free | `llama-server ... --port 8080`, add `--profile llamacpp` |
+| `remote` | Your GPU server | Your hardware | Set `BROUCODE_REMOTE_BASE_URL`, add `--profile remote --allow-remote` |
+| `openrouter` | OpenRouter and the model's host | Real cost per call, shown in the result card | Set `OPENROUTER_API_KEY`, put a model id from openrouter.ai/models in your config, add `--profile openrouter --allow-remote` |
+
+Your laptop (i7-1255U, 16 GB): the 4B model needs about 5–6 GB with a 16k context. A 30B model doesn't fit in
+16 GB, so use it remotely.
+
+---
+
+## 7. What "Verified" means (and doesn't)
+
+> ✅ **Verified** = your existing test suite passes on the final code.
+> ⚠️ It does **not** prove the change is complete. In our demo, the small model fixed `pricing.py`
+> but missed the same bug in `cart.py`. The tests still passed because none covered it.
+> **Read the diff.** If something is missing, just reply: *"also fix the cart"*.
+
+---
+
+## 8. When something goes wrong
+
+| You see | Do this |
+|---|---|
+| `cannot reach http://127.0.0.1:11434` | Start Ollama (or `llama-server`), then run `broucode doctor`. |
+| `model identity` fails in doctor | `ollama pull <model>`, or fix `model` in `~/.broucode/config.toml`. |
+| `No container runtime found` | Install Podman, or add `--runner local` (tests then run without a sandbox). |
+| `needs --allow-remote` | Intended: you picked a non-local model. Add the flag only if that's OK. |
+| "Stopped: the model was going in circles" | Rephrase the request more specifically, or name the function. |
+| Edits look wrong | Press **Reject**, or **Undo all changes** after a run. Your own later edits are kept. |
+| It crashed or you closed it | `broucode resume` continues safely. |
+
+---
+
+## 9. How the code is organised
+
+```mermaid
+flowchart LR
+    cli["cli.py<br/>commands + terminal chat"] --> agent
+    webui["webui.py + ui.html<br/>web app"] --> agent
+    agent["agent.py<br/>THE control loop"] --> providers["providers.py<br/>talks to any model server"]
+    agent --> workspace["workspace.py<br/>safe paths · diffs · atomic writes · undo"]
+    agent --> runner["runner.py<br/>sandboxed tests"]
+    agent --> session["session.py<br/>save · resume · trace"]
+    agent --> tools["tools.py<br/>the 7 tools the model may use"]
+```
+
+| File | One-line job |
+|---|---|
+| `broucode/agent.py` | The loop: ask the model, check the action, approve, apply, test, verify. Start reading here. |
+| `broucode/tools.py` | `list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `finish`. |
+| `broucode/workspace.py` | Path checks, patch validation, hash-checked atomic writes, the session diff. |
+| `broucode/runner.py` | Runs tests in Podman (or locally), with timeouts and bounded output. |
+| `broucode/providers.py` | OpenAI-compatible client (Ollama, llama.cpp, vLLM, OpenRouter) plus a scripted fake for tests. |
+| `broucode/session.py` | `~/.broucode/sessions/<id>/`: `state.json`, `trace.jsonl`, `handoff.md`. |
+| `broucode/webui.py`, `ui.html` | The web app: one local server, one self-contained page, no internet needed. |
+| `bench/` | 13 benchmark tasks with hidden tests. Results are in [benchmark.md](benchmark.md). |
+
+Every finished session leaves a **`handoff.md`** (task, status, files, tests, diff), so a person or another
+agent can pick up where it stopped.

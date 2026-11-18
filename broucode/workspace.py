@@ -15,7 +15,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-PROTECTED_DIRS = {".git", ".codeagent", ".hg", ".svn"}
+PROTECTED_DIRS = {".git", ".broucode", ".hg", ".svn"}
 SKIP_DIRS = PROTECTED_DIRS | {"__pycache__", ".venv", "venv", "node_modules", "target", "build",
                               ".pytest_cache", ".mypy_cache", ".idea", ".vscode", "dist", ".gradle"}
 MAX_FILE_BYTES = 512_000
@@ -148,7 +148,7 @@ class Workspace:
             return ["(git unavailable)"]
         if r.returncode != 0:
             return ["(not a git repository)"]
-        return [l for l in r.stdout.splitlines() if l.strip() and ".codeagent/" not in l]
+        return [l for l in r.stdout.splitlines() if l.strip() and ".broucode/" not in l]
 
     def fingerprint(self) -> str:
         """Cheap working-tree fingerprint: path + size + mtime of every listed file."""
@@ -292,12 +292,17 @@ class Workspace:
             return "already_applied"
         if state == "conflict":
             raise StalePatchError(f"{patch.path} changed since the patch was proposed; not applied")
-        full = self.resolve(patch.path, for_write=True)
+        self.write_atomic(patch.path, patch.new_bytes)
+        return "applied"
+
+    def write_atomic(self, rel: str, data: bytes) -> None:
+        """temp file + fsync + rename: readers never see a half-written file."""
+        full = self.resolve(rel, for_write=True)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=".codeagent-", dir=os.path.dirname(full))
+        fd, tmp = tempfile.mkstemp(prefix=".broucode-", dir=os.path.dirname(full))
         try:
             with os.fdopen(fd, "wb") as fh:
-                fh.write(patch.new_bytes)
+                fh.write(data)
                 fh.flush()
                 os.fsync(fh.fileno())
             if os.path.exists(full):
@@ -310,7 +315,6 @@ class Workspace:
             if os.path.exists(tmp):
                 os.unlink(tmp)
             raise
-        return "applied"
 
 
 _LINENO = re.compile(r"^ *\d+\| ?", re.M)

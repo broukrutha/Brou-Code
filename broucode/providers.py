@@ -48,6 +48,7 @@ class ModelReply:
     model: str = ""
     tokens_estimated: bool = False
     raw_message: dict = field(default_factory=dict)
+    cost_usd: float | None = None     # reported by the endpoint (e.g. OpenRouter) or from configured prices
 
 
 def is_loopback_url(url: str) -> bool:
@@ -175,7 +176,8 @@ class Provider:
 class OpenAICompatProvider(Provider):
     def __init__(self, base_url: str, model: str, api_key: str | None = None, tool_mode: str = "json",
                  temperature: float = 0.0, max_tokens: int = 1024, timeout_s: float = 300.0,
-                 json_response_format: bool = True, seed: int | None = 0, extra_body: dict | None = None):
+                 json_response_format: bool = True, seed: int | None = 0, extra_body: dict | None = None,
+                 price_input_per_mtok: float | None = None, price_output_per_mtok: float | None = None):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
@@ -186,6 +188,7 @@ class OpenAICompatProvider(Provider):
         self.json_response_format = json_response_format
         self.seed = seed
         self.extra_body = extra_body or {}
+        self.prices = (price_input_per_mtok, price_output_per_mtok)
         self.is_local = is_loopback_url(base_url)
         self.name = f"openai-compat:{model}"
 
@@ -252,7 +255,10 @@ class OpenAICompatProvider(Provider):
                 call = parse_tool_text(text)
             except ValueError as exc:
                 err = str(exc)
-        return ModelReply(text, call, err, int(pt), int(ct), latency, d.get("model", self.model), estimated, msg)
+        cost = usage.get("cost") if isinstance(usage.get("cost"), (int, float)) else None
+        if cost is None and None not in self.prices:
+            cost = (pt * self.prices[0] + ct * self.prices[1]) / 1e6
+        return ModelReply(text, call, err, int(pt), int(ct), latency, d.get("model", self.model), estimated, msg, cost)
 
 
 class ScriptedProvider(Provider):
@@ -297,13 +303,18 @@ def provider_from_profile(profile: dict, allow_remote: bool = False) -> Provider
         raise ProviderError(
             f"profile '{profile.get('name')}' points at a non-local endpoint ({urllib.parse.urlparse(base_url).hostname}). "
             "Repository content would leave this machine. Re-run with --allow-remote to confirm.")
+    if not profile.get("model"):
+        raise ProviderError(f"profile '{profile.get('name')}' has no model: copy the exact model id from the "
+                            "provider's model list into your config")
     api_key = os.environ.get(profile["api_key_env"]) if profile.get("api_key_env") else None
     return OpenAICompatProvider(base_url, profile["model"], api_key=api_key, tool_mode=profile.get("tool_mode", "json"),
                                 temperature=float(profile.get("temperature", 0.0)),
                                 max_tokens=int(profile.get("max_tokens", 1024)),
                                 timeout_s=float(profile.get("timeout_s", 300)),
                                 json_response_format=bool(profile.get("json_response_format", True)),
-                                seed=profile.get("seed", 0), extra_body=profile.get("extra_body"))
+                                seed=profile.get("seed", 0), extra_body=profile.get("extra_body"),
+                                price_input_per_mtok=profile.get("price_input_per_mtok"),
+                                price_output_per_mtok=profile.get("price_output_per_mtok"))
 
 
 ReplyFn = Callable[[list[dict]], dict]

@@ -16,12 +16,12 @@ import uuid
 from pathlib import Path
 
 
-def codeagent_home() -> Path:
-    return Path(os.environ.get("CODEAGENT_HOME") or Path.home() / ".codeagent")
+def broucode_home() -> Path:
+    return Path(os.environ.get("BROUCODE_HOME") or Path.home() / ".broucode")
 
 
 def sessions_dir() -> Path:
-    d = codeagent_home() / "sessions"
+    d = broucode_home() / "sessions"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -59,7 +59,7 @@ class Session:
             "counters": {"model_calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "tool_calls": 0,
                          "format_errors": 0, "consecutive_format_errors": 0, "repairs": 0, "repeated_reads": 0,
                          "test_runs": 0, "test_time_s": 0.0, "model_time_s": 0.0, "wall_s": 0.0,
-                         "patches_applied": 0, "patches_rejected": 0, "patch_errors": 0},
+                         "patches_applied": 0, "patches_rejected": 0, "patch_errors": 0, "cost_usd": 0.0},
             "unresolved": [], "stop_reason": None,
         }
         s = cls(sid, d, data)

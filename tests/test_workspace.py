@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from codeagent.workspace import PatchError, PathError, StalePatchError, Workspace, sha256_bytes
+from broucode.workspace import PatchError, PathError, StalePatchError, Workspace, sha256_bytes
 
 
 def test_rejects_paths_outside_workspace(shop, tmp_path):
@@ -93,7 +93,7 @@ def test_search_and_read_ranges(shop):
 
 
 def test_lenient_match_tolerates_collapsed_blank_lines(tmp_path):
-    from codeagent.workspace import lenient_replace
+    from broucode.workspace import lenient_replace
     src = 'import re\n\n\ndef a():\n    """A."""\n    return 1\n\n\ndef b():\n    return 2\n'
     old = 'import re\n\ndef a():\n    """A."""\n    return 1\n\ndef b():\n    return 2'
     new = old + '\n\ndef c(x):\n    """C."""\n    return x\n'

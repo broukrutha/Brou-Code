@@ -149,7 +149,7 @@ class Runner:
                 text = out.read().decode("utf-8", "replace")
                 truncated = False
         if timed_out:
-            text += f"\n[codeagent] test command timed out after {self.timeout_s}s and was killed"
+            text += f"\n[broucode] test command timed out after {self.timeout_s}s and was killed"
         return TestResult(cmd, target, code, duration, text, timed_out, truncated)
 
     def _scrubbed_env(self) -> dict:

@@ -1,5 +1,7 @@
 # End-to-end trace (real model)
 
+> Recorded before the project was renamed from `codeagent` to **BrouCode**. The log below is kept exactly as captured.
+
 * Task: `Fix the discount calculation so a zero-percent discount preserves the original price. Add a regression test and run the relevant tests.`
 * Result: **verified** - full test suite passed on the final tree
 * Usage: 7 model calls, 10,347 input + 452 output tokens, model 122s, tests 0.6s, wall 122s

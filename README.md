@@ -1,109 +1,90 @@
-# codeagent
+# BrouCode
 
-A small, auditable terminal coding assistant for **open models**. You describe a change in plain
-language. It finds the code, proposes a patch, shows you the diff, applies it only if you approve
-and the file hasn't changed, runs your tests in an isolated runner, and reports **verified** only
-when the test runner returns exit code 0.
+**A coding agent that runs on your own computer with free, open AI models.**
+Describe a change in plain words. BrouCode finds the code, shows you every diff before it touches a file,
+and only says *done* when your tests pass.
 
-* Python 3.11+, standard library only (pytest for tests). One file holds the control loop: [`codeagent/agent.py`](codeagent/agent.py).
-* One OpenAI-compatible adapter for Ollama, llama.cpp `llama-server`, llama-cpp-python, vLLM, or any hosted endpoint.
-* Local by default. Repository content goes to a non-loopback endpoint only with `--allow-remote`. It never falls back silently.
+![BrouCode reviewing an edit](docs/img/review.jpg)
 
-Design notes and the reference-behaviour table: [`docs/research.md`](docs/research.md).
-Measured results: [`docs/benchmark.md`](docs/benchmark.md). A real end-to-end trace: [`docs/demo-trace.md`](docs/demo-trace.md).
+* **Private by default.** A local model (Ollama or llama.cpp) means your code never leaves your PC. Remote models need an explicit `--allow-remote`.
+* **You stay in control.** Every edit waits for your OK (or switch to auto-accept), edits are written only if the file hasn't changed, and **Undo all changes** is always one click away.
+* **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so.
+* **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
+
+**New here? Read the visual guide: [docs/GUIDE.md](docs/GUIDE.md)** (5 minutes, diagrams, no jargon).
+
+## Quick start (Windows, PowerShell)
+
+```powershell
+git clone <this repo> broucode; cd broucode
+py -m pip install -e .
+
+winget install Ollama.Ollama
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+[Environment]::SetEnvironmentVariable("OLLAMA_CONTEXT_LENGTH", "16384", "User")   # then restart Ollama
+
+mkdir $env:USERPROFILE\.broucode -Force
+copy examples\config.example.toml $env:USERPROFILE\.broucode\config.toml
+
+podman machine init; podman machine start                  # optional: sandbox for tests
+podman build -t localhost/broucode-runner:py312 runner\
+
+broucode doctor        # endpoint, model, one real tool call, one real edit
+broucode ui            # the web app: http://127.0.0.1:8765
+```
+
+No Podman? Add `--runner local`. Tests still get a timeout, bounded output and an environment with
+secret-looking variables removed, but they are not sandboxed.
+
+## Three ways to use it
+
+| | Command | What you get |
+|---|---|---|
+| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view, inline diff review (**1** apply · **2** reject · **Esc** stop), **Shift+Tab** to switch ask/auto-accept, follow-ups, undo, live tokens and cost. Demo repos built in. |
+| 💬 Terminal chat | `broucode` | The same conversation in PowerShell or the VS Code terminal: reply to continue, plus `/diff`, `/undo`, `/new`, `/exit`. |
+| ⚡ One shot | `broucode run "<task>" [--yes]` | Prints the diff, tests and usage. Exit code `0` = verified. |
+
+| Working (local model) | Verified result |
+|---|---|
+| ![Working](docs/img/working.jpg) | ![Result](docs/img/result.jpg) |
+
+| Light theme | Phone width |
+|---|---|
+| ![Light theme](docs/img/light.jpg) | <img src="docs/img/phone.jpg" width="260" alt="Phone layout"> |
+
+Other commands: `broucode resume [SESSION]` continues an interrupted session after re-checking the disk.
+`broucode sessions` lists recent sessions. `broucode fixture shop DIR` creates a demo repo.
+`broucode bench` runs the benchmark. Every session also writes `~/.broucode/sessions/<id>/handoff.md`,
+a plain-language progress file another person or agent can pick up.
+
+## Models
+
+| Profile | Where code goes | Tested here | Use |
+|---|---|---|---|
+| `local` (default) | stays on your PC | settings match the tested model | Ollama `qwen3:4b-instruct-2507-q4_K_M` |
+| `llamacpp` | stays on your PC | **yes, benchmarked** | `llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -c 16384 --port 8080` |
+| `remote` | your GPU server | no endpoint available | vLLM serving `Qwen/Qwen3-Coder-30B-A3B-Instruct`; set `BROUCODE_REMOTE_BASE_URL` (+ `BROUCODE_REMOTE_API_KEY`) |
+| `openrouter` | OpenRouter + the model host | not reachable from the build sandbox | Set `OPENROUTER_API_KEY` and copy a model id (e.g. a DeepSeek model) from openrouter.ai/models into your config. Real cost per call is shown. |
+
+```powershell
+$env:OPENROUTER_API_KEY = "<your key>"     # never commit keys; config files hold only the variable name
+broucode ui --profile openrouter --allow-remote
+```
 
 ## Status (measured 2026-11-18)
 
 | | |
 |---|---|
 | Tested model / runtime | Qwen3-4B-Instruct-2507, GGUF Q4_K_M (unsloth build, 2.50 GB, sha256 `3605803b…c67e597`), llama-cpp-python 0.3.16 server, 16k context, CPU only (4 vCPU) |
-| `codeagent doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s, 5 calls |
-| Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7) |
-| Speed on CPU | ~6 tok/s decode, ~50 tok/s prompt eval; a successful task takes 1.5–4 min |
-| Not tested here | Ollama (its registry is unreachable from the build sandbox), Podman runner (no container runtime in the sandbox), the remote Qwen3-Coder-30B-A3B profile (no GPU endpoint) |
+| Web app, real model | discount task verified in 2 min 42 s (6 model calls, 8.4k + 0.3k tokens); no console errors; layout checked at desktop, tablet and phone widths in light and dark |
+| `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
+| Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
+| Automated tests | 74 (scripted model; no inference needed) |
+| Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |
 
-The 4B model is good enough for small, well-localised fixes. It often stops after the first plausible patch
-(see the hidden acceptance failure in [the demo trace](docs/demo-trace.md)), so **review the diff**; "verified"
-means *your* tests pass, not that the change is complete.
-
-## Quick start (Windows, PowerShell)
-
-```powershell
-# 1. Install the tool (Python 3.11+ and Git required)
-git clone <this repo> codeagent; cd codeagent
-py -m pip install -e .
-
-# 2. Local model with Ollama (CPU is fine; ~2.5 GB download)
-winget install Ollama.Ollama
-ollama pull qwen3:4b-instruct-2507-q4_K_M
-[Environment]::SetEnvironmentVariable("OLLAMA_CONTEXT_LENGTH", "16384", "User")   # then restart Ollama
-
-# 3. Configuration lives outside your repositories
-mkdir $env:USERPROFILE\.codeagent -Force
-copy examples\config.example.toml $env:USERPROFILE\.codeagent\config.toml
-
-# 4. Isolated test runner (tests execute repository code)
-podman machine init; podman machine start          # once
-podman build -t localhost/codeagent-runner:py312 runner\
-
-# 5. Check that everything works: endpoint, model identity, one tool call, one real edit
-codeagent doctor
-
-# 6. Try the discount example (fixture repo with a real bug and no filename in the prompt)
-codeagent fixture shop $env:TEMP\shop-demo
-cd $env:TEMP\shop-demo
-codeagent run "Fix the discount calculation so a zero-percent discount preserves the original price. Add a regression test and run the relevant tests."
-```
-
-If you have no Podman, opt in to running tests directly with `--runner local`. They still get a
-timeout, bounded output, and an environment with secret-looking variables removed, but not a sandbox.
-
-Using llama.cpp instead of Ollama (this is the configuration that was benchmarked; same GGUF file):
-
-```powershell
-llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -c 16384 --port 8080 --jinja
-codeagent run "..." --profile llamacpp
-```
-
-Remote GPU endpoint (vLLM serving Qwen3-Coder-30B-A3B-Instruct). The URL and key come from environment variables, never from files in the repo:
-
-```powershell
-$env:CODEAGENT_REMOTE_BASE_URL = "https://your-gpu-host:8000/v1"
-$env:CODEAGENT_REMOTE_API_KEY  = "<key>"
-codeagent doctor --profile remote --allow-remote
-codeagent run "..." --profile remote --allow-remote
-```
-
-## Web UI
-
-```powershell
-codeagent ui                                   # opens http://127.0.0.1:8765 in your browser
-codeagent ui --repo C:\src\my-project --profile local --runner podman
-```
-
-Pick a demo repository or type a folder path, describe the change, and press **Run task**. Each proposed
-edit appears as a diff with **Apply / Reject / Stop run** (keys `y` / `n`). The page shows the steps live,
-then the tests that ran, token usage and the final diff. It drives the same controller as `codeagent run`:
-the same path checks, hash-checked writes, and test-verified finish. The server listens on 127.0.0.1
-only and rejects requests without the page's per-launch token.
-
-![Reviewing a proposed edit](docs/img/ui-review.png)
-
-![Result after approval](docs/img/ui-result.png)
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `codeagent run "<task>" [--repo DIR] [--profile P] [--yes] [--runner podman\|local]` | Run a task. Asks `[y]es/[n]o/[q]uit` for every patch unless `--yes`. |
-| `codeagent resume [SESSION]` | Continue the latest (or a given) interrupted session for `--repo`. Re-checks the tree first. |
-| `codeagent ui [--repo DIR] [--profile P] [--port 8765]` | Local web UI: run a task, review and approve diffs in the browser, see tests and usage. |
-| `codeagent doctor [--profile P]` | Connectivity, model identity, one structured tool call, one real edit on a throwaway repo. |
-| `codeagent sessions` | List recent sessions (`~/.codeagent/sessions`, or `$env:CODEAGENT_HOME`). |
-| `codeagent fixture shop DIR` | Create a fixture repo (`shop`, `textkit`, `todo`) with a git commit. |
-| `codeagent bench --profile P --variant baseline,blocks [--split heldout]` | Benchmark harness (13 tasks, hidden acceptance tests). |
-
-Exit code: `0` = verified, `1` = not verified (the reason is printed), `2` = configuration error.
+The 4B model handles small, well-localised fixes. It often stops after the first plausible patch: in the demo
+it fixed `pricing.py` but not the same bug in `cart.py`. **Read the diff**, and reply *"also fix the cart"* when
+something is missing.
 
 ## How it works
 
@@ -112,16 +93,20 @@ INSPECT ─► MODEL ─► propose_patch ─► PROPOSED_EDIT ─► AWAIT_APPR
    │         ▲  └──► search/read/list/diff ───────────────────────────────────┤
    │         │  └──► run_tests ─► EXECUTE ──(exit code + bounded excerpt)──────┤
    │         └────────────────────────────────────────────────────────────────┘
-   └ git status, file list    finish ─► VERIFY (controller runs full suite) ─► COMPLETE | back to MODEL
+   └ git status, file list    finish ─► VERIFY (controller runs full suite) ─► COMPLETE ─► reply = next turn
 ```
 
 * **The model proposes, the controller decides.** Each turn the model returns one typed tool call (`list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `finish`). Every call is schema-validated. Invalid output gets an error message back and counts against a budget.
-* **Edits** are search/replace pairs (JSON, or SEARCH/REPLACE text blocks with `edit_format = "blocks"`). Before showing the diff, the controller checks that each `old` text is unique, the path is inside the repo (after resolving symlinks), `.git` isn't touched, the model has read the current version of the file, and the result still compiles (Python).
-* **Applying** happens only if the file still has the same SHA-256 it had when the patch was proposed. The write is atomic (temp file + fsync + rename). The intent goes into the journal *before* the bytes change, so a crash can never cause a double apply. CRLF files keep CRLF.
-* **Verification**: the model chooses only a test *target*. The command comes from your config, never from the repository. `finish` triggers a full-suite run by the controller. A model saying "tests pass" counts for nothing.
-* **Stops** on verified, `q` at approval or Ctrl+C, budgets (model calls, tokens, wall clock, failing runs after edits, consecutive invalid actions), or the same action repeated 3 times on an unchanged tree.
-* **Your edits are safe.** Pre-existing dirty files are listed to the model as "do not revert" and never touched unless a patch matches them exactly. The final diff is computed against the content the session first saw, so your own uncommitted work never appears as the agent's change.
-* **Resume**: the session state (`state.json`) and trace (`trace.jsonl`) are saved after every step. On resume, the controller compares half-applied patches against disk hashes, makes the model re-read files that changed while it was away, and discards earlier test passes if the tree changed.
+* **Edits** are search/replace pairs. Small local models write the code as raw SEARCH/REPLACE blocks (`edit_format = "blocks"`) because escaping Python inside JSON was their main failure. Before showing the diff, the controller checks that each search text is unique (tolerating collapsed blank lines and copied line numbers), the path is inside the repo after resolving symlinks, `.git` isn't touched, the model has read the current version of the file, and the result still compiles (Python).
+* **Applying** happens only if the file still has the SHA-256 it had when the patch was proposed. The write is atomic (temp file + fsync + rename), and the intent is journaled *before* the bytes change, so a crash can never cause a double apply. CRLF files keep CRLF.
+* **Verification**: the model chooses only a test *target*. The command comes from your config, never from the repository. `finish` triggers a full-suite run by the controller.
+* **Conversation**: a reply continues the same session (history, read hashes and the patch journal carry over; budgets restart per turn). **Undo** restores every file to what the session first saw and skips files you changed afterwards.
+* **Stops** on verified, a stop request, budgets (model calls, tokens, wall clock, failing runs after edits, consecutive invalid actions), or the same action repeated 3 times on an unchanged tree.
+* **Your edits are safe.** Pre-existing dirty files are listed to the model as "do not revert". The final diff is computed against what the session first saw, so your uncommitted work never shows up as the agent's change.
+* **Resume**: `state.json` and `trace.jsonl` are saved after every step. On resume, half-applied patches are reconciled from disk hashes, changed files must be re-read, and earlier test passes are discarded if the tree changed.
+* **Web app security**: listens on 127.0.0.1 only, checks the Host header, requires a per-launch token on every action, uses a strict CSP, and loads nothing from the internet.
+
+Design notes and the reference-behaviour table: [docs/research.md](docs/research.md). A recorded real run: [docs/demo-trace.md](docs/demo-trace.md).
 
 ## Model sizing on the target laptop (i7-1255U, 16 GB, no discrete GPU)
 
@@ -134,20 +119,20 @@ INSPECT ─► MODEL ─► propose_patch ─► PROPOSED_EDIT ─► AWAIT_APPR
 | Total at 16k ctx | ≈ 5.9 GB | ≈ 21 GB → **does not fit in 16 GB** |
 | Left for Windows (~4 GB), VS Code (~1.5 GB), Podman VM (~1–2 GB) | ≈ 3–5 GB headroom | none |
 
-Having only 3B *active* parameters makes the MoE fast per token, but all 30B parameters must still
-be resident. On this laptop the 30B is a remote-only option (for example one 48 GB GPU with
-`Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8` on vLLM, or a 24 GB GPU with the Q4_K_M GGUF and ≤32k context).
-Cap the Podman/WSL VM with `%USERPROFILE%\.wslconfig` → `[wsl2] memory=4GB`.
+Having only 3B *active* parameters makes the MoE fast per token, but all 30B parameters must still be resident.
+On this laptop the 30B is a remote-only option (for example one 48 GB GPU with `Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8`
+on vLLM, or a 24 GB GPU with the Q4_K_M GGUF and ≤32k context). Cap the Podman/WSL VM with
+`%USERPROFILE%\.wslconfig` → `[wsl2] memory=4GB`.
 
 ## Development
 
 ```powershell
 py -m pip install -e .[dev]
-py -m pytest -q                       # unit + integration tests (scripted provider, no model needed)
-codeagent bench --profile oracle      # harness self-test: replays reference solutions, all must pass
+py -m pytest -q                      # 74 tests; scripted model, no inference needed
+broucode bench --profile oracle      # harness self-test: replays reference solutions, all must pass
 ```
 
-The integration tests drive the real controller, workspace and test runner with a
-deterministic scripted "model". They check behaviour, not model quality: malformed output, a stale patch,
-an unrelated dirty file, cancellation and resume, a crash after write, a failing test followed by a repair,
-budget exhaustion, and repeated actions.
+The tests drive the real controller, workspace, test runner and web server with a deterministic scripted
+"model". They cover malformed output, a stale patch, an unrelated dirty file, cancellation and resume, a crash
+after write, a failing test followed by a repair, follow-ups, undo, budgets, repeated actions, and the web
+app's API and security checks.

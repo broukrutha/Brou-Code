@@ -1,1 +1,1 @@
-"""A tiny shop library used as a codeagent fixture."""
+"""A tiny shop library used as a broucode fixture."""

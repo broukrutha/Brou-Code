@@ -1,4 +1,4 @@
-"""`codeagent doctor`: prove the configured model can actually do the job, step by step.
+"""`broucode doctor`: prove the configured model can actually do the job, step by step.
 
 Distinguishes: endpoint unreachable / model missing / model answers but cannot emit a valid
 tool call / model emits tool calls but cannot produce a valid, test-passing edit.
@@ -33,7 +33,7 @@ def _row(ok: bool | None, name: str, detail: str) -> bool | None:
 
 def cmd_doctor(args) -> int:
     cfg = load_config(args.config)
-    _out(f"codeagent doctor (config: {cfg['_path']})")
+    _out(f"broucode doctor (config: {cfg['_path']})")
     try:
         profile = resolve_profile(cfg, args.profile)
         provider = provider_from_profile(profile, allow_remote=args.allow_remote)
@@ -98,7 +98,7 @@ def cmd_doctor(args) -> int:
         mode = "local"
 
     # 4. a real edit on a disposable fixture, verified by a test (always local runner: our own fixture)
-    with tempfile.TemporaryDirectory(prefix="codeagent-doctor-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="broucode-doctor-") as tmp:
         repo = Path(tmp) / "repo"
         repo.mkdir()
         (repo / "greet.py").write_text(GREET)

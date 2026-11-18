@@ -1,0 +1,12 @@
+[
+ {
+  "path": "photogram/stories.py",
+  "create": true,
+  "edits": [
+   {
+    "old": "",
+    "new": "\"\"\"24-hour stories.\"\"\"\nfrom dataclasses import dataclass\n\nfrom .social import can_view, following\n\nLIFETIME = 86400\n\n\n@dataclass\nclass Story:\n    id: int\n    author_id: int\n    text: str\n    created_at: int\n\n\ndef post_story(store, user_id, text):\n    text = text.strip()\n    if not text:\n        raise ValueError(\"empty story\")\n    story = Story(store.new_id(), user_id, text, store.tick())\n    if not hasattr(store, \"stories\"):\n        store.stories = {}\n    store.stories[story.id] = story\n    return story\n\n\ndef active_stories(store, viewer_id):\n    authors = set(following(store, viewer_id)) | {viewer_id}\n    items = [s for s in getattr(store, \"stories\", {}).values()\n             if s.author_id in authors and store.clock - s.created_at < LIFETIME and can_view(store, viewer_id, s.author_id)]\n    return sorted(items, key=lambda s: (s.created_at, s.id), reverse=True)\n"
+   }
+  ]
+ }
+]

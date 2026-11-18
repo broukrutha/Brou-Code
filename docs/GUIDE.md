@@ -124,7 +124,7 @@ Keyboard shortcuts in the web app: **Enter** send · **Shift+Enter** new line ·
 | Type | What happens |
 |---|---|
 | `/` | Opens the palette: built-in commands (`/help`, `/new`, `/diff`, `/undo`, `/plan`, `/ask`, `/auto`) and every skill. |
-| `/fix-bug the cart total is wrong` | Runs a **skill**: an expert checklist the model follows (13 built in, or write your own `SKILL.md`). |
+| `/fix-bug the cart total is wrong` | Runs a **skill**: an expert checklist the model follows (34 built in, or write your own `SKILL.md`). |
 | `@shop/pricing.py` or `@shop/` | Attaches a file (or a folder listing) to your message, so the model can start right away. |
 | **Shift+Tab** | Cycles **Ask** (approve each edit) → **Auto-accept** (edits apply, commands still ask) → **Plan** (read-only; ends with a plan and a *Run this plan* button). |
 
@@ -133,6 +133,17 @@ flowchart LR
     A["🛡️ Ask<br/>you approve each edit"] -->|Shift+Tab| B["✨ Auto-accept<br/>edits apply, commands still ask"]
     B -->|Shift+Tab| C["🗺️ Plan<br/>read-only, ends with a plan"]
     C -->|Shift+Tab| A
+```
+
+**Building something big:** `broucode build "<what to build>"` (or plan mode → **Build step by step** in the web app)
+turns the plan into milestones and builds them one by one. Each milestone must pass your full test suite before the next one starts.
+
+```mermaid
+flowchart LR
+    S["📝 spec"] --> P["🗺️ plan<br/>(read-only)"] --> M1["🧱 milestone 1<br/>code + tests"] --> V1{"✅ suite<br/>passes?"}
+    V1 -->|yes| M2["🧱 milestone 2"] --> V2{"✅"} -->|yes| D["🎉 done"]
+    V1 -->|no| X["⏹️ stop and report"]
+    V2 -->|no| X
 ```
 
 **Project instructions:** put an `AGENTS.md` (or `BROUCODE.md` / `CLAUDE.md`) at the repo root with your build commands and

@@ -161,6 +161,37 @@ class App:
         threading.Thread(target=work, daemon=True).start()
         return 200, {"session": conv.agent.session.id}
 
+    def build(self, body: dict) -> tuple[int, dict]:
+        """Run an approved plan as verified milestones (project mode), each one a follow-up turn."""
+        from .project import execute_milestones, parse_milestones
+        conv = self.conv
+        if not conv or not conv.agent:
+            return 409, {"error": "Make a plan first (plan mode), then build it."}
+        if self.busy():
+            return 409, {"error": "BrouCode is still working on the last message."}
+        milestones = parse_milestones(body.get("plan", ""))
+        if not milestones:
+            return 400, {"error": "The plan has no numbered steps to build."}
+        mode = body.get("mode") or "ask"
+        conv.auto, conv.cancel = mode == "auto", False
+        conv.emit("user", text=f"Build the plan step by step ({len(milestones)} milestones).", mode=mode)
+        conv.status, conv.turn_started = "running", time.time()
+
+        def on_outcome(out):
+            if out.summary:
+                conv.emit("assistant", text=out.summary)
+            conv.emit("result", outcome=asdict(out))
+
+        def work():
+            try:
+                execute_milestones(conv.agent, milestones, conv.agent.session.data["task"], emit=conv.log, on_outcome=on_outcome)
+            except Exception as exc:
+                conv.emit("error", text=f"{type(exc).__name__}: {exc}")
+            finally:
+                conv.status = "idle"
+        threading.Thread(target=work, daemon=True).start()
+        return 200, {"milestones": milestones}
+
     def decide(self, body: dict) -> tuple[int, dict]:
         conv = self.conv
         if not conv or not conv.pending or body.get("id") != conv.pending["id"]:
@@ -373,7 +404,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "invalid JSON"})
         a = self.app
         routes = {"/api/send": a.send, "/api/approve": a.decide, "/api/cancel": a.cancel, "/api/mode": a.mode,
-                  "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture, "/api/open": a.open}
+                  "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture, "/api/open": a.open,
+                  "/api/build": a.build}
         if self.path not in routes:
             return self._send(404, {"error": "not found"})
         code, out = routes[self.path](body if isinstance(body, dict) else {})

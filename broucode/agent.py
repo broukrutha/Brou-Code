@@ -335,7 +335,7 @@ class Agent:
         d["fingerprint"] = self.ws.fingerprint()
         test_cmd = " ".join(self.runner.test_command).replace("{target}", "<target>")
         dirty = "\n".join(status) if status else "(clean)"
-        system = SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format)) + skills_prompt(self.skills)
+        system = SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format)) + skills_prompt(self.skills, task)
         if self.opts.edit_format == "blocks":
             system = system.replace("propose_patch 'old' must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.",
                                     "SEARCH text must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.")

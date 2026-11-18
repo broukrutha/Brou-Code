@@ -1,0 +1,31 @@
+{
+ "total": 1097,
+ "by_tier": {
+  "small": 25,
+  "large": 752,
+  "hard": 320
+ },
+ "by_repo": {
+  "shop": 20,
+  "textkit": 1,
+  "todo": 4,
+  "photogram": 422,
+  "tunebox": 358,
+  "marketlane": 292
+ },
+ "by_category": {
+  "if": 95,
+  "stmt": 103,
+  "const": 154,
+  "arith": 31,
+  "compare": 179,
+  "boolop": 35,
+  "not": 25,
+  "call": 81,
+  "raise": 52,
+  "bool": 22,
+  "two-bugs": 320
+ },
+ "seed": 20261118,
+ "cap_per_function": 12
+}

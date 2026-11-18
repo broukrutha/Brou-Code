@@ -125,3 +125,32 @@ def test_fixture_endpoint_creates_git_repo(ui):
     code, out = call(ui, "POST", "/api/fixture", {"name": "textkit"})
     assert code == 200 and "slug" in out["task"].lower()
     assert (Path(out["repo"]) / ".git").is_dir() and (Path(out["repo"]) / "textkit" / "strings.py").is_file()
+
+
+def test_build_endpoint_runs_milestones(tmp_path, shop):
+    import json as _json
+    from broucode.config import load_config
+    plan = {"tool": "finish", "args": {"summary": "1. Raise the promo to 11 percent\n2. Done"}}
+    m1 = [{"tool": "read_file", "args": {"path": "shop/pricing.py"}},
+          {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [{"old": "DEFAULT_PROMO_PERCENT = 10", "new": "DEFAULT_PROMO_PERCENT = 10  # promo"}]}},
+          {"tool": "run_tests", "args": {}}, {"tool": "finish", "args": {"summary": "step one"}}]
+    script = [plan] + m1 + [{"tool": "finish", "args": {"summary": "nothing left"}}]
+    cfg = tmp_path / "b.toml"
+    cfg.write_text('default_profile = "s"\n[profiles.s]\nkind = "scripted"\nscript = [' + ", ".join("'" + _json.dumps(x) + "'" for x in script)
+                   + ']\n[runner]\nmode = "local"\n')
+    args = SimpleNamespace(config=str(cfg), repo=str(shop), profile=None, allow_remote=False, runner=None, test_cmd=None, yes=False, max_calls=None)
+    server = make_server(load_config(str(cfg)), args)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert call(server, "POST", "/api/build", {"plan": "1. x"})[0] == 409            # no session yet
+        call(server, "POST", "/api/send", {"text": "plan it", "repo": str(shop), "mode": "plan"})
+        s = wait_for(server, lambda s: s["status"] == "idle" and results(s))
+        assert results(s)[-1]["status"] == "planned"
+        code, out = call(server, "POST", "/api/build", {"plan": results(s)[-1]["summary"], "mode": "auto"})
+        assert code == 200 and len(out["milestones"]) == 2
+        s = wait_for(server, lambda s: s["status"] == "idle" and len(results(s)) == 3)
+        assert [r["status"] for r in results(s)[1:]] == ["verified", "verified"]
+        assert sum(1 for e in s["events"] if e["kind"] == "milestone") == 2
+    finally:
+        server.shutdown()
+        server.server_close()

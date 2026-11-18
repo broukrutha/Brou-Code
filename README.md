@@ -8,7 +8,9 @@ and only says *done* when your tests pass.
 
 * **Private by default.** A local model (Ollama or llama.cpp) means your code never leaves your PC. Remote models need an explicit `--allow-remote`.
 * **You stay in control.** Every edit and every command waits for your OK (Ask, Auto-accept or read-only Plan mode), edits are written only if the file hasn't changed, and **Undo all changes** is one click away.
-* **Skills built in.** 13 expert playbooks (`/fix-bug`, `/add-tests`, `/code-review`, `/init`, …), plus your own in `.broucode/skills/`. Existing Claude Code skills folders work as they are.
+* **Skills built in.** 34 expert playbooks covering the most-used agent skill categories (TDD, systematic debugging, plans, verification before completion, code review, frontend design, API design, migrations, build-app, …), plus your own in `.broucode/skills/`. Existing Claude Code skills folders work as they are.
+* **Builds big things in verified steps.** `broucode build "a photo-sharing backend with follows and a feed"` plans milestones, then builds and tests them one at a time, stopping at the first one that fails.
+* **Measured on 1,114 tasks.** BrouCode-1K: bug reports and features on Instagram-, Spotify- and Amazon-style apps, every task proven solvable end to end ([details](docs/benchmark-1k.md)).
 * **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
@@ -62,6 +64,7 @@ secret-looking variables removed, but they are not sandboxed.
 | 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view; inline review of edits and commands (**1** apply · **2** reject · **Esc** stop); **Shift+Tab** Ask/Auto/Plan; `/` palette for skills and commands; `@` file autocomplete; sessions; undo; live tokens and cost. Demo repos built in. |
 | 💬 Terminal chat | `broucode` | The same conversation in PowerShell or the VS Code terminal: reply to continue; `@file`, `/skill …`, `/skills`, `/plan`, `/diff`, `/undo`, `/new`, `/exit`. |
 | ⚡ One shot | `broucode run "<task>" [--yes] [--plan] [--json]` | Prints the diff, tests and usage (or JSON). Exit code `0` = verified (or a plan with `--plan`). |
+| 🏗️ Project | `broucode build "<spec>" [--yes]` | Plans milestones (with the `build-app` skill), then builds and verifies each one; progress in `PLAN.md` in the session folder. In the web app: plan mode → **Build step by step**. |
 
 | Working: skill + @file, real local model | Reviewing an edit |
 |---|---|
@@ -91,8 +94,15 @@ Put it in `<repo>/.broucode/skills/<name>/` (shared with your team), `~/.broucod
 `<repo>/.claude/skills/<name>/` (reused from Claude Code). The model sees only names and descriptions and loads a skill
 when one fits (`use_skill`). You can also run one directly: `/fix-bug the cart total is wrong`. `broucode skills` lists them.
 
-Built in: `fix-bug`, `add-tests`, `fix-failing-tests`, `refactor-safely`, `code-review`, `explain-code`, `minimal-change`,
-`python-pytest`, `java-maven-junit`, `security-check`, `write-docs`, `commit-message`, `init`.
+Built in (34): **workflow** `test-driven-development`, `systematic-debugging`, `writing-plans`, `executing-plans`,
+`verification-before-completion`, `careful-coding`, `brainstorm-design`, `minimal-change` · **fixing** `fix-bug`,
+`fix-failing-tests`, `refactor-safely`, `dependency-upgrade`, `performance-profiling` · **building** `build-app`,
+`api-design`, `database-migrations`, `frontend-design`, `react-best-practices`, `web-performance`,
+`infrastructure-as-code` · **quality** `add-tests`, `webapp-testing`, `code-review`, `security-check` · **writing**
+`explain-code`, `write-docs`, `readme-generator`, `commit-message`, `pr-description` · **languages** `python-pytest`,
+`java-maven-junit`, `typescript-node` · **meta** `init`, `skill-creator`. The categories follow what 2026 skill
+directories report as most used; the text is original. With many skills installed, the prompt describes the 8 most
+relevant to your request and lists the rest by name, which keeps small local models fast.
 
 Skills and `AGENTS.md` steer the model; they cannot change what BrouCode allows (paths, approvals, commands, budgets).
 
@@ -124,7 +134,8 @@ broucode ui --profile openrouter --allow-remote
 | `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 86 (scripted model; no inference needed) |
+| Automated tests | 108 (scripted model; no inference needed) |
+| BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid). Real-model sample: see [docs/benchmark-1k.md](docs/benchmark-1k.md) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |
 
 The 4B model handles small, well-localised fixes. It often stops after the first plausible patch: in the demo
@@ -173,7 +184,9 @@ on vLLM, or a 24 GB GPU with the Q4_K_M GGUF and ≤32k context). Cap the Podman
 
 ```powershell
 py -m pip install -e .[dev]
-py -m pytest -q                      # 86 tests; scripted model, no inference needed
+py -m pytest -q                      # 108 tests; scripted model, no inference needed
+python bench\generate.py             # regenerate the 1,097 generated tasks (deterministic)
+broucode bench --suite all --profile oracle --workers 4 --quiet   # validate all 1,114 tasks
 broucode bench --profile oracle      # harness self-test: replays reference solutions, all must pass
 ```
 

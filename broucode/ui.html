@@ -651,6 +651,7 @@ function renderEvent(ev) {
     }
     case "skill": step("book", "Using skill", "/" + ev.text.split(" ")[0], ev.text.includes("invoked") ? "you asked for it" : "loaded by the model"); break;
     case "attach": step("clip", "Attached", ev.text, "from your @mention"); break;
+    case "milestone": { const m = /^(\d+\/\d+): (.*)$/.exec(ev.text); step("todo", m ? "Milestone " + m[1] : "Milestone", m ? m[2] : ev.text, "", ev.text.startsWith("stopped") ? "warn" : ""); break; }
     case "edit": {
       const card = el("div", "card edit"); card.dataset.key = "edit:" + ev.path; const [a, d] = diffStats(ev.diff);
       const hd = cardHead("edit", "Edit", ev.path), chip = hd.lastChild;
@@ -734,6 +735,10 @@ function renderResult(o) {
   if (plan) {
     const go = el("button", "btn violet"); go.type = "button"; go.innerHTML = svg("spark", 15) + "<span>Run this plan</span>";
     go.onclick = () => { setMode("ask"); $("input").value = "Go ahead and implement the plan above."; send(); }; acts.appendChild(go);
+    const steps = el("button", "btn"); steps.type = "button"; steps.innerHTML = svg("todo", 15) + "<span>Build step by step</span>";
+    steps.title = "Each numbered step becomes its own verified milestone; stops at the first one that fails";
+    steps.onclick = async () => { showErr(""); setMode("ask"); try { APP.sentAt = Date.now(); APP.live = true; await api("/api/build", { plan: o.summary, mode: "ask" }); poll(); } catch (e) { showErr(e.message); } };
+    acts.appendChild(steps);
   }
   if (o.diff) {
     const u = el("button", "btn"); u.type = "button"; u.innerHTML = svg("undo", 15) + "<span>Undo all changes</span>";

@@ -72,12 +72,22 @@ def load_skills(repo_root: str | Path | None = None) -> dict[str, Skill]:
     return skills
 
 
-def skills_prompt(skills: dict[str, Skill], limit: int = 24) -> str:
+def skills_prompt(skills: dict[str, Skill], task: str = "", limit: int = 8) -> str:
+    """The `limit` skills most relevant to the task get a description; the rest are listed by name only.
+
+    Keeps the prompt small for local models while every skill stays discoverable.
+    """
     if not skills:
         return ""
-    lines = [f"- {s.name}: {s.description[:160]}" for s in list(skills.values())[:limit]]
+    words = {w for w in re.findall(r"[a-z]{4,}", task.lower())}
+    def score(s: Skill) -> tuple:
+        text = f"{s.name} {s.description}".lower()
+        return (-sum(1 for w in words if w in text), s.source != "project", s.name)
+    ranked = sorted(skills.values(), key=score)
+    lines = [f"- {s.name}: {s.description[:160]}" for s in ranked[:limit]]
+    rest = ", ".join(s.name for s in sorted(ranked[limit:], key=lambda s: s.name))
     return ("\nSkills (expert playbooks). When one matches the task, load it first with use_skill and follow it:\n"
-            + "\n".join(lines))
+            + "\n".join(lines) + (f"\nOther skills: {rest}" if rest else ""))
 
 
 def load_project_notes(repo_root: str | Path, limit: int = 4000) -> str:

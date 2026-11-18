@@ -1,0 +1,7 @@
+{
+ "id": "photogram-stories",
+ "repo": "photogram",
+ "split": "feature",
+ "category": "feature-multifile",
+ "prompt": "Add 24-hour stories to photogram. Create photogram/stories.py with post_story(store, user_id, text) that returns the new story (it needs an id, author_id, text and created_at from store.tick()) and active_stories(store, viewer_id) that returns the stories the viewer may see that are less than 86400 seconds old (store.clock - created_at < 86400): their own and those of accounts they can view and follow, newest first. Empty or blank text is a ValueError. Add tests."
+}

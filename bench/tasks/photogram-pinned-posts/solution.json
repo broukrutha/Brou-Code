@@ -1,0 +1,11 @@
+[
+ {
+  "path": "photogram/posts.py",
+  "edits": [
+   {
+    "old": "def like(store, user_id, post_id):",
+    "new": "MAX_PINNED = 3\n\n\ndef _pins(store):\n    if not hasattr(store, \"pins\"):\n        store.pins = []\n    return store.pins\n\n\ndef pin_post(store, user_id, post_id):\n    post = store.posts.get(post_id)\n    if post is None:\n        raise KeyError(f\"no post {post_id}\")\n    if post.author_id != user_id:\n        raise PermissionError(\"only the author can pin\")\n    pins = _pins(store)\n    if post_id in pins:\n        return\n    if sum(1 for p in pins if store.posts.get(p) and store.posts[p].author_id == user_id) >= MAX_PINNED:\n        raise ValueError(\"at most 3 pinned posts\")\n    pins.append(post_id)\n\n\ndef unpin_post(store, user_id, post_id):\n    post = store.posts.get(post_id)\n    if post is None or post.author_id != user_id:\n        raise PermissionError(\"only the author can unpin\")\n    if post_id in _pins(store):\n        _pins(store).remove(post_id)\n\n\ndef profile_posts(store, viewer_id, author_id):\n    if not can_view(store, viewer_id, author_id):\n        raise PermissionError(\"not allowed\")\n    mine = [p for p in store.posts.values() if p.author_id == author_id and not p.archived]\n    pins = [pid for pid in reversed(_pins(store)) if pid in {p.id for p in mine}]\n    pinned = [store.posts[pid] for pid in pins]\n    rest = sorted((p for p in mine if p.id not in pins), key=lambda p: (p.created_at, p.id), reverse=True)\n    return pinned + rest\n\n\ndef like(store, user_id, post_id):"
+   }
+  ]
+ }
+]

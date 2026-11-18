@@ -196,6 +196,27 @@ def cmd_run(args) -> int:
     return report(outcome)
 
 
+def cmd_build(args) -> int:
+    """Project mode: plan milestones, then build and verify them one at a time."""
+    from .project import run_project
+    cfg = load_config(args.config)
+    args.repo = os.path.abspath(args.repo)
+    try:
+        agent = build_agent(cfg, args, Session.create(args.repo, args.spec))
+    except (ProviderError, RuntimeError, KeyError) as exc:
+        _out(f"error: {exc}")
+        return 2
+    result = run_project(agent, args.spec, emit=_out, limit=args.max_milestones)
+    _out("\n" + "=" * 70)
+    for i, (m, status) in enumerate(result["results"], 1):
+        _out(f"  {'OK ' if status in ('verified', 'no_change') else 'XX '} {i}. {m}  [{status}]")
+    _out(f"BUILD: {result.get('completed', 0)}/{len(result['milestones'])} milestones verified"
+         f" (progress file: {agent.session.dir / 'PLAN.md'})")
+    from .workspace import session_diff
+    _out(session_diff(agent.ws, agent.session.data["originals"]).rstrip() or "(no changes)")
+    return 0 if result["status"] == "verified" else 1
+
+
 def cmd_skills(args) -> int:
     for s in load_skills(os.path.abspath(args.repo)).values():
         _out(f"/{s.name:<20} [{s.source}] {s.description}")
@@ -276,6 +297,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true", help="print the outcome as JSON (headless / CI)")
     p.set_defaults(fn=cmd_run)
 
+    p = sub.add_parser("build", help="project mode: plan milestones, then build and verify them one by one")
+    p.add_argument("spec", help="what to build, e.g. \"a photo-sharing backend with users, posts, follows and a feed\"")
+    common(p)
+    p.add_argument("--max-milestones", type=int, default=12)
+    p.set_defaults(fn=cmd_build)
+
     p = sub.add_parser("skills", help="list available skills (built-in, ~/.broucode/skills, repo .broucode/skills)")
     p.add_argument("--repo", default=".")
     p.set_defaults(fn=cmd_skills)
@@ -306,7 +333,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("bench", help="run the benchmark harness")
     p.add_argument("--profile")
     p.add_argument("--allow-remote", action="store_true")
+    p.add_argument("--suite", default="handwritten", choices=["handwritten", "generated", "all"],
+                   help="handwritten (13 tasks), generated (1000+ bug-fix tasks from bench/generate.py), or all")
     p.add_argument("--split", default="all", choices=["tune", "heldout", "all"])
+    p.add_argument("--tier", choices=["small", "large", "hard"], help="generated suite: only this tier")
+    p.add_argument("--sample", type=int, help="stratified random sample of N tasks (same count per split/tier)")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--workers", type=int, default=1, help="parallel runs (use with GPU/hosted endpoints)")
+    p.add_argument("--quiet", action="store_true", help="print progress every 50 runs instead of every run")
     p.add_argument("--tasks", help="comma-separated task ids")
     p.add_argument("--variant", default="baseline")
     p.add_argument("--trials", type=int, default=1)

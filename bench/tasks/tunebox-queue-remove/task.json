@@ -1,0 +1,7 @@
+{
+ "id": "tunebox-queue-remove",
+ "repo": "tunebox",
+ "split": "feature",
+ "category": "feature",
+ "prompt": "Add PlayQueue.remove(track_id) to the play queue: it removes the next occurrence of that track after the current one (also from the unshuffled order). Removing the current track instead moves on to the following track (or the previous one if it was last). Removing a track that is not upcoming or current raises KeyError, and the queue can never become empty (ValueError). Add tests."
+}

@@ -1,0 +1,7 @@
+{
+ "id": "photogram-pinned-posts",
+ "repo": "photogram",
+ "split": "feature",
+ "category": "feature",
+ "prompt": "Let authors pin posts to the top of their profile. Add pin_post(store, user_id, post_id) and unpin_post(store, user_id, post_id) to photogram/posts.py (only the author may pin; at most 3 pinned posts, a 4th is a ValueError; pinning twice is fine), and profile_posts(store, viewer_id, author_id) returning the author's non-archived posts the viewer may see: pinned first (most recently pinned first), then the rest newest first. Add tests."
+}

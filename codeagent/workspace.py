@@ -89,8 +89,12 @@ class Workspace:
         if p.startswith("/") or re.match(r"^[A-Za-z]:", p) or p.startswith("~"):
             raise PathError(f"absolute paths are not allowed: {rel!r}")
         joined = os.path.join(self.root, *PurePosixPath(p).parts)
-        full = os.path.realpath(joined)  # follows symlinks: a link that escapes is rejected below
-        if os.path.normcase(os.path.commonpath([os.path.normcase(full), self._norm_root])) != self._norm_root:
+        full = os.path.realpath(joined)  # follows symlinks/junctions: a link that escapes is rejected below
+        try:
+            inside = os.path.commonpath([os.path.normcase(full), self._norm_root]) == self._norm_root
+        except ValueError:  # Windows: different drives
+            inside = False
+        if not inside:
             raise PathError(f"path escapes the workspace: {rel!r}")
         relparts = Path(os.path.relpath(full, self.root)).parts
         if relparts and relparts[0] in PROTECTED_DIRS:

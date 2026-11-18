@@ -499,7 +499,7 @@ class Agent:
             return
         for m in msgs[2:-6]:
             content = m.get("content") or ""
-            if m["role"] in ("user", "tool") and content.startswith(("<tool_output", "")) and len(content) > 300:
+            if (m["role"] == "tool" or content.startswith("<tool_output")) and len(content) > 300:
                 m["content"] = content[:200] + "\n... [elided to save context; re-run the tool if needed]"
                 approx = sum(len(x.get("content") or "") for x in msgs) // 4
                 if approx <= self.budgets.context_tokens * 0.8:

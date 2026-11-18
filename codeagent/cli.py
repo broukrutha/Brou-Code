@@ -64,13 +64,20 @@ def build_agent(cfg: dict, args, session: Session) -> Agent:
     if not provider.is_local:
         _out(f"[warning] remote inference selected: repository content will be sent to {profile.get('base_url_env') or profile.get('base_url')}")
     runner = build_runner(cfg, ws, args)
-    budgets = Budgets(**cfg.get("budgets", {}))
+    budgets = Budgets(**_known(Budgets, cfg.get("budgets", {}), "budgets"))
     if args.max_calls:
         budgets.max_model_calls = args.max_calls
-    opts = Options(**cfg.get("options", {}))
+    opts = Options(**_known(Options, cfg.get("options", {}), "options"))
     auto = args.yes or cfg.get("approval", {}).get("edits") == "auto"
     _out(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id}")
     return Agent(ws, provider, runner, session, make_approver(auto), budgets, opts, ui=_out)
+
+
+def _known(cls, values: dict, section: str) -> dict:
+    fields = set(cls.__dataclass_fields__)
+    for k in set(values) - fields:
+        _out(f"[config] ignoring unknown key [{section}] {k}")
+    return {k: v for k, v in values.items() if k in fields}
 
 
 def report(outcome: Outcome) -> int:

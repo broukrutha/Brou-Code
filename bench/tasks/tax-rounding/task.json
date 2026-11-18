@@ -1,0 +1,7 @@
+{
+ "id": "tax-rounding",
+ "repo": "shop",
+ "split": "tune",
+ "category": "bugfix",
+ "prompt": "Tax amounts must round half up to the cent, the way accountants expect: tax on 0.125 at a rate of 1 should be 0.13 and tax on 2.675 at rate 1 should be 2.68. Fix the tax computation and add a test."
+}

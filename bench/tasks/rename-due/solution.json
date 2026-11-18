@@ -1,0 +1,33 @@
+[
+ {
+  "path": "todo/models.py",
+  "edits": [
+   {
+    "old": "    due: date | None = None\n",
+    "new": "    due_date: date | None = None\n"
+   }
+  ]
+ },
+ {
+  "path": "todo/storage.py",
+  "edits": [
+   {
+    "old": "    data = [{\"title\": t.title, \"due\": t.due.isoformat() if t.due else None,",
+    "new": "    data = [{\"title\": t.title, \"due_date\": t.due_date.isoformat() if t.due_date else None,"
+   },
+   {
+    "old": "    return [Task(d[\"title\"], date.fromisoformat(d[\"due\"]) if d.get(\"due\") else None,",
+    "new": "    return [Task(d[\"title\"], date.fromisoformat(d.get(\"due_date\") or d[\"due\"]) if (d.get(\"due_date\") or d.get(\"due\")) else None,"
+   }
+  ]
+ },
+ {
+  "path": "todo/report.py",
+  "edits": [
+   {
+    "old": "    return [t for t in tasks if t.due and t.due < today]\n",
+    "new": "    return [t for t in tasks if t.due_date and t.due_date < today]\n"
+   }
+  ]
+ }
+]

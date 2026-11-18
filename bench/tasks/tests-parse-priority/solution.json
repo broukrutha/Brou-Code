@@ -1,0 +1,12 @@
+[
+ {
+  "path": "tests/test_priority.py",
+  "create": true,
+  "edits": [
+   {
+    "old": "",
+    "new": "import pytest\n\nfrom todo.models import parse_priority\n\n\ndef test_valid():\n    assert parse_priority(\"high\") == \"high\"\n\n\ndef test_case_and_space():\n    assert parse_priority(\"  LOW \") == \"low\"\n    assert parse_priority(\"Medium\") == \"medium\"\n\n\ndef test_invalid():\n    with pytest.raises(ValueError):\n        parse_priority(\"urgent\")\n"
+   }
+  ]
+ }
+]

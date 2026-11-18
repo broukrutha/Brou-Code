@@ -1,0 +1,9 @@
+# Isolated test runner image for codeagent (Python projects).
+#   podman build -t localhost/codeagent-runner:py312 runner/
+# codeagent runs it with --network=none, the repo mounted read-only at /work,
+# --memory=2g --cpus=2 --pids-limit=256 and a tmpfs /tmp.
+FROM docker.io/library/python:3.12-slim
+RUN pip install --no-cache-dir "pytest==8.3.*" && useradd -m -u 1000 runner
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=/tmp/pycache
+USER runner
+WORKDIR /work

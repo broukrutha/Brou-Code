@@ -1,0 +1,7 @@
+{
+ "id": "slugify-dashes",
+ "repo": "textkit",
+ "split": "tune",
+ "category": "bugfix",
+ "prompt": "Slugs should not contain repeated, leading or trailing dashes: 'Hello,  World!' should become 'hello-world'. Fix it and add a regression test."
+}

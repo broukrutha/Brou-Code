@@ -1,0 +1,20 @@
+[
+ {
+  "path": "textkit/strings.py",
+  "edits": [
+   {
+    "old": "    return re.sub(r\"[^a-z0-9]\", \"-\", text)\n",
+    "new": "    return re.sub(r\"[^a-z0-9]+\", \"-\", text).strip(\"-\")\n"
+   }
+  ]
+ },
+ {
+  "path": "tests/test_strings.py",
+  "edits": [
+   {
+    "old": "def test_word_count():",
+    "new": "def test_slugify_collapses_dashes():\n    assert slugify(\"Hello,  World!\") == \"hello-world\"\n\n\ndef test_word_count():"
+   }
+  ]
+ }
+]

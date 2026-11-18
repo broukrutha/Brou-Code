@@ -1,0 +1,7 @@
+{
+ "id": "inventory-negative",
+ "repo": "shop",
+ "split": "heldout",
+ "category": "bugfix+test",
+ "prompt": "Removing more stock than is available currently drives the count negative. It should raise InsufficientStock and leave the stock unchanged. Add a test for it."
+}

@@ -1,0 +1,7 @@
+{
+ "id": "word-count-punct",
+ "repo": "textkit",
+ "split": "heldout",
+ "category": "bugfix",
+ "prompt": "Word counting treats punctuation-only tokens such as '-' or '...' as words. Only tokens that contain at least one letter or digit should count."
+}

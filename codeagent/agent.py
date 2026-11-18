@@ -101,8 +101,8 @@ BLOCKS_PROTOCOL = """
 Reply with exactly one JSON object on the first line: {"tool": "<tool name>", "args": {<arguments>}}
 Example: {"tool": "search_text", "args": {"pattern": "def total"}}
 
-For propose_patch, put only the path in the JSON (no "edits"), then write the code as raw text in
-SEARCH/REPLACE blocks (no JSON escaping). SEARCH must match the file exactly; it can be repeated:
+propose_patch is different: the JSON has only "path" (never "edits"), and the code follows as raw
+text in SEARCH/REPLACE blocks. Never put code inside JSON strings. Example:
 {"tool": "propose_patch", "args": {"path": "pkg/mod.py"}}
 <<<<<<< SEARCH
 def total(xs):
@@ -212,7 +212,7 @@ class Agent:
         d["fingerprint"] = self.ws.fingerprint()
         test_cmd = " ".join(self.runner.test_command).replace("{target}", "<target>")
         dirty = "\n".join(status) if status else "(clean)"
-        system = SYSTEM_PROMPT.format(tools=prompt_tool_list())
+        system = SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format))
         if self.opts.edit_format == "blocks":
             system = system.replace("propose_patch 'old' must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.",
                                     "SEARCH text must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.")
@@ -252,12 +252,13 @@ class Agent:
                 err = str(exc)
         self.session.trace("model", latency_s=round(reply.latency_s, 3), prompt_tokens=reply.prompt_tokens,
                            completion_tokens=reply.completion_tokens, estimated=reply.tokens_estimated,
-                           tool=call.name if call else None, error=err)
+                           tool=call.name if call else None, error=err, raw=(reply.text or "")[:400] if err else None)
         if err:
             c["format_errors"] += 1
             c["consecutive_format_errors"] += 1
             self.ui(f"[model] invalid action ({err[:100]})")
             self._tool_result(call.name if call else "error", f"ERROR: invalid tool call: {err}. Reply with one valid tool call.")
+            self.session.save()
             if c["consecutive_format_errors"] >= self.budgets.max_consecutive_format_errors:
                 return ("failed", f"model produced {c['consecutive_format_errors']} invalid actions in a row")
             return None

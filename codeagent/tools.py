@@ -73,9 +73,23 @@ def _check(value, schema: dict, where: str) -> None:
             _check(item, schema["items"], f"{where}[{i}]")
 
 
+_EDIT_ALIASES = {"old": ("old", "search", "SEARCH", "old_text", "find", "before"),
+                 "new": ("new", "replace", "REPLACE", "new_text", "replacement", "after")}
+
+
 def coerce_args(name: str, args: dict) -> dict:
     """Small, safe coercions for common small-model slips (e.g. "12" for an integer)."""
     props = TOOL_SCHEMAS[name]["parameters"].get("properties", {})
+    if name == "propose_patch" and isinstance(args.get("edits"), dict):
+        args = {**args, "edits": [args["edits"]]}
+    if name == "propose_patch" and isinstance(args.get("edits"), list):
+        fixed = []
+        for e in args["edits"]:
+            if isinstance(e, dict):
+                e = {k: next((e[a] for a in aliases if a in e), None) for k, aliases in _EDIT_ALIASES.items()}
+                e = {k: v for k, v in e.items() if v is not None}
+            fixed.append(e)
+        args = {**args, "edits": fixed}
     out = dict(args)
     for k, v in args.items():
         if k not in props:
@@ -106,9 +120,17 @@ def openai_tools() -> list[dict]:
             for n, s in TOOL_SCHEMAS.items()]
 
 
-def prompt_tool_list() -> str:
+BLOCKS_PATCH_DOC = ("- propose_patch(path: string, create?: boolean) followed by SEARCH/REPLACE blocks: edit ONE file. "
+                    "SEARCH must appear exactly once in the current file (copy it without line-number prefixes). "
+                    "The user reviews the diff before it is applied.")
+
+
+def prompt_tool_list(edit_format: str = "json") -> str:
     lines = []
     for n, s in TOOL_SCHEMAS.items():
+        if n == "propose_patch" and edit_format == "blocks":
+            lines.append(BLOCKS_PATCH_DOC)
+            continue
         props = s["parameters"].get("properties", {})
         req = set(s["parameters"].get("required", []))
         sig = ", ".join(f"{k}{'' if k in req else '?'}: {v.get('type')}" for k, v in props.items())

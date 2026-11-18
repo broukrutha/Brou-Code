@@ -94,6 +94,23 @@ def parse_edit_blocks(text: str) -> list[dict]:
     return [{"old": m.group(1), "new": m.group(2)} for m in BLOCK_RE.finditer(text.replace("\r\n", "\n"))]
 
 
+_UNESCAPED_TRIPLE = re.compile(r'(?<!\\)"""')
+
+
+def _repair_json(text: str):
+    """Targeted repair for the most common small-model slip: Python triple quotes left unescaped
+    inside a JSON string. Unescaped \"\"\" can never occur in valid JSON, so this cannot alter valid input."""
+    if '"""' not in text:
+        return None
+    fixed = _UNESCAPED_TRIPLE.sub(r'\\"\\"\\"', text)
+    blob = _first_json_object(fixed)
+    try:
+        obj = json.loads(blob) if blob else None
+    except json.JSONDecodeError:
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
 def parse_tool_text(text: str) -> ToolCall:
     """Parse a JSON-mode reply. Raises ValueError with a message suitable for the model.
 
@@ -123,7 +140,9 @@ def parse_tool_text(text: str) -> ToolCall:
     try:
         obj = json.loads(blob)
     except json.JSONDecodeError as exc:
-        raise ValueError(f"invalid JSON ({exc.msg} at char {exc.pos}); escape newlines in strings as \\n") from None
+        obj = _repair_json(cleaned)
+        if obj is None:
+            raise ValueError(f"invalid JSON ({exc.msg} at char {exc.pos}); escape quotes as \\\" and newlines as \\n inside strings") from None
     if not isinstance(obj, dict):
         raise ValueError("reply must be a JSON object")
     name = obj.get("tool") or obj.get("name") or obj.get("function")
@@ -134,7 +153,7 @@ def parse_tool_text(text: str) -> ToolCall:
         except json.JSONDecodeError:
             raise ValueError("'args' must be a JSON object") from None
     if not isinstance(name, str):
-        raise ValueError("missing string field 'tool'")
+        raise ValueError(f"missing string field 'tool' in {blob[:80]!r}; expected {{\"tool\": <name>, \"args\": {{...}}}}")
     return ToolCall(name=name, args=args if isinstance(args, dict) else {})
 
 
@@ -201,6 +220,8 @@ class OpenAICompatProvider(Provider):
             body["tool_choice"] = "required"
         elif self.json_response_format:
             body["response_format"] = {"type": "json_object"}
+        else:
+            body["stop"] = ["<tool_output", "\n<|im_start|>"]  # don't let the model invent tool results
         body.update(self.extra_body)
         t0 = time.monotonic()
         d = self._request("POST", "/chat/completions", body)

@@ -239,9 +239,13 @@ class Workspace:
                 raise PatchError(f"edit {i}: 'old' must be non-empty text copied from the file")
             count = new.count(old_s)
             if count == 0:
-                hint = _closest_hint(new, old_s)
-                raise PatchError(f"edit {i}: 'old' text not found in {relp}. Copy it exactly from read_file output "
-                                 f"(without line-number prefixes).{hint}")
+                lenient = lenient_replace(new, old_s, new_s, newline)
+                if lenient is None:
+                    hint = _closest_hint(new, old_s)
+                    raise PatchError(f"edit {i}: 'old' text not found in {relp}. Copy it exactly from read_file output "
+                                     f"(without line-number prefixes).{hint}")
+                new = lenient
+                continue
             if count > 1:
                 raise PatchError(f"edit {i}: 'old' text occurs {count} times in {relp}; include more surrounding lines")
             new = new.replace(old_s, new_s, 1)
@@ -299,6 +303,53 @@ class Workspace:
                 os.unlink(tmp)
             raise
         return "applied"
+
+
+def lenient_replace(content: str, old: str, new: str, newline: str = "\n") -> str | None:
+    """Fallback when `old` is not an exact substring: match ignoring blank lines and trailing
+    whitespace (models often collapse PEP 8 double blank lines). The non-blank lines of `old` must
+    match exactly one place, in order and with the same indentation. Only the lines that differ
+    between `old` and `new` are replaced, so the file's own blank-line layout is kept elsewhere."""
+    f = content.split(newline)
+    o = old.replace("\r\n", "\n").split("\n")
+    n = new.replace("\r\n", "\n").split("\n")
+    o_nb = [i for i, l in enumerate(o) if l.strip()]
+    f_nb = [i for i, l in enumerate(f) if l.strip()]
+    if not o_nb:
+        return None
+    seq = [o[i].rstrip() for i in o_nb]
+    fseq = [f[i].rstrip() for i in f_nb]
+    hits = [k for k in range(len(fseq) - len(seq) + 1) if fseq[k:k + len(seq)] == seq]
+    if len(hits) != 1:
+        return None
+    fmap = {oi: f_nb[hits[0] + j] for j, oi in enumerate(o_nb)}
+    # common prefix / suffix lines between old and new (they need no change)
+    p = 0
+    while p < min(len(o), len(n)) and o[p].rstrip() == n[p].rstrip():
+        p += 1
+    s = 0
+    while s < min(len(o), len(n)) - p and o[-1 - s].rstrip() == n[-1 - s].rstrip():
+        s += 1
+    pre = [i for i in o_nb if i < p]
+    suf = [i for i in o_nb if i >= len(o) - s]
+    core = [i for i in o_nb if p <= i < len(o) - s]
+    n_core = [i for i in range(p, len(n) - s) if n[i].strip()]
+    if core:  # replace exactly the changed non-blank lines; surrounding file layout untouched
+        f_start, f_end = fmap[core[0]], fmap[core[-1]] + 1
+        n_start, n_end = (n_core[0], n_core[-1] + 1) if n_core else (p, p)
+        return newline.join(f[:f_start] + n[n_start:n_end] + f[f_end:])
+    if pre:
+        f_start, n_start = fmap[pre[-1]] + 1, pre[-1] + 1
+    else:
+        f_start, n_start = fmap[o_nb[0]], next((i for i, l in enumerate(n) if l.strip()), 0)
+    if suf:
+        f_end, n_end = fmap[suf[0]], suf[0] - len(o) + len(n)
+    else:
+        f_end = fmap[o_nb[-1]] + 1
+        n_end = max((i for i, l in enumerate(n) if l.strip()), default=-1) + 1
+    if f_end < f_start or n_end < n_start:
+        return None
+    return newline.join(f[:f_start] + n[n_start:n_end] + f[f_end:])
 
 
 def _closest_hint(haystack: str, needle: str) -> str:

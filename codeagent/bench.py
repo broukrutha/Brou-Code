@@ -38,9 +38,10 @@ VARIANTS: dict[str, dict] = {
     "excerpt": {"failure_excerpt": "structured"},
     "impact": {"impact_hints": True},
     "blocks": {"edit_format": "blocks"},
+    "lenient": {},                     # same controller; decoding without the JSON grammar (see VARIANT_PROFILE)
 }
 # Inference-request overrides a variant needs (the JSON grammar would forbid text after the JSON header).
-VARIANT_PROFILE = {"blocks": {"json_response_format": False}}
+VARIANT_PROFILE = {"blocks": {"json_response_format": False}, "lenient": {"json_response_format": False}}
 BENCH_BUDGETS = dict(max_model_calls=20, max_wall_s=300, max_repairs=3)
 
 

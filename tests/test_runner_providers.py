@@ -125,3 +125,11 @@ def test_search_replace_blocks_need_no_json_escaping():
     assert create.args["edits"] == [{"old": "", "new": "x = 1\n"}] and create.args["create"] is True
     with pytest.raises(ValueError):
         parse_tool_text('{"tool": "propose_patch", "args": {"path": "a.py"}}\n<<<<<<< SEARCH\nx\n>>>>>>> REPLACE')
+
+
+def test_repairs_unescaped_python_triple_quotes():
+    raw = ('{"tool": "propose_patch", "args": {"path": "t.py", "edits": [{"SEARCH": "def f():\\n    """Doc."""\\n    return 1",'
+           ' "REPLACE": "def f():\\n    """Doc."""\\n    return 2"}]}}')
+    tc = parse_tool_text(raw)
+    args = validate_call(tc.name, tc.args)
+    assert args["edits"] == [{"old": 'def f():\n    """Doc."""\n    return 1', "new": 'def f():\n    """Doc."""\n    return 2'}]

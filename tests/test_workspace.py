@@ -90,3 +90,20 @@ def test_search_and_read_ranges(shop):
     assert hits and hits[0].startswith("shop/pricing.py:")
     r = ws.read_lines("shop/pricing.py", 6, 8)
     assert r.start == 6 and r.end == 8 and "def discounted_price" in r.text
+
+
+def test_lenient_match_tolerates_collapsed_blank_lines(tmp_path):
+    from codeagent.workspace import lenient_replace
+    src = 'import re\n\n\ndef a():\n    """A."""\n    return 1\n\n\ndef b():\n    return 2\n'
+    old = 'import re\n\ndef a():\n    """A."""\n    return 1\n\ndef b():\n    return 2'
+    new = old + '\n\ndef c(x):\n    """C."""\n    return x\n'
+    out = lenient_replace(src, old, new)
+    assert out.startswith('import re\n\n\ndef a():') and "\n\n\ndef b():" in out      # file layout kept
+    assert out.rstrip().endswith('def c(x):\n    """C."""\n    return x')
+    compile(out, "x", "exec")
+    # change in the middle keeps surrounding blank lines
+    out2 = lenient_replace(src, "def a():\n    return 1", "def a():\n    return 42")
+    assert out2 is None  # docstring line missing from old: non-blank lines must match exactly
+    out3 = lenient_replace(src, 'def a():\n    """A."""\n    return 1\ndef b():', 'def a():\n    """A."""\n    return 42\ndef b():')
+    assert out3 == src.replace("return 1", "return 42")
+    assert lenient_replace(src + src, "def b():\n    return 2", "x") is None  # ambiguous

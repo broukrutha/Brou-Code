@@ -92,3 +92,7 @@ Results are in [BENCHMARK.md](BENCHMARK.md). The [recorded session](results/disc
 ## Ponytail
 
 The repository has the project-scoped Ponytail skill in `.agents/skills/ponytail` at the Git root. It is an instruction file with an MIT license and requires no compilation. This project uses its preference for a small complete implementation and standard-library dependencies. Upstream revision: [96608e0](https://github.com/DietrichGebert/ponytail/tree/96608e078b2d5ea607c5c3b8b5a54d1c1fba6846/skills/ponytail). The coding assistant's own system prompt is in models.py.
+
+## Startup pilot: retry-safe bookings
+
+Run a real booking-persistence ticket with an operator-owned acceptance suite and export a review receipt. The pilot includes the exact PowerShell commands, a pinned source revision, seven product checks and repeated results. [Pilot guide](PILOT.md)

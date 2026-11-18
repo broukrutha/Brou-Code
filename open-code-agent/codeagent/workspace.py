@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import tempfile
@@ -68,14 +69,31 @@ class Workspace:
         return {n: digest(self.data(n)) for n in self.names}
 
     def search(self, query):
+        literal = query.casefold().strip()
+        if not literal:
+            raise ValueError("Search requires a nonempty query")
+        terms = set(re.findall(r"[^\W_]+", literal))
         found = []
+        candidates = []
         for name in self.names:
             for i, line in enumerate(self.data(name).decode(errors="replace").splitlines(), 1):
-                if query.casefold() in line.casefold():
+                folded = line.casefold()
+                if literal in folded:
                     found.append([name, i, line[:160]])
                     if len(found) == 30:
                         return found
-        return found
+                elif len(terms) > 1 and not found:
+                    words = set(re.findall(r"[^\W_]+", folded))
+                    score = len(terms & words)
+                    if score >= 2:
+                        candidates.append((-score, name, i, line[:160]))
+                        if len(candidates) >= 60:
+                            candidates = sorted(candidates)[:15]
+        if found or not candidates:
+            return found
+        return {"match": "ranked term matches", "lines": [
+            [name, i, line] for _, name, i, line in sorted(candidates)[:12]
+        ]}
 
 
 def preview(patch):

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import uuid
 
+from .receipt import receipt
 from .agent import engage, terminal
 from .models import Endpoint, Script, validate
 from .workspace import Workspace, atomic, prepare, workspace_lock
@@ -43,11 +44,18 @@ def doctor(model):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["run","ask","resume","doctor"])
+    parser.add_argument("command", choices=["run","ask","resume","doctor","receipt"])
     parser.add_argument("request", nargs="?")
     parser.add_argument("--profile", choices=["local","remote","fixture"], default="local")
+    parser.add_argument("--acceptance", type=Path, help="External unittest suite required for success")
     args = parser.parse_args()
     try:
+        if args.command == "receipt":
+            if not args.request:
+                raise ValueError("Supply the saved session path")
+            summary = receipt(json.loads(Path(args.request).read_text()))
+            print(json.dumps(summary, indent=2))
+            return 0
         model = Script() if args.profile == "fixture" else Endpoint(args.profile)
         if args.command == "doctor":
             if args.profile == "fixture":
@@ -65,7 +73,7 @@ def main():
         with workspace_lock(parent, Path.cwd()):
             state = engage(Path.cwd(), file, args.request, model,
                            lambda q: input(q+" [y/N] ").strip().lower() in {"y","yes"},
-                           resume=args.command=="resume", navigation=args.command=="ask")
+                           resume=args.command=="resume", navigation=args.command=="ask", acceptance=args.acceptance)
         return 0 if state["passed"] or "answer" in state else 1
     except (KeyboardInterrupt, EOFError):
         return 130

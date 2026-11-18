@@ -14,12 +14,29 @@ JAVA_IMAGE = "docker.io/library/eclipse-temurin:21-jdk"
 IMAGE = "docker.io/library/python:3.11-alpine"
 
 
-def run_tests(ws, target=None, *, probe=None):
+# Import unittest before adding the repository to the import path.
+CHECK_SUITE = """import importlib.util, sys, unittest
+sys.path.insert(0, "/work")
+if sys.argv[1] == "acceptance":
+    spec = importlib.util.spec_from_file_location("operator_checks", "/work/.codeagent-check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+else:
+    suite = unittest.defaultTestLoader.discover(".", pattern=sys.argv[1])
+result = unittest.TextTestRunner().run(suite)
+if result.testsRun <= len(result.skipped) + len(result.expectedFailures):
+    sys.exit(2)
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
+
+
+def run_tests(ws, target=None, *, probe=None, acceptance=None):
     """Execute only in an isolated copy. The caller owns the optional acceptance probe."""
     java = target == "TestMain.java"
     if target and not java and ("/" in target or not target.startswith("test_") or not target.endswith(".py")):
         raise ValueError("Expected a test_*.py filename")
-    cmd = ["python3", "-I", "-B", "-m", "unittest", "discover", "-s", ".", "-p", target or "test*.py"]
+    cmd = ["python3", "-I", "-B", "-c", CHECK_SUITE, "acceptance" if acceptance is not None else target or "test*.py"]
     if java:
         cmd = ["sh", "-ec", "mkdir -p /tmp/classes && find . -name '*.java' -print0 | "
                "xargs -0 java -m jdk.compiler/com.sun.tools.javac.Main -proc:none -d /tmp/classes && java -ea -cp /tmp/classes TestMain"]
@@ -31,6 +48,8 @@ def run_tests(ws, target=None, *, probe=None):
             dest = Path(tmp) / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(ws.data(name))
+        if acceptance is not None:
+            (Path(tmp) / ".codeagent-check.py").write_bytes(acceptance)
         container = None
         if shutil.which("podman"):
             container = "codeagent-" + uuid.uuid4().hex
@@ -82,4 +101,5 @@ def run_tests(ws, target=None, *, probe=None):
         output = tail.decode(errors="replace")
         if probe is None and not java and code == 0 and not re.search(r"^Ran [1-9][0-9]* tests? in ", output, re.MULTILINE):
             code = 2
-        return dict(command=cmd, exit=code, output=output, seconds=round(time.perf_counter()-start, 4))
+        label = ["unittest", cmd[-1]] if CHECK_SUITE in cmd else cmd
+        return dict(command=label, exit=code, output=output, seconds=round(time.perf_counter()-start, 4))

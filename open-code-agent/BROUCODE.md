@@ -4,7 +4,7 @@ A browser workspace for prototyping an interface or reviewing an AI change to an
 | Choose | Provide | What opens |
 |---|---|---|
 | Code chat | A question, optional source excerpt and optional skill | A conversation with a local open checkpoint. Browser inference needs WebGPU. |
-| Skills | Choose one of eight workflows | Inspect instructions, view upstream sources or start a session with the selected skill |
+| Skills | Choose one of nine workflows | Inspect instructions, view upstream sources or start a session with the selected skill |
 | Starter preview | A name or brief and a community-feed or storefront pattern | A clickable HTML starter with sample content, source and download |
 | Repository trial | A local Git repository, a ticket and an external Python unittest suite | Model activity, approval prompts, check results and a verified patch when successful |
 | Recent sessions | A recorded run | Actual checks, model usage when available and the resulting patch |

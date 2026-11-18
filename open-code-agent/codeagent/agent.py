@@ -36,6 +36,8 @@ def engage(root, file, task, model, approve, *, resume=False, compact=True, show
             s["history"][0]["failure_frame"] = failure_frame
             s["seen"][failure_frame["path"]] = digest(ws.data(failure_frame["path"]))
         show("Git status: " + (status or "clean"))
+    if s["navigation"]:
+        s["history"][0]["read_only"] = True
     configured = s.get("acceptance")
     if resume and acceptance and (not configured or str(Path(acceptance).resolve()) != configured["path"]):
         raise ValueError("Resume requires the original acceptance suite")

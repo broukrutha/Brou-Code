@@ -11,7 +11,7 @@ and only says *done* when your tests pass.
 * **Skills built in.** 34 expert playbooks covering the most-used agent skill categories (TDD, systematic debugging, plans, verification before completion, code review, frontend design, API design, migrations, build-app, …), plus your own in `.broucode/skills/`. Existing Claude Code skills folders work as they are.
 * **Builds big things in verified steps.** `broucode build "a photo-sharing backend with follows and a feed"` plans milestones, then builds and tests them one at a time, stopping at the first one that fails.
 * **Measured on 1,114 tasks.** BrouCode-1K: bug reports and features on Instagram-, Spotify- and Amazon-style apps, every task proven solvable end to end ([details](docs/benchmark-1k.md)).
-* **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so.
+* **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so. With `prove_fix = true`, a bug fix also needs a test that fails on the old code and passes on the new.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
 **New here? Read the visual guide: [docs/GUIDE.md](docs/GUIDE.md)** (5 minutes, diagrams, no jargon).
@@ -134,8 +134,9 @@ broucode ui --profile openrouter --allow-remote
 | `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 108 (scripted model; no inference needed) |
-| BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid). Real-model sample: see [docs/benchmark-1k.md](docs/benchmark-1k.md) |
+| Automated tests | 110 (scripted model; no inference needed) |
+| BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid) |
+| BrouCode-1K, real 4B model on CPU | stratified sample of 18: **2/18 accepted** (95% CI 3–33%). The main failure: 7/18 runs were "verified" (visible suite green) but the hidden tests still failed. That motivated the new `prove_fix` option (fail-to-pass). [details](docs/benchmark-1k.md) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |
 
 The 4B model handles small, well-localised fixes. It often stops after the first plausible patch: in the demo
@@ -184,7 +185,7 @@ on vLLM, or a 24 GB GPU with the Q4_K_M GGUF and ≤32k context). Cap the Podman
 
 ```powershell
 py -m pip install -e .[dev]
-py -m pytest -q                      # 108 tests; scripted model, no inference needed
+py -m pytest -q                      # 110 tests; scripted model, no inference needed
 python bench\generate.py             # regenerate the 1,097 generated tasks (deterministic)
 broucode bench --suite all --profile oracle --workers 4 --quiet   # validate all 1,114 tasks
 broucode bench --profile oracle      # harness self-test: replays reference solutions, all must pass

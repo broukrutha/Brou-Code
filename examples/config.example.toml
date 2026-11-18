@@ -64,6 +64,7 @@ dedup_reads = false
 failure_excerpt = "tail"              # "structured": assertion + repo frames only (useful for long Maven logs)
 impact_hints = false
 check_requested_tests = false         # reject the first "finish" if you asked for a test and none changed
+prove_fix = false                     # fail-to-pass: new tests must FAIL on the original code before "done" (recommended for bug fixes)
 
 [permissions]                         # the run_command tool (shell-free, runs in the repo on this machine)
 # Commands matching allow_commands run without asking; everything else asks you each time.

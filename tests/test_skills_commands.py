@@ -147,3 +147,27 @@ def test_edit_for_another_file_gets_a_precise_hint(shop):
     agent.run(TASK)
     err = [m["content"] for m in agent.session.data["messages"] if "patch not valid" in m["content"]][0]
     assert "That text is in shop/cart.py, not shop/pricing.py" in err and "two separate propose_patch calls" in err
+
+
+def test_prove_fix_rejects_tests_that_pass_on_original_code(shop):
+    from broucode.agent import Options
+    weak_test = {"tool": "propose_patch", "args": {"path": "tests/test_pricing.py", "edits": [
+        {"old": "def test_tax():", "new": "def test_still_fine():\n    assert discounted_price(200, 25) == 150\n\n\ndef test_tax():"}]}}
+    good_test = {"tool": "propose_patch", "args": {"path": "tests/test_pricing.py", "edits": [
+        {"old": "def test_tax():", "new": "def test_zero_keeps_price():\n    assert discounted_price(100, 0) == 100\n\n\ndef test_tax():"}]}}
+    script = [READ_PRICING, FIX, {"tool": "read_file", "args": {"path": "tests/test_pricing.py"}}, weak_test,
+              {"tool": "run_tests", "args": {}}, FINISH,                               # rejected: test passes on old code
+              {"tool": "read_file", "args": {"path": "tests/test_pricing.py"}}, good_test, {"tool": "run_tests", "args": {}}, FINISH]
+    agent = make_agent(shop, script, options=Options(prove_fix=True))
+    out = agent.run(TASK)
+    msgs = [m["content"] for m in agent.session.data["messages"]]
+    assert any("also PASS on the original code" in m for m in msgs)
+    assert out.status == "verified" and out.counters["model_calls"] == 10
+
+
+def test_prove_fix_asks_for_a_test_when_none_changed(shop):
+    from broucode.agent import Options
+    agent = make_agent(shop, [READ_PRICING, FIX, {"tool": "run_tests", "args": {}}, FINISH, FINISH, FINISH],
+                       options=Options(prove_fix=True))
+    agent.run(TASK)
+    assert any("add a regression test that FAILS on the original code" in m["content"] for m in agent.session.data["messages"])

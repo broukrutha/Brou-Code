@@ -71,7 +71,41 @@ before the fix and passes with it. Raw rows: `bench/results/oracle-all-20261118.
 
 ## Real model results
 
-REAL_RESULTS_PLACEHOLDER
+Qwen3-4B-Instruct-2507 Q4_K_M on 4 CPU cores (llama-cpp-python 0.3.16), `edit_format = "blocks"`, the same fixed
+budgets as the earlier A/B (20 model calls, 300 s checked between calls, 3 failing test runs), **one** stratified sample of
+18 tasks (3 per group, seed 3), one trial each, about 75 minutes in total. The CPU decodes at about 6 tokens per second,
+so running the whole suite with this setup would take days. Use a GPU endpoint and `--workers` for that.
+
+**Result: 2/18 accepted (11%; 95% Wilson interval 3–33%).**
+
+| Group | Tasks | Accepted | Verified by the controller but rejected by hidden tests | Budget stops | Other |
+|---|---|---|---|---|---|
+| tune | 3 | 0 | 2 | 1 | 0 |
+| heldout | 3 | 2 | 0 | 1 | 0 |
+| feature | 3 | 0 | 1 | 1 | 1 |
+| small | 3 | 0 | 0 | 0 | 3 |
+| large | 3 | 0 | 1 | 2 | 0 |
+| hard | 3 | 0 | 3 | 0 | 0 |
+
+What the traces show:
+
+* **"Verified" is not "fixed" when no test covers the bug** (7 of 18 runs). Generated tasks hide the tests that
+  catch the bug, so the visible suite is already green. The model makes a plausible change, the suite stays green, and
+  the controller's full-suite check passes, but the hidden tests still fail. This is the same gap as the discount demo,
+  measured at scale. It is the best-justified next improvement, and it is now implemented as the **`prove_fix`**
+  option (variant `blocks+prove`, not yet measured with the real model): a new or changed test must *fail* on the
+  original code and pass on the fix before BrouCode accepts "done". This is the fail-to-pass rule the large public
+  benchmarks use.
+* **Feature tasks on 600–1,200-line apps do not fit a 300-second CPU budget** for a 4B model. Writing one patch of
+  40–60 lines takes 1–3 minutes at 6 tokens per second.
+* **A benchmark defect, found by this run and fixed:** the three small-tier tasks had bug reports made from tests
+  without docstrings ("Bug report: Add and remove."). The model searched that phrase until the repeated-action guard
+  stopped it. The small apps' tests now have docstrings, the suite was regenerated, and all tasks were re-validated
+  with the oracle (below).
+* Run-to-run variance is real. `slugify-dashes` passed in the earlier A/B and failed here. With one trial per task,
+  treat per-task results as anecdotes and only the totals as signal.
+
+Raw rows, including each run's diff: `bench/results/real-sample18-20261118.jsonl`.
 
 ## Run it yourself
 

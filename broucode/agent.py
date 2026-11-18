@@ -91,6 +91,7 @@ class Options:
     impact_hints: bool = False        # after an edit, list other references to the changed functions
     edit_format: str = "json"         # "json": edits inside the JSON args | "blocks": SEARCH/REPLACE text blocks
     check_requested_tests: bool = False  # reject the first `finish` if the task asks for a test and none changed
+    prove_fix: bool = False           # fail-to-pass: the changed tests must FAIL on the original code before "done"
 
 
 @dataclass
@@ -696,6 +697,13 @@ class Agent:
                 self._tool_result("finish", "Not finished: the task asks for a test, but no test file was changed. "
                                             "Add a test that fails without your fix, run it, then finish.")
                 return None
+        if self.opts.prove_fix and d.get("prove_attempts", 0) < 2:
+            problem = self._fail_to_pass()
+            if problem:
+                d["prove_attempts"] = d.get("prove_attempts", 0) + 1
+                self.ui(f"[verify] fix not proven: {problem}")
+                self._tool_result("finish", f"Not finished: {problem}")
+                return None
         if d["last_full_pass_version"] != d["ws_version"]:
             self.ui("[verify] controller runs the full test suite")
             result = self._tool_run_tests({"target": ""}, controller=True)
@@ -706,6 +714,49 @@ class Agent:
                 return None
         d["final_summary"] = summary
         return Stop(("verified", "full test suite passed on the final tree"))
+
+    def _fail_to_pass(self) -> str | None:
+        """Run the session's new/changed test files against the ORIGINAL source in a scratch copy.
+
+        A regression test that also passes on the original code does not show that the bug was fixed.
+        Returns a message for the model, or None when the fix is proven (or cannot be checked).
+        """
+        import shutil
+        import tempfile
+        originals = self.session.data["originals"]
+        tests = [p for p in originals if re.search(r"(^|/)(tests?/|test_[^/]*$|[^/]*_test\.py$|[^/]*Test\.java$)", p)]
+        sources = [p for p in originals if p not in tests]
+        if not sources:
+            return None  # nothing but tests changed: there is no fix to prove
+        if not tests:
+            return ("add a regression test that FAILS on the original code (it shows the bug) and passes with your fix, "
+                    "then run it and finish.")
+        with tempfile.TemporaryDirectory(prefix="broucode-prove-") as tmp:
+            root = os.path.join(tmp, "repo")
+            for rel in self.ws.list_files(limit=20000):
+                src = os.path.join(self.ws.root, rel)
+                dst = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                try:
+                    shutil.copy2(src, dst)
+                except OSError:
+                    continue
+            for rel in sources:  # put the original source back; keep the new tests
+                dst = os.path.join(root, rel)
+                if originals[rel] is None:
+                    if os.path.exists(dst):
+                        os.remove(dst)
+                else:
+                    with open(dst, "w", encoding="utf-8", newline="") as fh:
+                        fh.write(originals[rel])
+            probe = Runner(Workspace(root), self.runner.test_command, mode=self.runner.mode, image=self.runner.image,
+                           timeout_s=self.runner.timeout_s)
+            results = [probe.run(t) for t in tests if os.path.exists(os.path.join(root, t))]
+        self.session.trace("prove_fix", tests=tests, original_exit_codes=[r.exit_code for r in results])
+        if results and all(r.passed for r in results):
+            return (f"your changed tests ({', '.join(tests)}) also PASS on the original code, so they do not show the "
+                    "reported bug. Add a test that reproduces the bug (it must fail without your fix), run it, then finish.")
+        return None
 
     # ================================================================ helpers
     def _originals(self) -> dict:

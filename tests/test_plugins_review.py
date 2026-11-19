@@ -31,13 +31,13 @@ def make_plugin(root: Path) -> Path:
 def test_install_a_claude_code_style_plugin(tmp_path):
     info = install(str(make_plugin(tmp_path)))
     assert info == {"name": "acme", "version": "1.2.0", "description": "Acme helpers", "skills": ["greet"], "commands": ["deploy"],
-                    "connectors": ["notes", "files"]}
+                    "connectors": ["notes", "files", "remote"]}
     skills = load_skills(tmp_path)
     assert skills["greet"].source == "plugin:acme" and skills["deploy"].description == "ship it"
     conns = plugin_connectors()
     assert conns["files"]["command"] == ["node", str(Path(conns["files"]["command"][1]).parent / "server.js")]
     assert conns["files"]["command"][1].endswith("plugins/acme/server.js")                  # ${CLAUDE_PLUGIN_ROOT} filled in
-    assert "remote" not in conns                                                           # http servers are not supported
+    assert conns["remote"]["url"] == "https://example.invalid/mcp"                         # remote (HTTP) servers too
     with pytest.raises(PluginError, match="already installed"):
         install(str(make_plugin(tmp_path / "again")))
     remove("acme")

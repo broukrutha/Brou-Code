@@ -58,6 +58,14 @@ TOOL_SCHEMAS: dict[str, dict] = {
         "parameters": {"type": "object", "properties": {"server": {"type": "string"}, "tool": {"type": "string"},
                                                         "arguments": {"type": "object"}}, "required": ["server", "tool"]},
     },
+    "web_search": {
+        "description": "Search the web. Returns numbered results [n] with title, URL and snippet; cite them as [n].",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+    },
+    "web_fetch": {
+        "description": "Open a web page (a URL from web_search results or from the user) and read it as text. Cite it as [n].",
+        "parameters": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
+    },
     "finish": {
         "description": "Declare the task complete. The controller re-runs the full test suite; finishing only succeeds if it passes.",
         "parameters": {"type": "object", "properties": {"summary": {"type": "string"}}, "required": ["summary"]},
@@ -151,10 +159,10 @@ BLOCKS_PATCH_DOC = ("- propose_patch(path: string, create?: boolean) followed by
                     "The user reviews the diff before it is applied.")
 
 
-def prompt_tool_list(edit_format: str = "json", mcp: bool = False) -> str:
+def prompt_tool_list(edit_format: str = "json", mcp: bool = False, web: bool = False) -> str:
     lines = []
     for n, s in TOOL_SCHEMAS.items():
-        if n == "mcp_call" and not mcp:
+        if (n == "mcp_call" and not mcp) or (n.startswith("web_") and not web):
             continue
         if n == "propose_patch" and edit_format == "blocks":
             lines.append(BLOCKS_PATCH_DOC)

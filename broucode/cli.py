@@ -90,9 +90,10 @@ def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Ag
     ui(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id} "
        f"skills={len(skills)}{' project-notes=yes' if notes else ''}")
     mcp = start_servers(all_connectors(cfg), str(ws.root), ui)
+    web = cfg.get("web", {}) if getattr(args, "web", False) or cfg.get("web", {}).get("enabled") else None
     return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui,
                  skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}), mcp=mcp,
-                 hooks=cfg.get("hooks", {}))
+                 hooks=cfg.get("hooks", {}), web=web)
 
 
 def _known(cls, values: dict, section: str) -> dict:
@@ -123,6 +124,8 @@ def report(outcome: Outcome) -> int:
         _out(f"Cost: ${c['cost_usd']:.4f}")
     if outcome.summary:
         _out(f"Model summary: {outcome.summary}")
+    if outcome.sources:
+        _out("Sources:\n" + "\n".join(f"  [{i}] {s['title'] or s['url']} - {s['url']}" for i, s in enumerate(outcome.sources, 1)))
     if outcome.unresolved:
         _out("Unresolved:")
         for u in outcome.unresolved:
@@ -213,6 +216,51 @@ def cmd_run(args) -> int:
     return report(outcome)
 
 
+def cmd_research(args) -> int:
+    """Answer a question from the web (and this folder), with numbered citations: read-only."""
+    if args.json:
+        PROGRESS["stream"] = sys.stderr
+    cfg = load_config(args.config)
+    args.repo, args.web = os.path.abspath(args.repo), True
+    try:
+        agent = build_agent(cfg, args, Session.create(args.repo, args.question))
+    except (ProviderError, RuntimeError, KeyError) as exc:
+        _out(f"error: {exc}")
+        return 2
+    out = agent.run(f"/research {args.question}", plan=True)
+    if args.json:
+        print(json.dumps(asdict(out), indent=1), flush=True)
+    else:
+        _out("\n" + (out.summary or f"(no answer: {out.stop_reason})"))
+        for i, src in enumerate(out.sources, 1):
+            _out(f"  [{i}] {src['title'] or src['url']} - {src['url']}")
+    return 0 if out.status == "planned" else 1
+
+
+def new_project(dest: Path) -> Path:
+    """An empty folder with git, ready to build in (a website, an app, a library)."""
+    dest = dest.expanduser().resolve()
+    if dest.exists() and any(dest.iterdir()):
+        raise RuntimeError(f"{dest} exists and is not empty")
+    dest.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "GIT_AUTHOR_NAME": "broucode", "GIT_AUTHOR_EMAIL": "broucode@example.invalid",
+           "GIT_COMMITTER_NAME": "broucode", "GIT_COMMITTER_EMAIL": "broucode@example.invalid"}
+    for cmd in (["git", "init", "-q"], ["git", "commit", "-q", "--allow-empty", "-m", "Start project"]):
+        subprocess.run(cmd, cwd=dest, check=True, env=env, capture_output=True)
+    return dest
+
+
+def cmd_new(args) -> int:
+    try:
+        dest = new_project(Path(args.folder))
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as exc:
+        _out(f"error: {exc}")
+        return 2
+    _out(f"new project at {dest} (git initialised). Next:\n  cd {dest}\n  broucode ui        "
+         f"(then: \"Build a one-page portfolio site with ...\")")
+    return 0
+
+
 def cmd_review(args) -> int:
     """Review this branch's changes, or a GitHub pull request, read-only."""
     from .review import ReviewError, change_to_review, review_request, short_label
@@ -266,19 +314,47 @@ def cmd_plugin(args) -> int:
 
 
 def cmd_connector(args) -> int:
-    from .plugins import PluginError, add_connector, all_connectors, remove_connector
+    import getpass
+    from .oauth import OAuthError, login_cli
+    from .plugins import CATALOG, PluginError, add_connector, add_from_catalog, all_connectors, remove_connector
+    from .vault import set_secret
     try:
-        if args.action == "add":
-            add_connector(args.name, args.command, args.allow or [])
+        if args.action == "add" and args.name in CATALOG and not (args.command or args.url):
+            item = CATALOG[args.name]
+            secrets = {k: getpass.getpass(f"{k} ({item.get('help', 'secret')}; not shown): ") for k in item.get("secrets", [])}
+            add_from_catalog(args.name, secrets)
+            _out(f"added {item['title']}." + (f" Sign in with: broucode connector login {args.name}" if item.get("auth") == "oauth"
+                                              else " Check it with: broucode doctor"))
+        elif args.action == "add":
+            headers = dict(h.split(":", 1) for h in (args.header or []) if ":" in h)
+            add_connector(args.name, args.command, args.allow or [], url=args.url,
+                          headers={k.strip(): v.strip() for k, v in headers.items()}, auth="oauth" if args.oauth else None)
             _out(f"added {args.name}. Check it with: broucode doctor")
+        elif args.action == "catalog":
+            for key, item in CATALOG.items():
+                how = "sign in" if item.get("auth") == "oauth" else ("needs " + ", ".join(item["secrets"])) if item.get("secrets") else "no key"
+                _out(f"{key:<20} {item['title']:<20} {how:<26} {item['what']}")
+        elif args.action == "secret":
+            if not args.command:
+                _out("usage: broucode connector secret NAME KEY   (the value is asked for, never put on the command line)")
+                return 2
+            set_secret(args.name, args.command[0], getpass.getpass(f"{args.command[0]} for {args.name} (not shown): "))
+            _out(f"saved {args.command[0]} for {args.name} in your BrouCode home (not in any repository)")
+        elif args.action == "login":
+            spec = all_connectors(load_config(args.config)).get(args.name)
+            if not spec or not spec.get("url"):
+                _out(f"{args.name} is not a remote connector; add it with --url first")
+                return 2
+            login_cli(args.name, spec["url"], args.client_id)
+            _out(f"signed in to {args.name}")
         elif args.action == "remove":
             remove_connector(args.name)
             _out(f"removed {args.name}")
         else:
             for name, spec in all_connectors(load_config(args.config)).items():
-                _out(f"{name:<20} [{spec['source']}] {' '.join(spec['command'])}")
+                _out(f"{name:<20} [{spec['source']}] {spec.get('url') or ' '.join(spec.get('command') or [])}")
         return 0
-    except PluginError as exc:
+    except (PluginError, OAuthError) as exc:
         _out(f"error: {exc}")
         return 2
 
@@ -372,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--test-cmd", help="override test command, e.g. \"python -m pytest -q\"")
         p.add_argument("--yes", "-y", action="store_true", help="auto-approve proposed edits")
         p.add_argument("--max-calls", type=int, help="model call budget")
+        p.add_argument("--web", action="store_true", help="allow web search and reading web pages (your search engine sees the queries)")
 
     p = sub.add_parser("chat", help="interactive session (the default when no command is given)")
     common(p)
@@ -390,6 +467,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-milestones", type=int, default=12)
     p.set_defaults(fn=cmd_build)
 
+    p = sub.add_parser("research", help="answer a question from the web with numbered sources (read-only)")
+    p.add_argument("question")
+    common(p)
+    p.add_argument("--json", action="store_true", help="print the answer and sources as JSON")
+    p.set_defaults(fn=cmd_research)
+
+    p = sub.add_parser("new", help="start a new project: an empty folder with git, ready for `broucode ui`")
+    p.add_argument("folder")
+    p.set_defaults(fn=cmd_new)
+
     p = sub.add_parser("review", help="review this branch's changes (or a GitHub pull request) read-only")
     common(p)
     p.add_argument("--base", help="branch to compare with (default: origin's default branch, main or master)")
@@ -403,11 +490,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("source", nargs="?", default="", help="add: a folder or git URL; remove: the plugin's name")
     p.set_defaults(fn=cmd_plugin)
 
-    p = sub.add_parser("connector", help="add, list or remove connectors (MCP servers)")
-    p.add_argument("action", choices=["add", "list", "remove"])
+    p = sub.add_parser("connector", help="connectors (MCP servers): catalog, add, secret, login, list, remove")
+    p.add_argument("action", choices=["add", "list", "remove", "catalog", "secret", "login"])
     p.add_argument("name", nargs="?", default="")
-    p.add_argument("command", nargs="*", help="add: the command that starts the server (put it after --)")
+    p.add_argument("command", nargs="*", help="add: the command that starts the server (put it after --); secret: the key's name")
     p.add_argument("--allow", action="append", help="a tool that may run without asking (repeatable)")
+    p.add_argument("--url", help="add: a remote (Streamable HTTP) MCP server")
+    p.add_argument("--header", action="append", help='add --url: e.g. "Authorization: Bearer ${MY_TOKEN}" (then: connector secret NAME MY_TOKEN)')
+    p.add_argument("--oauth", action="store_true", help="add --url: the server uses OAuth sign-in (then: connector login NAME)")
+    p.add_argument("--client-id", help="login: a client id you registered, for servers without dynamic registration")
     p.set_defaults(fn=cmd_connector)
 
     p = sub.add_parser("skills", help="list available skills (built-in, ~/.broucode/skills, plugins, repo .broucode/skills)")

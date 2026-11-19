@@ -538,6 +538,49 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+/* ================= general agent: research answers, preview, start cards, catalog ================= */
+.top-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass); color: var(--ink-2); font-size: 12.5px; font-weight: 600; margin-left: auto; transition: color .2s, border-color .2s, background .2s; }
+.top-btn:hover, .top-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--stroke-hi); background: var(--glass-lo); }
+.top-btn + .pill { margin-left: 0; }
+.mode.research { color: #38bdf8; border-color: rgba(56, 189, 248, .5); background: rgba(56, 189, 248, .1); }
+.starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+.start { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; text-align: left; padding: 12px 13px; border-radius: 13px; border: 1px solid var(--stroke); background: var(--glass); color: var(--ink); transition: border-color .2s, transform .2s var(--ease), background .2s; }
+.start:hover { border-color: var(--stroke-hi); transform: translateY(-2px); background: var(--glass-lo); }
+.start .si { grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--stroke); color: var(--violet-2); }
+.start b { font-size: 13.5px; font-weight: 650; } .start span { font-size: 12px; color: var(--ink-3); line-height: 1.35; }
+@media (max-width: 900px) { .starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.answer { font-size: 14.5px; line-height: 1.65; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; padding: 4px 2px 2px; }
+.cite { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin: 0 1px; border-radius: 6px; font: 700 10.5px/1 var(--mono); color: var(--violet-2); background: var(--glass-lo); border: 1px solid var(--stroke); vertical-align: 2px; text-decoration: none; }
+.cite:hover, .cite:focus-visible { color: var(--ink); border-color: var(--violet-2); }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.src { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 9px; align-items: center; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--stroke); background: var(--glass-lo); color: var(--ink); text-decoration: none; min-width: 0; transition: border-color .2s; }
+.src:hover, .src:focus-visible, .src.hl { border-color: var(--violet-2); }
+.src .n { grid-row: 1 / span 2; font: 700 11px/1 var(--mono); color: var(--violet-2); }
+.src b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .src span { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: min(50vw, 780px); display: flex; flex-direction: column; background: var(--solid); border-left: 1px solid var(--stroke-hi); box-shadow: var(--shadow); }
+.pv-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--stroke); }
+.pv-bar .field { flex: 1 1 auto; min-width: 0; font: 12.5px var(--mono); padding: 7px 10px; }
+.pv-bar button { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ink-2); }
+.pv-bar button:hover, .pv-bar button[aria-pressed="true"] { background: var(--glass-lo); color: var(--ink); border-color: var(--stroke); }
+.pv-frame { flex: 1; min-height: 0; display: flex; justify-content: center; background: repeating-conic-gradient(var(--glass-lo) 0 25%, transparent 0 50%) 0 0 / 18px 18px; }
+.pv-frame iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.pv-frame.phone { padding: 18px 0; } .pv-frame.phone iframe { width: 390px; max-width: 100%; border-radius: 22px; box-shadow: 0 0 0 8px #111, var(--shadow); }
+.pv-note { padding: 7px 12px; font-size: 11.5px; color: var(--ink-3); border-top: 1px solid var(--stroke); }
+@media (min-width: 1180px) { body.pv-on .app { padding-right: min(50vw, 780px); } }
+@media (max-width: 1179px) { .pv { width: 100%; } }
+.side-act { display: flex; gap: 6px; margin-top: 6px; } .link-btn { border: 0; background: none; padding: 2px 0; color: var(--violet-2); font-size: 12.5px; font-weight: 600; }
+.link-btn:hover { text-decoration: underline; }
+.np { display: flex; gap: 6px; margin-top: 6px; } .np .field { flex: 1; min-width: 0; } .np .btn { padding: 6px 10px; font-size: 12.5px; }
+.np-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 4px; }
+.cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.cat-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--stroke); background: var(--glass-lo); min-width: 0; }
+.cat-item .t { display: flex; align-items: center; gap: 6px; font-weight: 650; font-size: 13px; } .cat-item .t .chip { margin-left: auto; }
+.cat-item p { margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.35; flex: 1; }
+.cat-item .btn { align-self: flex-start; padding: 4px 10px; font-size: 12px; margin-top: 4px; }
+.cat-item input { width: 100%; margin-top: 4px; font-size: 12px; padding: 6px 8px; }
+.chip.lock { color: var(--warn); border: 1px solid rgba(251, 191, 36, .35); } .chip.key { color: #38bdf8; border: 1px solid rgba(56, 189, 248, .35); }
+.pc-secret { display: flex; gap: 6px; margin-top: 6px; grid-column: 1 / -1; } .pc-secret .field { flex: 1; min-width: 0; font-size: 12px; padding: 6px 8px; }
+.pc-add select.field { flex: 0 1 150px; }
 </style>
 </head>
 <body>
@@ -559,6 +602,9 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
     <div>
       <div class="sec-h">Repository</div>
       <input class="field" id="repo" spellcheck="false" autocomplete="off" aria-label="Repository folder">
+      <div class="side-act"><button class="link-btn" id="np-open" type="button">+ New project</button></div>
+      <form class="np" id="np" hidden><input class="field" id="np-name" spellcheck="false" placeholder="my-site" aria-label="New project name"><button class="btn violet" type="submit">Create</button></form>
+      <div class="np-hint" id="np-hint" hidden>An empty folder with git in ~/broucode-projects (or type a full path).</div>
     </div>
     <div>
       <div class="sec-h">Try a demo repository</div>
@@ -586,6 +632,7 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
     <header class="top">
       <button class="icon-btn" id="menu" type="button" aria-label="Open sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="crumb" id="crumb"></div>
+      <button class="top-btn" id="pv-open" type="button" aria-pressed="false" title="Preview the website in this folder"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg>Preview</button>
       <div class="pill" id="pill" role="status">Ready</div>
     </header>
     <div class="scroll" id="scroll">
@@ -594,8 +641,9 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
           <div class="deck" id="deck" aria-hidden="true"><div class="vinyl" id="vinyl"><div class="disc"><div class="label"></div></div></div><div class="arm"></div></div>
           <div class="hero-mark" aria-hidden="true">B</div>
           <h1 id="hero-title">What should we build?</h1>
-          <p>Describe a change in plain words. BrouCode finds the code, shows every diff before it touches a file, and only says <b>done</b> when your tests pass, on open models running on your own machine.</p>
-          <div class="chips"><span class="chip-k"><b id="kbd-k">Ctrl K</b> commands &amp; skills</span><span class="chip-k"><b>@</b> attach a file</span><span class="chip-k"><b>Shift+Tab</b> ask · auto · plan</span><span class="chip-k"><b>Esc</b> stop</span></div>
+          <p>Ask, research, build or fix. BrouCode shows every diff before it touches a file, cites its sources, and only says <b>done</b> when the checks pass, on open models running on your own machine.</p>
+          <div class="starts" id="starts"></div>
+          <div class="chips"><span class="chip-k"><b id="kbd-k">Ctrl K</b> commands &amp; skills</span><span class="chip-k"><b>@</b> attach a file</span><span class="chip-k"><b>Shift+Tab</b> ask · auto · plan · research</span><span class="chip-k"><b>Esc</b> stop</span></div>
           <div class="cards" id="cards"></div>
         </section>
       </div>
@@ -618,10 +666,25 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
     </div>
   </main>
 </div>
+<aside class="pv" id="pv" aria-label="Website preview" hidden>
+  <div class="pv-bar">
+    <input class="field" id="pv-path" spellcheck="false" value="index.html" aria-label="Page to preview">
+    <button type="button" id="pv-phone" aria-pressed="false" title="Phone width" aria-label="Phone width"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
+    <button type="button" id="pv-reload" title="Reload" aria-label="Reload"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button type="button" id="pv-tab" title="Open in a new tab" aria-label="Open in a new tab"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+    <button type="button" id="pv-close" title="Close preview" aria-label="Close preview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="pv-frame" id="pv-frame-wrap"><iframe id="pv-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Website preview" referrerpolicy="no-referrer"></iframe></div>
+  <div class="pv-note">Live files from this folder, sandboxed: the page cannot reach BrouCode or your other tabs. Reloads after every finished turn.</div>
+</aside>
 <div class="pc" id="pc" role="dialog" aria-modal="true" aria-labelledby="pc-title" hidden>
   <div class="pc-card">
     <div class="pc-h"><b id="pc-title">Plugins &amp; connectors</b><button class="pc-x" id="pc-close" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <p class="pc-note">Plugins and connectors run on your computer with your permissions, so add only ones you trust. Connector tools still ask before each call unless you allow them.</p>
+    <p class="pc-note">Plugins and connectors run on your computer with your permissions, so add only ones you trust. Connector tools still ask before each call unless you allow them. Tokens are kept in your BrouCode home, readable only by you, and never shown again.</p>
+    <section>
+      <div class="sec-h">Catalog</div>
+      <div class="cat" id="pc-cat"></div>
+    </section>
     <section>
       <div class="sec-h">Plugins <span id="pc-pn"></span></div>
       <div class="pc-list" id="pc-plugins"></div>
@@ -631,8 +694,8 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
     <section>
       <div class="sec-h">Connectors <span id="pc-cn"></span></div>
       <div class="pc-list" id="pc-conns"></div>
-      <form class="pc-add" id="pc-cadd"><input class="field" id="pc-cname" spellcheck="false" placeholder="name" aria-label="Connector name"><input class="field" id="pc-ccmd" spellcheck="false" placeholder="npx -y @modelcontextprotocol/server-filesystem ." aria-label="Command that starts the MCP server"><button class="btn violet" type="submit">Add</button></form>
-      <div class="pc-hint">A connector is an MCP server started on your computer; the model calls its tools with your approval.</div>
+      <form class="pc-add" id="pc-cadd"><input class="field" id="pc-cname" spellcheck="false" placeholder="name" aria-label="Connector name"><input class="field" id="pc-ccmd" spellcheck="false" placeholder="npx -y @scope/server   or   the server&#39;s https URL" aria-label="Command that starts the MCP server, or the URL of a remote one"><select class="field" id="pc-cauth" aria-label="Authorization"><option value="none">No sign-in</option><option value="token">API token</option><option value="oauth">Sign in (OAuth)</option></select><button class="btn violet" type="submit">Add</button></form>
+      <div class="pc-hint">A command starts a local MCP server; an https URL connects to a remote one (Streamable HTTP). Remote servers can use an API token or OAuth sign-in in your browser.</div>
     </section>
     <div class="err" id="pc-err" role="alert"></div>
   </div>
@@ -706,6 +769,10 @@ const ICON = {
   clip: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7M12 17v.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  layout: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 const svg = (name, size = 15, sw = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ICON.info}</svg>`;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
@@ -969,7 +1036,7 @@ function setChip(card, text, cls) {
   if (!card) return; const ch = card.querySelector(".card-h .chip"); if (ch.textContent === text && ch.className === "chip " + cls) return;
   ch.className = "chip " + cls; ch.textContent = text; if (APP.live) M.to(ch, [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { spring: [520, 19] });
 }
-const MODE_LABEL = { ask: "", auto: "Auto-accept", plan: "Plan mode", review: "Review" };
+const MODE_LABEL = { ask: "", auto: "Auto-accept", plan: "Plan mode", review: "Review", research: "Research" };
 
 function renderEvent(ev) {
   switch (ev.kind) {
@@ -1031,17 +1098,26 @@ function renderEvent(ev) {
     case "apply": { const card = findCard("edit:" + ev.text.split(" ")[0]); setChip(card, "Applied", "pass"); if (card) { card.dataset.done = "1"; burstAt(card.querySelector(".chip"), ["52,211,153", "45,226,230"], 26, 170); } break; }
     case "patch": step("warn", "Edit didn't match the file", "", "the model will retry", "warn").title = ev.text; break;
     case "model": step("warn", "Reply wasn't a valid action", "", "asked the model to retry", "warn").title = ev.text; break;
+    case "web": {
+      const sm = /^search: (.*) -> (\d+) results$/.exec(ev.text), rd = /^read \[(\d+)\] (.*)$/.exec(ev.text);
+      if (sm) step("globe", "Searched the web", sm[1], `${sm[2]} result${sm[2] === "1" ? "" : "s"}`);
+      else if (rd) step("link", "Read source", rd[2], `[${rd[1]}]`);
+      else step("warn", "Web", ev.text, "", "warn");
+      break;
+    }
     case "verify":
+      if (ev.text && ev.text.startsWith("site check")) { step("layout", "Checked the site", ev.text.replace(/^site check (passed|failed): ?/, "").split(";")[0], ev.text.startsWith("site check passed") ? "every link resolves" : "broken links", ev.text.startsWith("site check passed") ? "" : "warn"); break; }
       if (ev.text && ev.text.startsWith("fix not proven")) { step("flask", "Not proven yet", "needs a test that fails on the old code", "asked the model for one", "warn").title = ev.text; break; }
       lastTestWasVerify = true; step("shield", "Verifying", "your full test suite", "controller check"); break;
     case "test": {
       const m = /^(.*) -> (PASSED|TIMED OUT|FAILED \(exit -?\d+\)) \(([\d.]+)s\)$/.exec(ev.text);
       const target = m ? (m[1].split(" ").filter((t) => /\.py|\.java|::|\//.test(t)).pop() || "full suite") : ev.text, ok = m && m[2] === "PASSED";
-      step(lastTestWasVerify ? "shield" : "flask", lastTestWasVerify ? "Full suite" : "Run tests", target, el("span", "chip " + (ok ? "pass" : "fail"), m ? (ok ? `passed · ${m[3]}s` : `${m[2].toLowerCase()} · ${m[3]}s`) : ""));
+      const none = m && m[2] === "FAILED (exit 5)" && target === "full suite";   // pytest collected nothing: there are no tests, not a failure
+      step(lastTestWasVerify ? "shield" : "flask", lastTestWasVerify ? "Full suite" : "Run tests", target, el("span", "chip " + (ok ? "pass" : none ? "muted" : "fail"), m ? (ok ? `passed · ${m[3]}s` : none ? "no tests here" : `${m[2].toLowerCase()} · ${m[3]}s`) : ""));
       lastTestWasVerify = false; break;
     }
     case "assistant": { const m = el("div", "msg bot"); const av = el("div", "av"); m.append(av, el("div", "bubble", ev.text)); add(m); break; }
-    case "result": renderResult(ev.outcome); break;
+    case "result": renderResult(ev.outcome); if (APP.live && typeof PV !== "undefined" && PV.open) reloadPreview(); break;
     case "undo": {
       if (ev.restored.length) step("undo", "Rewound", ev.restored.join(", "), "files restored");
       if (ev.skipped.length) step("warn", "Left alone", ev.skipped.join(", "), "you edited them after BrouCode", "warn");
@@ -1053,14 +1129,45 @@ function renderEvent(ev) {
   }
 }
 
+/* an answer: the model's text with [n] citations turned into links to its numbered sources, then the source cards */
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : null;
+const stripSources = (t) => t.replace(/\n+\**sources:?\**\s*\n[\s\S]*$/i, "").trim();
+function answerText(text, sources) { return stripSources(text) + (sources.length ? "\n\nSources:\n" + sources.map((s, i) => `[${i + 1}] ${s.title || s.url} - ${s.url}`).join("\n") : ""); }
+function renderAnswer(text, sources) {
+  const wrap = el("div"), body = el("div", "answer");
+  for (const part of stripSources(text).split(/(\[\d+(?:,\s*\d+)*\])/)) {
+    const m = /^\[(\d+(?:,\s*\d+)*)\]$/.exec(part);
+    if (!m) { body.appendChild(document.createTextNode(part)); continue; }
+    for (const n of m[1].split(/,\s*/)) {
+      const src = sources[+n - 1], url = src && safeUrl(src.url);
+      if (!url) { body.appendChild(document.createTextNode(`[${n}]`)); continue; }
+      const a = el("a", "cite", n); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = src.title || url;
+      a.onmouseenter = () => wrap.querySelectorAll(".src")[+n - 1]?.classList.add("hl"); a.onmouseleave = () => wrap.querySelectorAll(".src.hl").forEach((x) => x.classList.remove("hl"));
+      body.appendChild(a);
+    }
+  }
+  wrap.appendChild(body);
+  if (sources.length) {
+    const list = el("div", "sources");
+    sources.forEach((s, i) => {
+      const url = safeUrl(s.url); const a = el(url ? "a" : "div", "src"); if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      let host = ""; try { host = new URL(s.url).hostname.replace(/^www\./, ""); } catch { host = s.url; }
+      a.append(el("span", "n", String(i + 1)), el("b", "", s.title || host), el("span", "", host)); list.appendChild(a);
+    });
+    const h = el("div", "r-row"); h.appendChild(el("span", "lbl", "Sources")); wrap.append(h, list);
+  }
+  return wrap;
+}
 function renderResult(o) {
-  const plan = o.status === "planned", review = plan && APP.lastMode === "review", good = o.status === "verified", neutral = ["no_change", "cancelled"].includes(o.status);
+  const plan = o.status === "planned", review = plan && APP.lastMode === "review", good = o.status === "verified", neutral = ["no_change", "cancelled", "unverified"].includes(o.status);
+  const sources = o.sources || [], answer = plan && (sources.length > 0 || APP.lastMode === "research"), site = good && /site check/.test(o.stop_reason);
   const card = el("div", "card result " + (plan ? "plan" : good ? "ok" : neutral ? "neutral" : "bad"));
-  const titles = { verified: "Verified: your full test suite passes", planned: review ? "Review ready" : "Plan ready", no_change: "Finished without changing files", cancelled: "Stopped",
-    budget_exhausted: "Stopped: budget reached", repeated_action: "Stopped: the model was going in circles", failed: "Couldn't finish" };
+  const titles = { verified: site ? "Checked: every page's links and assets exist" : "Verified: your full test suite passes", planned: answer ? "Answer" : review ? "Review ready" : "Plan ready", no_change: "Finished without changing files", cancelled: "Stopped",
+    unverified: "Done, not verified: this project has no tests", budget_exhausted: "Stopped: budget reached", repeated_action: "Stopped: the model was going in circles", failed: "Couldn't finish" };
   const top = el("div", "r-top"); const ic = el("div", "r-icon"); ic.innerHTML = svg(plan ? "map" : good ? "check" : neutral ? "info" : "x", 22, 2.6);
-  const tt = el("div"); tt.append(el("div", "r-title", titles[o.status] || o.status), el("div", "r-sub", o.stop_reason)); top.append(ic, tt); card.appendChild(top);
-  if (plan) card.appendChild(el("div", "plan-text", o.summary || (review ? "(the model gave no review)" : "(the model gave no plan)")));
+  const tt = el("div"); tt.append(el("div", "r-title", titles[o.status] || o.status), el("div", "r-sub", answer ? `${sources.length} source${sources.length === 1 ? "" : "s"} · ${o.counters.web_searches || 0} search${o.counters.web_searches === 1 ? "" : "es"}, ${o.counters.web_pages || 0} page${o.counters.web_pages === 1 ? "" : "s"} read` : o.stop_reason)); top.append(ic, tt); card.appendChild(top);
+  if (answer) { ic.innerHTML = svg("globe", 22, 2.2); card.append(renderAnswer(o.summary || "(the model gave no answer)", sources)); }
+  else if (plan) card.appendChild(el("div", "plan-text", o.summary || (review ? "(the model gave no review)" : "(the model gave no plan)")));
   const c = o.counters, stats = el("div", "r-stats"), counters = [];
   const cost = c.cost_usd ? `$${c.cost_usd.toFixed(4)}` : (APP.info && APP.info.local ? "$0" : "n/a"), int = (v) => fmt(Math.round(v));
   for (const [v, l, f] of [[c.model_calls, "model calls", int], [c.prompt_tokens, c.tokens_estimated ? "tokens in (est.)" : "tokens in", int], [c.completion_tokens, c.tokens_estimated ? "tokens out (est.)" : "tokens out", int], [c.wall_s, "total time", secs], [cost, APP.info && APP.info.local ? "local model" : "cost"]]) {
@@ -1076,14 +1183,22 @@ function renderResult(o) {
   }
   if (o.tests.length) {
     const row = el("div", "r-row"); row.appendChild(el("span", "lbl", "Tests"));
-    for (const t of o.tests) row.appendChild(el("span", "chip " + (t.passed ? "pass" : "fail"), `${t.by === "controller" ? "✓ verify" : "run"} · ${t.target || "full suite"} · ${t.passed ? "pass" : t.timed_out ? "timeout" : "exit " + t.exit_code}`));
+    for (const t of o.tests) { const none = !t.target && t.exit_code === 5; row.appendChild(el("span", "chip " + (t.passed ? "pass" : none ? "muted" : "fail"), `${t.by === "controller" ? "✓ verify" : "run"} · ${t.target || "full suite"} · ${t.passed ? "pass" : none ? "no tests" : t.timed_out ? "timeout" : "exit " + t.exit_code}`)); }
     card.appendChild(row);
   }
-  if (good) card.appendChild(el("div", "caveat", "Verified means your existing test suite passes on the final code. It doesn't prove the change is complete, so read the diff before you commit."));
+  if (good) card.appendChild(el("div", "caveat", site ? "This project has no test suite, so BrouCode checked that every local link, stylesheet, script and image exists. Look at it in the preview before you ship it." : "Verified means your existing test suite passes on the final code. It doesn't prove the change is complete, so read the diff before you commit."));
   if (o.unresolved && o.unresolved.length) { const ul = el("ul", "unresolved"); o.unresolved.forEach((u) => ul.appendChild(el("li", "", u))); card.appendChild(ul); }
   if (o.diff) { const d = el("details", "r-diff"); d.append(el("summary", "", "Full diff of this session"), renderDiff(o.diff)); card.appendChild(d); }
   const acts = el("div", "r-actions");
-  if (review) {
+  const page = Object.keys(files).find((f) => /\.html?$/i.test(f));
+  if (page) { const pv = el("button", "btn violet"); pv.type = "button"; pv.innerHTML = svg("layout", 15) + "<span>Open preview</span>"; pv.onclick = () => openPreview(page); acts.appendChild(pv); }
+  if (answer) {
+    const cp = el("button", "btn"); cp.type = "button"; cp.innerHTML = svg("copy", 15) + "<span>Copy answer</span>";
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(answerText(o.summary || "", sources)); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy answer"), 1400); } catch { showErr("Clipboard not available"); } };
+    const more = el("button", "btn"); more.type = "button"; more.innerHTML = svg("search", 15) + "<span>Dig deeper</span>";
+    more.onclick = () => { setMode("research"); input.value = "Go deeper: check more sources and what they disagree on."; autosize(); input.focus(); };
+    acts.append(cp, more);
+  } else if (review) {
     const fix = el("button", "btn violet"); fix.type = "button"; fix.innerHTML = svg("edit", 15) + "<span>Fix these issues</span>";
     fix.onclick = () => { setMode("ask"); $("input").value = "Fix the issues from your review, most important first, with a test for each fix."; send(); };
     const cp = el("button", "btn"); cp.type = "button"; cp.innerHTML = svg("copy", 15) + "<span>Copy review</span>";
@@ -1115,7 +1230,7 @@ function renderResult(o) {
       acts.appendChild(cm);
     }
   }
-  acts.appendChild(el("span", "hint", review ? "Or reply with questions about the review." : plan ? "Or reply with changes to the plan." : "Reply below to keep going in this session."));
+  acts.appendChild(el("span", "hint", answer ? "Or ask a follow-up below." : review ? "Or reply with questions about the review." : plan ? "Or reply with changes to the plan." : "Reply below to keep going in this session."));
   card.dataset.custom = "1"; card.appendChild(acts);
   const stamp = (good || plan) && LOUD() ? el("div", "stamp" + (plan ? " plan" : ""), review ? "Reviewed" : plan ? "Planned" : "Verified") : null; if (stamp) top.appendChild(stamp);
   add(card); tilt(card, 3.5);
@@ -1228,12 +1343,14 @@ function resetThread() {
 /* ================= state + polling ================= */
 const APP = { info: null, since: 0, status: "idle", polling: false, mode: "ask", newNext: false, sentAt: 0, skills: [], live: true };
 const STATE_TEXT = { INSPECT: "Exploring the repository", MODEL: "Thinking", PROPOSED_EDIT: "Preparing an edit", AWAIT_APPROVAL: "Waiting for your OK", APPLY: "Writing the file", EXECUTE: "Running", VERIFY: "Verifying with your full test suite" };
-const MODES = { ask: ["shield", "Ask before edits"], auto: ["spark", "Auto-accept edits"], plan: ["map", "Plan mode"] };
+const MODES = { ask: ["shield", "Ask before edits"], auto: ["spark", "Auto-accept edits"], plan: ["map", "Plan mode"], research: ["globe", "Research · web"] };
+const PLACEHOLDER = { research: "Ask anything: BrouCode searches the web and answers with numbered sources", plan: "Describe a change: BrouCode reads the code and answers with a plan" };
 function setMode(m) {
   const b = $("mode"), changed = APP.mode !== m; APP.mode = m; b.className = "mode " + m; b.innerHTML = `${svg(MODES[m][0], 13)}<span>${MODES[m][1]}</span>`;
+  $("input").placeholder = PLACEHOLDER[m] || "Describe a change…   / for skills · @ to attach a file";
   if (changed) { M.to(b, [{ transform: "scale(.86)" }, { transform: "none" }], { spring: [520, 14] }); M.to(b.firstChild, [{ transform: "rotate(-180deg) scale(.4)" }, { transform: "none" }], { spring: [300, 16] }); M.to(b.lastChild, [{ opacity: 0, transform: "translateY(6px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { dur: 420, ease: "expo" }); }
 }
-function cycleMode() { const order = ["ask", "auto", "plan"]; setMode(order[(order.indexOf(APP.mode) + 1) % 3]); api("/api/mode", { mode: APP.mode }).catch(() => {}); }
+function cycleMode() { const order = ["ask", "auto", "plan", "research"]; setMode(order[(order.indexOf(APP.mode) + 1) % order.length]); api("/api/mode", { mode: APP.mode }).catch(() => {}); }
 function setBusy(status, live) {
   const busy = status !== "idle";
   document.body.classList.toggle("busy", status === "running"); document.body.classList.toggle("await", status === "awaiting_approval");
@@ -1275,8 +1392,8 @@ let lastOutcome = null;
 function setOutcomePill(o) {
   if (!o) return setPill("pill", "Ready");
   if (o.status === "verified") setPill("pill ok", "Verified");
-  else if (o.status === "planned") setPill("pill plan", APP.lastMode === "review" ? "Review ready" : "Plan ready");
-  else if (["no_change", "cancelled"].includes(o.status)) setPill("pill", o.status === "cancelled" ? "Stopped" : "Ready");
+  else if (o.status === "planned") setPill("pill plan", APP.lastMode === "review" ? "Review ready" : APP.lastMode === "research" || (o.sources || []).length ? "Answer ready" : "Plan ready");
+  else if (["no_change", "cancelled", "unverified"].includes(o.status)) setPill("pill", o.status === "cancelled" ? "Stopped" : o.status === "unverified" ? "Done (no tests)" : "Ready");
   else setPill("pill bad", "Not verified");
 }
 function renderInfo(i) {
@@ -1311,7 +1428,8 @@ async function health() { try { const h = await api("/api/health"); $("hdot").cl
 /* ================= command palette: "/" skills + commands, "@" files ================= */
 const BUILTIN_CMDS = [["help", "help", "Shortcuts and commands"], ["new", "plus", "Start a fresh session"], ["diff", "diff", "Show everything changed in this session"],
   ["undo", "undo", "Put changed files back as they were"], ["rewind", "undo", "Undo only what your last message changed"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"], ["wrapped", "spark", "Your BrouCode Wrapped: a recap and a mixtape cover"], ["theme", "spark", "Switch the look: Studio (default) or Mixtape (retro)"], ["review", "check", "Review this branch's changes (/review 42: a GitHub pull request)"],
-  ["plugins", "plus", "Plugins & connectors: add skills, commands and MCP servers"]];
+  ["plugins", "plus", "Plugins & connectors: add skills, commands and MCP servers"], ["research", "globe", "Research mode: answers from the web with numbered sources"],
+  ["preview", "layout", "Preview the website in this folder"], ["project", "folder", "Start a new project (a website, an app) in a fresh folder"]];
 const PAL = { open: false, items: [], idx: 0, kind: null, start: 0, timer: null };
 function palClose() { PAL.open = false; $("palette").hidden = true; }
 function palRender(groups) {
@@ -1372,7 +1490,9 @@ async function runBuiltin(name) {
   if (name === "plugins") return openPlugins();
   if (name === "theme") return setTheme(LOUD() ? "studio" : "mixtape");
   if (name === "new") return $("new").click();
-  if (["plan", "ask", "auto"].includes(name)) { setMode(name); api("/api/mode", { mode: name }).catch(() => {}); return; }
+  if (["plan", "ask", "auto", "research"].includes(name)) { setMode(name); api("/api/mode", { mode: name }).catch(() => {}); return; }
+  if (name === "preview") return openPreview();
+  if (name === "project") return toggleProject(true);
   if (name === "undo" || name === "rewind") {
     const last = [...thread.querySelectorAll(".msg.user .rewind")].pop();
     try { await api("/api/undo", name === "rewind" ? { turn: last ? +last.dataset.turn : 0 } : {}); poll(); } catch (e) { showErr(e.message); } return;
@@ -1398,7 +1518,7 @@ input.addEventListener("input", () => { autosize(); palUpdate(); });
 input.addEventListener("click", palUpdate);
 input.addEventListener("blur", () => setTimeout(palClose, 120));
 /* the tab title says what BrouCode is doing; when the tab is in the background, a notification says it too */
-const TITLES = { running: "Working…", await: "Needs your OK", verified: "✓ Verified", planned: "Plan ready", cancelled: "Stopped", no_change: "Done" };
+const TITLES = { running: "Working…", await: "Needs your OK", verified: "✓ Verified", planned: "Ready", cancelled: "Stopped", no_change: "Done", unverified: "Done" };
 function tell(kind, body = "") {
   const t = TITLES[kind] || "Not verified";
   if (document.title === `${t} · BrouCode`) return;
@@ -1737,7 +1857,25 @@ function pcRow(title, meta, buttons) {
 }
 async function renderPlugins(data) {
   try { data = data && data.plugins ? data : await api("/api/plugins"); } catch (e) { $("pc-err").textContent = e.message; return; }
-  const pl = $("pc-plugins"), cl = $("pc-conns"); pl.textContent = ""; cl.textContent = "";
+  const pl = $("pc-plugins"), cl = $("pc-conns"), cat = $("pc-cat"); pl.textContent = ""; cl.textContent = ""; cat.textContent = "";
+  for (const c of data.catalog || []) {
+    const box = el("div", "cat-item"), t = el("div", "t", c.title);
+    t.appendChild(el("span", "chip " + (c.auth === "oauth" ? "lock" : c.auth === "token" ? "key" : "muted"), c.auth === "oauth" ? "sign in" : c.auth === "token" ? "token" : c.remote ? "remote" : "local"));
+    box.append(t, el("p", "", c.what));
+    if (c.added) box.appendChild(el("span", "chip pass", "Added"));
+    else {
+      const fields = c.secrets.map((k) => { const f = el("input", "field"); f.type = "password"; f.placeholder = k; f.autocomplete = "off"; f.setAttribute("aria-label", `${c.title} ${k}`); f.dataset.k = k; return f; });
+      const add = el("button", "btn", c.auth === "oauth" ? "Add, then sign in" : "Add"); add.type = "button";
+      add.onclick = async () => {
+        if (fields.length && !box.contains(fields[0])) { box.insertBefore(el("p", "", c.help || "Paste the token; it is stored on this computer only."), add); fields.forEach((f) => box.insertBefore(f, add)); add.textContent = "Save"; fields[0].focus(); return; }
+        const secrets = Object.fromEntries(fields.map((f) => [f.dataset.k, f.value.trim()]));
+        const r = await pcDo("/api/connectors", { action: "catalog", name: c.key, secrets }); fields.forEach((f) => (f.value = ""));
+        if (r && c.auth === "oauth") signIn(c.key);
+      };
+      box.appendChild(add);
+    }
+    cat.appendChild(box);
+  }
   $("pc-pn").textContent = data.plugins.length || ""; $("pc-cn").textContent = data.connectors.length || "";
   if (!data.plugins.length) pl.appendChild(el("div", "pc-empty", "No plugins installed yet."));
   for (const p of data.plugins) {
@@ -1748,11 +1886,22 @@ async function renderPlugins(data) {
   if (!data.connectors.length) cl.appendChild(el("div", "pc-empty", "No connectors yet."));
   for (const c of data.connectors) {
     const t = el("div", "t", c.name); t.appendChild(el("span", "chip muted", c.source === "you" ? "added by you" : c.source === "config" ? "config file" : c.source));
-    const m = el("div", "m"); m.appendChild(el("code", "", c.command));
+    t.appendChild(el("span", "chip muted", c.kind));
+    const missing = c.secrets.filter((x) => !x.set).map((x) => x.name);
+    if (c.auth === "oauth") t.appendChild(el("span", "chip " + (c.signed_in ? "pass" : "lock"), c.signed_in ? "signed in" : "not signed in"));
+    else if (c.auth === "token") t.appendChild(el("span", "chip " + (missing.length ? "lock" : "pass"), missing.length ? "token missing" : "token set"));
+    const m = el("div", "m"); m.appendChild(el("code", "", c.where));
     const buttons = [["Test", async () => { m.textContent = "Starting…"; try { const r = await api("/api/connectors", { action: "test", name: c.name, repo: $("repo").value.trim() });
       m.textContent = ""; m.appendChild(el("span", r.ok ? "ok" : "bad", r.ok ? `✓ ${r.tools.length} tools: ${r.tools.join(", ")}` : `✕ ${r.detail || "did not start"}`)); } catch (e) { m.textContent = e.message; } }]];
+    if (c.auth === "oauth") buttons.unshift([c.signed_in ? "Sign in again" : "Sign in", () => signIn(c.name)]);
+    if (c.auth === "token") buttons.unshift([missing.length ? "Set token" : "Change token", () => {
+      if (row.querySelector(".pc-secret")) return; const f = el("form", "pc-secret");
+      const inputs = c.secrets.map((x) => { const i = el("input", "field"); i.type = "password"; i.placeholder = x.name; i.autocomplete = "off"; i.dataset.k = x.name; i.setAttribute("aria-label", x.name); return i; });
+      const save = el("button", "btn", "Save"); save.type = "submit"; f.append(...inputs, save); row.appendChild(f); inputs[0].focus();
+      f.onsubmit = (e) => { e.preventDefault(); pcDo("/api/connectors", { action: "secret", name: c.name, secrets: Object.fromEntries(inputs.map((i) => [i.dataset.k, i.value.trim()])) }); };
+    }]);
     if (c.source === "you") buttons.push(["Remove", () => pcDo("/api/connectors", { action: "remove", name: c.name })]);
-    cl.appendChild(pcRow(t, m, buttons));
+    const row = pcRow(t, m, buttons); cl.appendChild(row);
   }
 }
 async function pcDo(path, body) {
@@ -1762,8 +1911,53 @@ async function pcDo(path, body) {
 $("plugins-open").onclick = openPlugins; $("pc-close").onclick = closePlugins;
 $("pc").addEventListener("click", (e) => { if (e.target === $("pc")) closePlugins(); });
 $("pc-padd").addEventListener("submit", async (e) => { e.preventDefault(); const src = $("pc-src").value.trim(); if (!src) return; $("pc-err").textContent = "Installing…"; if (await pcDo("/api/plugins", { action: "add", source: src })) $("pc-src").value = ""; });
-$("pc-cadd").addEventListener("submit", async (e) => { e.preventDefault(); const name = $("pc-cname").value.trim(), command = $("pc-ccmd").value.trim(); if (!name || !command) return;
-  if (await pcDo("/api/connectors", { action: "add", name, command })) { $("pc-cname").value = ""; $("pc-ccmd").value = ""; } });
+$("pc-cadd").addEventListener("submit", async (e) => { e.preventDefault(); const name = $("pc-cname").value.trim(), where = $("pc-ccmd").value.trim(), auth = $("pc-cauth").value; if (!name || !where) return;
+  const remote = /^https?:\/\//i.test(where);
+  if (!remote && auth !== "none") { $("pc-err").textContent = "Token and sign-in are for remote connectors (an https URL). A local command gets its keys from your environment."; return; }
+  const body = remote ? { action: "add", name, url: where, oauth: auth === "oauth", token_name: auth === "token" ? name.toUpperCase().replace(/[^A-Z0-9]/g, "_") + "_TOKEN" : "" } : { action: "add", name, command: where };
+  if (await pcDo("/api/connectors", body)) { $("pc-cname").value = ""; $("pc-ccmd").value = ""; $("pc-cauth").value = "none"; if (auth === "oauth") signIn(name); } });
+async function signIn(name) {
+  $("pc-err").textContent = "";
+  try {
+    const r = await api("/api/connectors", { action: "login", name, port: +location.port || 80, host: location.hostname });
+    const w = window.open(r.auth_url, "_blank", "noopener,noreferrer");
+    $("pc-err").textContent = w === null ? "" : "Finish signing in in the new tab; this list updates when you come back.";
+    if (w === null) { const a = el("a", "", "Open the sign-in page"); a.href = r.auth_url; a.target = "_blank"; a.rel = "noopener noreferrer"; $("pc-err").appendChild(a); }
+    window.addEventListener("focus", () => renderPlugins(), { once: true });
+  } catch (e) { $("pc-err").textContent = e.message; }
+}
+/* ================= preview: the website in this folder, in a sandboxed frame ================= */
+const PV = { open: false, path: "index.html" };
+function pvUrl() { return `/preview/${APP.info.preview}/${PV.path.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/")}`; }
+function openPreview(path) {
+  if (!APP.info || !APP.info.preview) return showErr("Preview is not available yet.");
+  if (path) { PV.path = path; $("pv-path").value = path; }
+  PV.open = true; $("pv").hidden = false; document.body.classList.add("pv-on"); $("pv-open").setAttribute("aria-pressed", "true"); $("pv-frame").src = pvUrl();
+  M.to($("pv"), [{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { spring: [260, 26] });
+}
+function closePreview() { PV.open = false; $("pv").hidden = true; document.body.classList.remove("pv-on"); $("pv-open").setAttribute("aria-pressed", "false"); $("pv-frame").removeAttribute("src"); }
+function reloadPreview() { if (PV.open) $("pv-frame").src = pvUrl(); }
+$("pv-open").onclick = () => (PV.open ? closePreview() : openPreview());
+$("pv-close").onclick = closePreview; $("pv-reload").onclick = reloadPreview;
+$("pv-tab").onclick = () => window.open(pvUrl(), "_blank", "noopener,noreferrer");
+$("pv-path").addEventListener("keydown", (e) => { if (e.key === "Enter") { PV.path = $("pv-path").value.trim() || "index.html"; reloadPreview(); } });
+$("pv-phone").onclick = () => { const on = $("pv-frame-wrap").classList.toggle("phone"); $("pv-phone").setAttribute("aria-pressed", String(on)); };
+/* ================= new project + start cards ================= */
+function toggleProject(show) { $("np").hidden = !show; $("np-hint").hidden = !show; $("app").classList.add("open"); if (show) $("np-name").focus(); }
+$("np-open").onclick = () => toggleProject($("np").hidden);
+$("np").addEventListener("submit", async (e) => {
+  e.preventDefault(); const name = $("np-name").value.trim(); if (!name) return; showErr("");
+  try {
+    const r = await api("/api/project", { name }); $("repo").value = r.repo; setCrumb(r.repo); APP.newNext = true; resetThread();
+    $("np-name").value = ""; toggleProject(false); $("app").classList.remove("open"); setMode("ask"); loadSkills(); loadSessions();
+    input.value = "/website "; input.placeholder = "/website a one-page site for my bakery: menu, opening hours and a contact form"; autosize(); input.focus();
+  } catch (err) { showErr(err.message); }
+});
+const STARTS = [["globe", "Research", "Answers from the web, with sources", () => { setMode("research"); api("/api/mode", { mode: "research" }).catch(() => {}); input.focus(); }],
+  ["layout", "Build a website", "New folder, live preview, link check", () => toggleProject(true)],
+  ["edit", "Fix or change code", "Diffs you approve, tests that pass", () => { setMode("ask"); input.focus(); }],
+  ["check", "Review my branch", "Read-only review, or a GitHub PR", () => reviewChanges()]];
+STARTS.forEach(([icon, title, sub, fn]) => { const b = el("button", "start"); b.type = "button"; const i = el("span", "si"); i.innerHTML = svg(icon, 16); b.append(i, el("b", "", title), el("span", "", sub)); b.onclick = fn; $("starts").appendChild(b); });
 setMode("ask"); setBusy("idle");
 poll(true); health(); setInterval(health, 20000);
 input.focus();

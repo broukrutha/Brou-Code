@@ -164,7 +164,7 @@ Use the arrow keys or tap the left/right side to move between slides, press and 
 | Type | What happens |
 |---|---|
 | `/` | Opens the palette: built-in commands (`/help`, `/new`, `/diff`, `/undo`, `/plan`, `/ask`, `/auto`) and every skill. |
-| `/fix-bug the cart total is wrong` | Runs a **skill**: an expert checklist the model follows (34 built in, or write your own `SKILL.md`). |
+| `/fix-bug the cart total is wrong` | Runs a **skill**: an expert checklist the model follows (36 built in, or write your own `SKILL.md`). |
 | `@shop/pricing.py` or `@shop/` | Attaches a file (or a folder listing) to your message, so the model can start right away. |
 | **Shift+Tab** | Cycles **Ask** (approve each edit) → **Auto-accept** (edits apply, commands still ask) → **Plan** (read-only; ends with a plan and a *Run this plan* button). |
 
@@ -191,11 +191,36 @@ flowchart LR
 reads the change and the code around it without editing anything, then lists findings by severity with file and line.
 **Fix these issues** turns the review into a normal, approved fix.
 
-**Plugins & connectors:** open **Plugins & connectors** in the sidebar (or `/plugins`). Install a plugin from a folder or a
-git URL; Claude Code plugin folders work as they are (their skills, commands and MCP servers). Add a connector by name
-and the command that starts it, then press **Test** to see its tools. From a terminal: `broucode plugin add|list|remove`
-and `broucode connector add <name> -- <command>`. Both live in your BrouCode folder, never in a repository, and run on
-your computer, so add only ones you trust.
+**Research:** press **Shift+Tab** until the mode says **Research · web** (or click **Research** on the start screen, or
+run `broucode research "question"`). BrouCode searches, opens the best pages and answers with numbered citations: click a
+number to open its source. Only the search queries and the pages it opens go to the internet; your code stays local.
+Pick the search engine in `~/.broucode/config.toml`:
+
+```toml
+[web]
+searxng_url = "http://127.0.0.1:8888"   # your own SearXNG (open source, no key), or:
+# engine = "brave"                      # with BRAVE_API_KEY, or `broucode connector secret web BRAVE_API_KEY`
+# enabled = true                        # web tools in every mode, not only Research
+```
+
+With nothing set it uses DuckDuckGo's plain HTML page. BrouCode never opens local or private addresses, and asks before
+opening a link that did not come from the search results or from you (a page cannot quietly send your data elsewhere).
+
+**Build a website or start a new project:** click **Build a website** (or **+ New project** under Repository), give it a
+name, and BrouCode makes an empty folder with git in `~/broucode-projects`. Then describe the site after `/website`.
+Every file is a reviewed edit as usual. Press **Preview** (top right) to see the live site beside the conversation;
+the phone button shows it at phone width. With no test suite, BrouCode checks that every link, stylesheet, script and
+image exists before it says done. From a terminal: `broucode new my-site`.
+
+**Plugins & connectors:** open **Plugins & connectors** in the sidebar (or `/plugins`). The **Catalog** adds popular
+connectors in one click: GitHub (paste a personal access token), Notion, Linear and Sentry (**sign in** in your browser
+with OAuth), Playwright, Context7, Brave Search, Fetch, Filesystem, Git, Memory. Add your own by name with the command
+that starts it, or the `https://` URL of a remote server with **API token** or **Sign in (OAuth)**, then press **Test** to
+see its tools. Tokens go to `~/.broucode/secrets.json` (readable only by you) and are never shown again.
+From a terminal: `broucode connector catalog|add|secret|login|list|remove` and `broucode plugin add|list|remove`.
+Install a plugin from a folder or a git URL; Claude Code plugin folders work as they are (their skills, commands and
+MCP servers). Everything lives in your BrouCode folder, never in a repository, and runs with your permissions, so add
+only ones you trust.
 
 **MCP servers:** add `[mcp.servers.<name>]` with a `command` to `~/.broucode/config.toml` (example in
 `examples/config.example.toml`). The model sees each server's tools and calls them with `mcp_call`. Every call asks you
@@ -274,7 +299,7 @@ flowchart LR
 | `broucode/agent.py` | The loop: ask the model, check the action, approve, apply, test, verify. Start reading here. |
 | `broucode/tools.py` | `list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `run_command`, `use_skill`, `mcp_call`, `finish`. |
 | `broucode/mcp.py` | The MCP client: starts your configured servers, lists their tools, calls them. |
-| `broucode/skills.py` | Finds `SKILL.md` files and `AGENTS.md`; the 34 built-in skills live in `broucode/builtin_skills/`. |
+| `broucode/skills.py` | Finds `SKILL.md` files and `AGENTS.md`; the 36 built-in skills live in `broucode/builtin_skills/`. |
 | `broucode/workspace.py` | Path checks, patch validation, hash-checked atomic writes, the session diff. |
 | `broucode/runner.py` | Runs tests in Podman (or locally), with timeouts and bounded output. |
 | `broucode/providers.py` | OpenAI-compatible client (Ollama, llama.cpp, vLLM, OpenRouter) plus a scripted fake for tests. |

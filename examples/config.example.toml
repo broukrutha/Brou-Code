@@ -88,3 +88,17 @@ edits = "ask"                         # ask | auto
 # command = ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."]
 # allow_tools = ["read_text_file", "list_directory"]
 # timeout_s = 30
+#
+# A remote MCP server (Streamable HTTP). ${NAME} is filled from your secrets (`broucode connector secret <server> NAME`)
+# or your environment; the token itself never goes in this file. For OAuth servers use auth = "oauth" and sign in with
+# `broucode connector login <server>`. The catalog (`broucode connector catalog`) sets these up for you.
+# [mcp.servers.tracker]
+# url = "https://tracker.example.com/mcp"
+# headers = { Authorization = "Bearer ${TRACKER_TOKEN}" }
+
+# Web research (Research mode, `broucode research`, `--web`). Only the search queries and the pages BrouCode opens go
+# to the internet. Default engine: DuckDuckGo's HTML page. Better: your own SearXNG, or Brave with an API key.
+# [web]
+# searxng_url = "http://127.0.0.1:8888"
+# engine = "brave"          # key in BRAVE_API_KEY or `broucode connector secret web BRAVE_API_KEY`
+# enabled = true            # web tools in every mode, not only Research

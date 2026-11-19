@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -24,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from .cli import FIXTURES_DIR, build_agent, git_init
+from .cli import FIXTURES_DIR, build_agent, git_init, new_project
 from .config import load_config, resolve_profile, resolve_runner_mode
 from .providers import OpenAICompatProvider, ProviderError, provider_from_profile
 from .session import Session, sessions_dir
@@ -127,13 +128,15 @@ class App:
     def __init__(self, cfg: dict, args):
         self.cfg, self.args = cfg, args
         self.token = secrets.token_urlsafe(24)
+        self.preview_token = secrets.token_urlsafe(18)   # in preview URLs only; it opens no API
         self.conv: Conversation | None = None
         profile = resolve_profile(cfg, args.profile)
         self.provider = provider_from_profile(profile, allow_remote=args.allow_remote)  # fail fast, before serving
         self.info = {"profile": profile["name"], "model": self.provider.model, "local": self.provider.is_local,
                      "runner": resolve_runner_mode(args.runner or cfg["runner"].get("mode", "auto")),
                      "repo": args.repo, "examples": EXAMPLES, "priced": "price_input_per_mtok" in profile
-                     or bool(profile.get("extra_body", {}).get("usage"))}
+                     or bool(profile.get("extra_body", {}).get("usage")), "preview": self.preview_token,
+                     "web": __import__("broucode.web", fromlist=["x"]).backend(cfg.get("web", {}))}
         self._health = (0.0, {"ok": True, "detail": ""})
 
     def busy(self) -> bool:
@@ -161,17 +164,22 @@ class App:
             self.conv = conv = fresh
         mode = body.get("mode") or ("auto" if body.get("auto_approve") else "ask")
         conv.auto, conv.cancel = mode == "auto", False
+        web = self.cfg.get("web", {})
+        conv.agent.web = web if mode == "research" or web.get("enabled") else None   # research mode = you allow the web
+        if mode == "research" and not text.startswith("/"):
+            body = {**body, "display": body.get("display") or text}
+            text = f"/research {text}"
         first = conv.agent.session.data["state"] == "INSPECT"
         conv.emit("user", text=body.get("display") or text, mode=mode,
                   turn=0 if first else len(conv.agent.session.data.get("checkpoints") or [0]))
         conv.status, conv.turn_started = "running", time.time()
-        plan = mode in ("plan", "review")   # a review is read-only, like a plan
+        plan = mode in ("plan", "review", "research")   # read-only turns
         conv.agent.session.data["review_diff"] = body.get("review_diff") or ""
 
         def work():
             try:
                 out = conv.agent.run(text, plan=plan) if first else conv.agent.follow_up(text, plan=plan)
-                if out.summary:
+                if out.summary and not out.sources:   # an answer with sources is shown once, in its result card
                     conv.emit("assistant", text=out.summary)
                 conv.emit("result", outcome=asdict(out))
             except Exception as exc:  # show crashes in the page instead of a silent dead thread
@@ -283,9 +291,13 @@ class App:
                           "review_diff": diff})
 
     def plugins(self, query: dict) -> dict:
-        from .plugins import all_connectors, installed
-        return {"plugins": installed(), "connectors": [{"name": n, "source": s["source"], "command": " ".join(s["command"])}
-                                                       for n, s in all_connectors(self.cfg).items()]}
+        from .plugins import CATALOG, all_connectors, connector_status, installed
+        conns = all_connectors(self.cfg)
+        return {"plugins": installed(), "connectors": [connector_status(n, s) for n, s in conns.items()],
+                "catalog": [{"key": k, "title": v["title"], "what": v["what"], "added": k in conns,
+                             "auth": "oauth" if v.get("auth") == "oauth" else "token" if v.get("secrets") else "none",
+                             "secrets": v.get("secrets", []), "help": v.get("help", ""), "remote": bool(v.get("url"))}
+                            for k, v in CATALOG.items()]}
 
     def plugin_change(self, body: dict) -> tuple[int, dict]:
         """Install or remove a plugin. Plugins run on this computer; the page warns before you add one."""
@@ -301,11 +313,31 @@ class App:
 
     def connector_change(self, body: dict) -> tuple[int, dict]:
         from .mcp import start_servers
-        from .plugins import PluginError, add_connector, all_connectors, remove_connector
-        name = str(body.get("name", ""))
+        from .oauth import OAuthError, begin
+        from .plugins import PluginError, add_connector, add_from_catalog, all_connectors, remove_connector
+        from .vault import set_secret
+        name, action = str(body.get("name", "")), body.get("action")
+        secrets_in = body.get("secrets") if isinstance(body.get("secrets"), dict) else {}
         try:
-            if body.get("action") == "remove":
+            if action == "remove":
                 remove_connector(name)
+            elif action == "catalog":
+                add_from_catalog(name, {str(k): str(v) for k, v in secrets_in.items() if v})
+            elif action == "secret":
+                spec = all_connectors(self.cfg).get(name)
+                if not spec:
+                    return 400, {"error": f"no connector named {name}"}
+                for k, v in secrets_in.items():
+                    if re.match(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$", str(k)):
+                        set_secret(name, str(k), str(v))
+            elif action == "login":
+                spec = all_connectors(self.cfg).get(name)
+                if not spec or not spec.get("url"):
+                    return 400, {"error": f"{name} is not a remote connector"}
+                host = body.get("host") if body.get("host") in ("127.0.0.1", "localhost") else "127.0.0.1"
+                url = begin(name, spec["url"], f"http://{host}:{int(body.get('port') or getattr(self.args, 'port', 8765))}/oauth/callback",
+                            body.get("client_id") or None)
+                return 200, {"auth_url": url}
             elif body.get("action") == "test":
                 spec = all_connectors(self.cfg).get(name)
                 if not spec:
@@ -313,11 +345,56 @@ class App:
                 notes = []
                 srv = start_servers({name: spec}, self.repo(body), notes.append).get(name)
                 return 200, {"ok": bool(srv), "tools": [t["name"] for t in srv.tools] if srv else [], "detail": notes[0] if notes else ""}
+            elif body.get("url"):
+                headers = {}
+                if body.get("token_name"):   # e.g. MY_TOKEN: sent as "Authorization: Bearer <MY_TOKEN>"
+                    headers["Authorization"] = "Bearer ${%s}" % re.sub(r"[^A-Za-z0-9_]", "_", str(body["token_name"]))
+                add_connector(name, url=str(body["url"]).strip(), headers=headers, auth="oauth" if body.get("oauth") else None)
             else:
                 add_connector(name, shlex.split(str(body.get("command", "")), posix=os.name != "nt"))
             return 200, self.plugins({})
-        except (PluginError, ValueError) as exc:
+        except (PluginError, OAuthError, ValueError) as exc:
             return 400, {"error": str(exc)}
+
+    def new_project(self, body: dict) -> tuple[int, dict]:
+        """An empty folder with git (in ~/broucode-projects unless you give a full path) for a new site or app."""
+        if self.busy():
+            return 409, {"error": "Stop the current turn first."}
+        name = str(body.get("name", "")).strip()
+        if not name:
+            return 400, {"error": "Give the project a name."}
+        dest = Path(name).expanduser()
+        if not dest.is_absolute():
+            if not re.match(r"^[\w][\w .-]{0,63}$", name):
+                return 400, {"error": "Use letters, digits, spaces, dots and dashes in the name (or a full folder path)."}
+            dest = Path.home() / "broucode-projects" / name
+        try:
+            dest = new_project(dest)
+        except (RuntimeError, OSError) as exc:
+            return 400, {"error": str(exc)}
+        except Exception as exc:  # git missing or failing
+            return 400, {"error": f"could not create the project: {exc}"}
+        self.conv = None
+        return 200, {"repo": str(dest)}
+
+    def preview_file(self, rel: str) -> tuple[int, bytes, str]:
+        """A file of the current project for the Preview panel (sandboxed: see Handler.do_GET)."""
+        rel = urllib.parse.unquote(rel)
+        if not rel or rel.endswith("/"):
+            rel += "index.html"
+        if any(part.startswith(".") for part in rel.split("/")):
+            return 404, b"not found", "text/plain"
+        try:
+            full = Workspace(self.repo()).resolve(rel)
+        except PathError:
+            return 404, b"not found", "text/plain"
+        if os.path.isdir(full):
+            full = os.path.join(full, "index.html")
+        if not os.path.isfile(full):
+            return 404, f"{rel} does not exist yet".encode(), "text/plain; charset=utf-8"
+        ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+        with open(full, "rb") as fh:
+            return 200, fh.read(), ctype + ("; charset=utf-8" if ctype.startswith("text/") or ctype.endswith("javascript") else "")
 
     def wrapped(self, query: dict) -> dict:
         """Totals over every saved session, for the Wrapped recap. Read-only."""
@@ -480,7 +557,7 @@ class Handler(BaseHTTPRequestHandler):
     def app(self) -> App:
         return self.server.app  # type: ignore[attr-defined]
 
-    def _send(self, code: int, body, ctype="application/json") -> None:
+    def _send(self, code: int, body, ctype="application/json", csp: str | None = None) -> None:
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -488,8 +565,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy",
-                         "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:")
+        self.send_header("Content-Security-Policy", csp or
+                         "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; "
+                         "frame-src 'self'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -508,6 +586,23 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.app.state(int(params.get("since", 0) or 0)))
         if path == "/api/health":
             return self._send(200, self.app.health())
+        prefix = f"/preview/{self.app.preview_token}/"
+        if path.startswith(prefix):
+            # the generated site runs sandboxed: a unique origin, so its scripts cannot call this API or read the page
+            code, data, ctype = self.app.preview_file(path[len(prefix):])
+            return self._send(code, data, ctype, csp="sandbox allow-scripts allow-forms allow-modals allow-popups; frame-ancestors 'self'")
+        if path == "/oauth/callback":
+            from .oauth import OAuthError, complete
+            q = dict(urllib.parse.parse_qsl(query))
+            try:   # the unguessable, single-use state ties this redirect to a sign-in started from this page
+                if "code" not in q:
+                    raise OAuthError(q.get("error_description") or q.get("error") or "no authorization code")
+                msg = f"Signed in to {complete(q.get('state', ''), q['code'])}. You can close this tab and go back to BrouCode."
+            except OAuthError as exc:
+                msg = f"Sign-in failed: {exc}"
+            return self._send(200, f"<!doctype html><meta charset=utf-8><title>BrouCode sign-in</title>"
+                              f"<p style='font:16px system-ui;margin:3em'>{__import__('html').escape(msg)}</p>".encode(),
+                              "text/html; charset=utf-8")
         params = {k: urllib.parse.unquote_plus(v) for k, v in (p.split("=", 1) for p in query.split("&") if "=" in p)}
         browse = {"/api/skills": self.app.skills, "/api/files": self.app.files, "/api/sessions": self.app.sessions,
                   "/api/wrapped": self.app.wrapped, "/api/plugins": self.app.plugins,
@@ -527,7 +622,7 @@ class Handler(BaseHTTPRequestHandler):
         routes = {"/api/send": a.send, "/api/approve": a.decide, "/api/cancel": a.cancel, "/api/mode": a.mode,
                   "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture, "/api/open": a.open,
                   "/api/build": a.build, "/api/review": a.review, "/api/plugins": a.plugin_change,
-                  "/api/connectors": a.connector_change}
+                  "/api/connectors": a.connector_change, "/api/project": a.new_project}
         if self.path not in routes:
             return self._send(404, {"error": "not found"})
         code, out = routes[self.path](body if isinstance(body, dict) else {})

@@ -80,3 +80,19 @@ def test_interactive_mode_runs_follow_ups_and_undo(shop, tmp_path, monkeypatch, 
     out = capsys.readouterr().out
     assert "nothing changed yet" in out and "RESULT: VERIFIED" in out and "+    if percent is None:" in out
     assert "[undo] restored: shop/pricing.py" in out and "percent or DEFAULT" in pricing(shop)
+
+
+def test_rewind_to_before_a_message_keeps_earlier_work(shop):
+    script = [READ_PRICING, FIX, TESTS, FINISH,
+              {"tool": "read_file", "args": {"path": "shop/cart.py"}}, CART_FIX, TESTS, FINISH]
+    task = "Fix the discount calculation so a zero-percent discount preserves the original price."
+    agent = make_agent(shop, script, session=Session.create(str(shop), task))
+    agent.run(task)
+    agent.follow_up("Also fix the cart.")
+    cart = (shop / "shop" / "cart.py").read_text()
+    assert "is not None" in cart and "if percent is None" in pricing(shop)
+    r = agent.undo(1)                                                     # back to just before "Also fix the cart."
+    assert r == {"restored": ["shop/cart.py"], "skipped": []}
+    assert "is not None" not in (shop / "shop" / "cart.py").read_text() and "if percent is None" in pricing(shop)
+    (shop / "shop" / "pricing.py").write_text(pricing(shop) + "# mine\n")  # the user edits after BrouCode
+    assert agent.undo(0) == {"restored": [], "skipped": ["shop/pricing.py"]}   # never overwrites your edits

@@ -68,7 +68,9 @@ the controller's full-suite verification, and hidden acceptance. It finishes in 
 
 Re-validated on 2026-11-19 after the regression-test rule and the search change: still **1,114 / 1,114**. The reference
 fixes change source files only, so every replay now also receives the two "add a test that fails on the old code"
-reminders before it finishes (6.6 model calls per run instead of 4.6). Acceptance is unaffected.
+reminders before it finishes (6.6 model calls per run instead of 4.6). Acceptance is unaffected. Re-validated again after the repo map, rewind, hooks and edit repairs: **1,114 / 1,114**
+(15.6k tokens per run: the map rides along in every prompt; llama.cpp's prompt cache makes that cost mostly a slower
+first call).
 
 `tests/test_bench_tasks.py` also checks, on every test run, that a fixed sample of generated tasks fails
 before the fix and passes with it. Raw rows: `bench/results/oracle-all-20261118.jsonl`.
@@ -113,6 +115,28 @@ What the traces show:
   treat per-task results as anecdotes and only the totals as signal.
 
 Raw rows, including each run's diff: `bench/results/real-sample18-20261118.jsonl`.
+
+### Re-run on 2026-11-19 (same 18 tasks, model, budgets and seed)
+
+Since the first run: requests that ask for a regression test must prove it (a test that fails on the old code), the
+"text not found" hint names the concrete mistake, search spreads its hits across files, and the small apps' bug
+reports were fixed (a benchmark defect, so part of the small-tier gain is the benchmark, not the agent).
+
+| Group | Accepted 11-18 | Accepted 11-19 | "Verified" but rejected by hidden tests 11-18 → 11-19 |
+|---|---|---|---|
+| tune | 0/3 | 0/3 | 2 → 0 |
+| heldout | 2/3 | 1/3 | 0 → 1 |
+| feature | 0/3 | 0/3 | 1 → 0 |
+| small | 0/3 | **3/3** | 0 → 0 |
+| large | 0/3 | 1/3 | 1 → 0 |
+| hard | 0/3 | 0/3 | 3 → 0 |
+| **all** | **2/18 (11%)** | **5/18 (28%; 95% CI 12–51%)** | **7 → 1** |
+
+The main change is honesty: runs that used to end *verified* with a wrong fix now end *out of budget* while BrouCode
+asks for a test that fails on the old code. Within a 300-second CPU budget that does not turn into more accepted
+tasks; with a faster endpoint the model would get the extra turns it needs. Outside the small tier the count is
+level (2 → 2), and `title-small-words` passed before and failed now: one trial per task is noisy.
+Raw rows: `bench/results/real-sample18-20261119.jsonl`.
 
 ## Run it yourself
 

@@ -37,7 +37,7 @@ validation with a "closest line" hint, so the model can retry without re-reading
 | Switching the agent from workspace-only to "full access" | **Rejected.** Path boundaries and the sandboxed runner are what make it safe to run on your laptop. |
 | Reverse-engineering and cloning other companies' apps | **Out of scope.** BrouCode works on repositories you own. |
 
-## Gap analysis against Claude Code, Codex and OpenCode (2026-11-18)
+## Gap analysis against Claude Code, Codex and OpenCode (updated 2026-11-19)
 
 | Capability | Status in BrouCode | Notes |
 |---|---|---|
@@ -49,7 +49,9 @@ validation with a "closest line" hint, so the model can retry without re-reading
 | Shell commands with approval | done | shell-free argv; allow-list, deny-list, per-command approval; runs locally (tests stay sandboxed) |
 | Resume and session list | done | CLI `resume`, web sidebar (events saved per session) |
 | Headless JSON output | done | `run --json` |
-| Undo / checkpoints | partial | undo restores everything BrouCode edited; no per-turn rewind yet |
+| Undo / checkpoints | done (2026-11-19) | every user message is a checkpoint; rewind restores the files to just before it (web: **Rewind** on the message; CLI: `/rewind`), like Claude Code's `/rewind`. Your later edits are skipped, never overwritten. Files changed by commands or MCP tools are not tracked, as in Claude Code |
+| Repo map | done (2026-11-19) | Aider-style outline of definitions (Python via `ast`, other languages by pattern), ranked by overlap with the request, ~600 tokens. Measured 11-19: on 6 large/hard BrouCode-1K tasks it changed nothing (same files found, 0/6 vs 1/6, all out of the 300 s CPU budget, first call ~15 s slower); on the real BrouCode repo it fixed localization outright (first step went to the buggy function instead of the wrong file). On by default; `--variant blocks-nomap` turns it off |
+| Hooks | done (2026-11-19) | `[hooks] after_edit`, like Claude Code's PostToolUse hooks on edits: formatter rewrites are folded into the edit; failures (lint) go back to the model, as Aider does |
 | MCP servers | done (2026-11-19) | stdio client, standard library only: handshake, paginated `tools/list`, `tools/call`; user config only; per-call approval unless allow-listed; file changes invalidate earlier test passes |
 | IDE | partial | VS Code integrated terminal + Simple Browser on `broucode ui`; no extension, no inline diff in the editor |
 | Line-range edits anchored to the read hash | done, unmeasured (2026-11-19) | `{"start_line", "end_line", "new"}`; accepted only if the model was shown those lines of the current version (refused after BrouCode's own edit until re-read). Told to the model in blocks mode with `line_edits = true`; measure with `--variant blocks+lines` |
@@ -60,3 +62,22 @@ Real-model lessons from adding skills (Qwen3-4B, one run each):
   Skills for small models must give concrete, literal instructions ("search one identifier at a time").
 * Two controller hints fixed the follow-on failures deterministically: a phrase search with no hits falls back to its
   individual words, and an edit whose text belongs to another file says which file.
+
+
+## Research notes (2026-11-19)
+
+* **Localization is the bottleneck for small models.** Aider builds a repository map with tree-sitter and uses it
+  to decide which file to edit (26.3% on SWE-bench Lite in its own write-up, cited by LocAgent). Later work splits
+  localization into file-level and line-level steps for small models (Co-PatcherR), or gives one model a compact set
+  of repository tools: file view, code search, tree inspection, import graph (SHERLOC, a 2026 preprint). Sources:
+  [LocAgent](https://arxiv.org/pdf/2503.09089), [SHERLOC](https://arxiv.org/pdf/2606.24820),
+  [issue-resolution survey](https://arxiv.org/pdf/2512.22256).
+* **Checkpoints**: Claude Code snapshots the files it edits at every user prompt, keeps them with the conversation,
+  and restores them with `/rewind`. It does not track files changed by shell commands
+  ([docs](https://code.claude.com/docs/en/checkpointing)).
+* **Hooks**: user-defined shell commands at lifecycle points; the common case is a PostToolUse hook on edits that
+  runs a formatter ([hooks guide](https://code.claude.com/docs/en/hooks-guide)).
+* Comparison articles agree on the field (Claude Code for extensibility; OpenCode and Aider for open models and
+  privacy; Cline for per-step approval) but disagree on benchmark numbers, so none are quoted here
+  ([openalternative](https://openalternative.co/blog/best-open-source-ai-coding-agents),
+  [datacamp](https://www.datacamp.com/blog/claude-code-alternatives)).

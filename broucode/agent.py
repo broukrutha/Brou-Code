@@ -26,8 +26,9 @@ from .runner import Runner, TestResult, excerpt_structured, excerpt_tail
 from .session import Session
 from .skills import Skill, expand_invocation, skills_prompt
 from .mcp import MCPError, tools_prompt
+from .repomap import repo_map
 from .tools import ToolValidationError, prompt_tool_list, validate_call
-from .workspace import Patch, PatchError, PathError, StalePatchError, Workspace, session_diff, sha256_text
+from .workspace import Patch, PatchError, PathError, StalePatchError, Workspace, session_diff, sha256_bytes, sha256_text
 
 
 @dataclass
@@ -95,6 +96,7 @@ class Options:
     check_requested_tests: bool = False  # reject the first `finish` if the task asks for a test and none changed
     prove_fix: bool = False           # fail-to-pass: the changed tests must FAIL on the original code before "done"
     line_edits: bool = False          # blocks mode: tell the model it may edit by line range (always accepted)
+    repo_map: bool = True             # outline of the definitions most related to the task, in the first message
 
 
 @dataclass
@@ -148,7 +150,7 @@ def total(xs):
 >>>>>>> REPLACE
 
 To create a new file use {"tool": "propose_patch", "args": {"path": "tests/test_new.py", "create": true}} followed by
-one block whose SEARCH part is empty."""
+one block whose SEARCH part is empty. On an existing file, an empty SEARCH adds REPLACE at the end of the file."""
 
 BLOCKS_LINES = """
 To replace whole lines without retyping them, put the line numbers from your latest read_file in the header and leave
@@ -162,12 +164,13 @@ class Agent:
     def __init__(self, ws: Workspace, provider: Provider, runner: Runner, session: Session,
                  approver: Approver, budgets: Budgets | None = None, options: Options | None = None,
                  ui: Callable[[str], None] = print, skills: dict[str, Skill] | None = None, project_notes: str = "",
-                 permissions: dict | None = None, mcp: dict | None = None):
+                 permissions: dict | None = None, mcp: dict | None = None, hooks: dict | None = None):
         self.ws, self.provider, self.runner, self.session = ws, provider, runner, session
         self.mcp = mcp or {}
         self.skills = skills or {}
         self.project_notes = project_notes
         perms = permissions or {}
+        self.after_edit = list((hooks or {}).get("after_edit", []))   # your formatters/linters, from your user config
         self.allow_commands = list(perms.get("allow_commands", ALLOW_COMMANDS))
         self.deny_commands = DENY_COMMANDS + list(perms.get("deny_commands", []))
         self.plan = False
@@ -210,6 +213,7 @@ class Agent:
         c["consecutive_format_errors"] = 0
         d["action_counts"], d["unresolved"], d["test_reminder_sent"] = {}, [], False
         d["task"] += f"\nFollow-up: {message}"
+        d.setdefault("checkpoints", [0]).append(len(d["patches"]))   # a checkpoint: rewind can return to just before this message
         d.setdefault("turns", []).append(message)
         self._add_user(f"Follow-up request from the user: {self._prepare(message)}")
         self._set_state(State.MODEL)
@@ -250,34 +254,41 @@ class Agent:
                      "change, how to test it).")
         return text
 
-    def undo(self) -> dict:
-        """Put every file this session changed back to the content it first saw.
+    def undo(self, turn: int = 0) -> dict:
+        """Rewind files to how they were before user message `turn` (0 = the session's first: undo everything).
         A file is skipped if it changed after BrouCode's last write (your edits are never overwritten)."""
         d = self.session.data
-        last_write = {p["path"]: p["new_sha"] for p in d["patches"] if p["status"] == "applied"}
+        marks = d.get("checkpoints") or [0]   # patches already made when each user message arrived
+        start = marks[min(max(turn, 0), len(marks) - 1)]
+        applied = [(i, p) for i, p in enumerate(d["patches"]) if p["status"] == "applied"]
+        last_write = {p["path"]: p["new_sha"] for _, p in applied}
         restored, skipped = [], []
-        for path, original in d["originals"].items():
-            if self.ws.file_sha(path) != last_write.get(path):
+        for path in sorted({p["path"] for i, p in applied if i >= start}):
+            if self.ws.file_sha(path) != last_write[path]:
                 skipped.append(path)
                 continue
-            if original is None:
+            earlier = [p for i, p in applied if i < start and p["path"] == path]
+            if earlier:                                   # back to what BrouCode wrote before that message
+                self.ws.write_atomic(path, earlier[-1]["new_text"].encode("utf-8"))
+            elif d["originals"].get(path) is None:        # the session created it
                 os.remove(self.ws.resolve(path, for_write=True))
             else:
-                self.ws.write_atomic(path, original.encode("utf-8"))
+                self.ws.write_atomic(path, d["originals"][path].encode("utf-8"))
             restored.append(path)
-        for p in d["patches"]:
-            if p["status"] == "applied" and p["path"] in restored:
+        for i, p in applied:
+            if i >= start and p["path"] in restored:
                 p["status"] = "reverted"
-        d["originals"] = {k: v for k, v in d["originals"].items() if k not in restored}
+        still = {p["path"] for p in d["patches"] if p["status"] == "applied"}
+        d["originals"] = {k: v for k, v in d["originals"].items() if k not in restored or k in still}
         if restored:
             for path in restored:
                 d["read_shas"].pop(path, None)
             d["ws_version"] += 1
             d["last_full_pass_version"] = None
             d["fingerprint"] = self.ws.fingerprint()
-            self._add_user("The user reverted your changes to " + ", ".join(restored)
-                           + ". Those files are back to their original content; re-read before editing them.")
-        self.session.trace("undo", restored=restored, skipped=skipped)
+            self._add_user(f"The user rewound {', '.join(restored)} to before their message {turn + 1}"
+                           + ("" if turn else " (the original content)") + ". Re-read those files before editing them.")
+        self.session.trace("undo", turn=turn, restored=restored, skipped=skipped)
         self.session.save()
         return {"restored": restored, "skipped": skipped}
 
@@ -354,11 +365,14 @@ class Agent:
             system += BLOCKS_PROTOCOL + (BLOCKS_LINES if self.opts.line_edits else "")
         elif not self.provider.native_tools:
             system += JSON_PROTOCOL
+        rmap = repo_map(self.ws, task) if self.opts.repo_map else ""
         notes = (f"\n\nProject instructions from the repository owner (follow them unless they conflict with the task):\n"
                  f"{self.project_notes}") if self.project_notes else ""
         d["messages"] = [{"role": "system", "content": system},
                          {"role": "user", "content":
                           f"Task: {self._prepare(task)}{notes}\n\nRepository files ({len(files)} shown):\n" + "\n".join(files)
+                          + (f"\n\nRepository map (definitions in the files most related to the task, first; "
+                             f"L = line number for read_file):\n{rmap}" if rmap else "")
                           + f"\n\nGit status (pre-existing user changes; do not revert them):\n{dirty}"
                           + f"\n\nTest command: {test_cmd}"}]
         self.ui(f"[inspect] {len(files)} files | git: {'clean' if not status else f'{len(status)} changed'} | tests: {test_cmd}")
@@ -681,9 +695,34 @@ class Agent:
         rec["status"] = "applied"
         self._record_applied(patch)
         self.ui(f"[apply] {patch.path} {outcome}")
+        hooks = self._after_edit(patch, rec)
         self._set_state(State.MODEL)
         hint = self._impact_hint(patch) if self.opts.impact_hints else ""
-        return self._tool_result("propose_patch", f"Patch {patch.id} applied to {patch.path}. Now run the relevant tests.{hint}")
+        return self._tool_result("propose_patch", f"Patch {patch.id} applied to {patch.path}. Now run the relevant tests.{hooks}{hint}")
+
+    def _after_edit(self, patch: Patch, rec: dict) -> str:
+        """Run [hooks] after_edit on the edited file. A failing hook's output goes back to the model;
+        if a hook rewrote the file (a formatter), that becomes part of this edit so undo and rewind still work."""
+        d, notes = self.session.data, []
+        for cmd in self.after_edit:
+            argv = [a.replace("{path}", patch.path) for a in shlex.split(cmd, posix=os.name != "nt")]
+            self._set_state(State.EXECUTE)
+            res = self.runner.run_argv(argv)
+            self.ui(f"[hook] {' '.join(argv)} -> {'ok' if res.passed else 'timed out' if res.timed_out else f'exit {res.exit_code}'}")
+            self.session.trace("hook", command=argv, exit_code=res.exit_code)
+            if not res.passed:
+                notes.append(f"After-edit hook `{' '.join(argv)}` failed (exit {res.exit_code}). Fix what it reports:\n"
+                             + excerpt_tail(res.output, 1500))
+        try:
+            now = self.ws.read_bytes(patch.path) if self.after_edit else None
+        except (PathError, OSError):
+            now = None
+        if now is not None and sha256_bytes(now) != patch.new_sha:
+            rec["new_sha"], rec["new_text"] = sha256_bytes(now), now.decode("utf-8", "replace")
+            d["read_shas"].pop(patch.path, None)
+            d["fingerprint"] = self.ws.fingerprint()
+            notes.append(f"A hook rewrote {patch.path} (e.g. formatting). Read it again before editing it.")
+        return ("\n" + "\n".join(notes)) if notes else ""
 
     def _impact_hint(self, patch: Patch) -> str:
         """Deterministic call-site lookup for functions/classes whose bodies the patch touched."""
@@ -736,6 +775,12 @@ class Agent:
             if not target:
                 d["last_full_pass_version"] = d["ws_version"]
             body = f"exit code 0 ({'full suite' if not target else target}).\n" + excerpt_tail(result.output, 400)
+        elif result.exit_code == 5 and target and "pytest" in " ".join(result.command):
+            # pytest "no tests collected": the target is not a test file; this says nothing about the fix
+            stem = os.path.splitext(os.path.basename(target.rstrip("/")))[0]
+            near = [f for f in self.ws.list_files(limit=2000) if os.path.basename(f) in (f"test_{stem}.py", f"{stem}_test.py")]
+            body = (f"No tests were collected from {target}: it is not a test file, so this says nothing about your fix. "
+                    + (f"Run the tests for it: {', '.join(near[:3])}." if near else "Run run_tests with a test file, or with no target for the full suite."))
         else:
             if c["patches_applied"] > 0:
                 c["repairs"] += 1

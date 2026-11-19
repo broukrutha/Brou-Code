@@ -51,14 +51,16 @@ secret-looking variables removed, but they are not sandboxed.
 | Attach files | `@path` | `@path` and `@folder/` with autocomplete |
 | Permission modes | ask · accept edits · plan | **Shift+Tab**: Ask → Auto-accept → Plan |
 | Shell commands | Bash / sandboxed exec, with approval | `run_command`: no shell, approval per command, read-only git allow-listed, destructive and network commands refused |
-| Edits | diff review, checkpoints, rewind | diff review, hash-checked atomic writes, **Undo all changes** (keeps your later edits) |
+| Edits | diff review, checkpoints, rewind | diff review, hash-checked atomic writes, **checkpoints**: rewind to before any of your messages (hover it → **Rewind**, or `/rewind`), or undo everything; your own later edits are never overwritten |
 | Tests as proof | run tests, iterate | controller re-runs the full suite; only exit code 0 = *Verified* |
 | Resume sessions | `--resume`, `/resume` | `broucode resume`, and sessions in the web sidebar |
 | Headless / CI | `claude -p --output-format json`, `codex exec` | `broucode run "..." --json` (stdout is pure JSON) |
 | Models | provider models (Codex/OpenCode can use others) | **open models only**: Ollama, llama.cpp, vLLM, OpenRouter |
 | MCP servers | stdio MCP servers | `[mcp.servers.<name>]` in your user config; each call asks first unless allow-listed; `doctor` checks them |
 | Editor | VS Code / JetBrains extensions | VS Code integrated terminal + Simple Browser (see [docs/GUIDE.md](docs/GUIDE.md#vs-code)); no extension |
-| Not yet | web fetch, image input, subagents, per-turn rewind | see [docs/research.md](docs/research.md) |
+| Hooks | run formatters/linters after edits | `[hooks] after_edit = [...]`: formatter rewrites become part of the edit; linter failures go back to the model |
+| Finding the code | repo maps (Aider), code search | a **repo map** of the definitions most related to your request (line numbers included) in the first message, plus search that spreads hits across files |
+| Not yet | web fetch, image input, subagents | see [docs/research.md](docs/research.md) |
 
 ## Three ways to use it
 
@@ -136,12 +138,12 @@ broucode ui --profile openrouter --allow-remote
 
 | Stage | What ran | Result |
 |---|---|---|
-| dev | the automated suite (scripted model) | **127 pass** |
+| dev | the automated suite (scripted model) | **140 pass** |
 | test | all 1,114 BrouCode-1K tasks replayed through the real controller | **1,114 / 1,114** |
 | pre-prod | `pip wheel`, clean venv install, `broucode doctor` with the real 4B model | all 6 doctor checks pass (tool call 12 s, throwaway edit verified in 70 s). **Bug found and fixed:** the wheel shipped without the demo repositories, so `broucode fixture` and the web app's demo buttons crashed on a normal (non-editable) install |
 | prod: MCP | real 4B model, *"use the notes MCP server's write_note tool…"* | correct on the first try: 2 model calls, one `mcp_call`, file written |
 | prod: discount task | real 4B model, twice | run 1 stopped "going in circles": it quoted test code from memory (wrong indentation, a test name that doesn't exist). The not-found hint now names both mistakes. Run 2 read **verified** but the fix was dead code and no test was added. Requests that ask for a regression test now **enforce fail-to-pass**, and an unproven fix is reported as unresolved |
-| prod: BrouCode on BrouCode | real 4B model given a real bug in this repo (line-range insert at end of file) | **not finished.** After 17 minutes it had gone to `bench/generate.py` (which also has a function named `apply_edits`), edited the wrong file, and its test failed. Then the model server was killed by an out-of-memory event: I ran the test suite at the same time on this 15 GB machine. Root cause of the wrong turn: one broad search filled all 40 result slots with the first files alphabetically. Search results are now spread across files. Not re-run yet. |
+| prod: BrouCode on BrouCode | real 4B model given a real bug in this repo (line-range insert at end of file), re-run four times on 11-19 while fixing what each run exposed | **Not solved, but every BrouCode obstacle is gone.** Before: wrong file. Now: the repo map sends its first step straight to `_apply_line_edits`; a quote at the wrong indentation is repaired; running a source file instead of its tests is explained; an empty SEARCH appends a test. What remains is the 4B model's reasoning (its fix and test were wrong). The last run was cut short when the 15 GB machine ran out of memory: the task runs this repo's full suite next to the 10 GB model |
 | UI | Chromium (Playwright): boot, intro, palette, review → apply → verified, Wrapped, Save image, Esc, reduced motion, phone | no console errors; no horizontal overflow at 390 px; **bugs found and fixed:** text showing through the palette, a frame-rate-dependent boot on slow machines, a stamp covering the title on phones, the verb roller losing its text clip |
 
 ## Status (measured 2026-11-18)
@@ -153,9 +155,9 @@ broucode ui --profile openrouter --allow-remote
 | `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 127 (scripted model; no inference needed) |
+| Automated tests | 140 (scripted model; no inference needed) |
 | BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid) |
-| BrouCode-1K, real 4B model on CPU | stratified sample of 18: **2/18 accepted** (95% CI 3–33%). The main failure: 7/18 runs were "verified" (visible suite green) but the hidden tests still failed. That motivated the new `prove_fix` option (fail-to-pass). [details](docs/benchmark-1k.md) |
+| BrouCode-1K, real 4B model on CPU | re-run 2026-11-19: **5/18 accepted** (28%, 95% CI 12–51%), and wrong fixes reported as "verified" fell from 7 to 1. First run (11-18): **2/18 accepted** (95% CI 3–33%). The main failure: 7/18 runs were "verified" (visible suite green) but the hidden tests still failed. That motivated the new `prove_fix` option (fail-to-pass). [details](docs/benchmark-1k.md) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |
 
 The 4B model handles small, well-localised fixes. It often stops after the first plausible patch: in the demo

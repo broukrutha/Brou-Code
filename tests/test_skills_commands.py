@@ -207,3 +207,23 @@ def test_asking_for_a_regression_test_enforces_fail_to_pass(shop):
     script = [READ_PRICING, FIX, {"tool": "run_tests", "args": {}}, FINISH, FINISH, FINISH]
     out = make_agent(shop, script).run(TASK)
     assert out.status == "verified" and any(u.startswith("fix not proven by a failing test") for u in out.unresolved)
+
+
+def test_after_edit_hooks_format_the_file_and_report_lint_errors(shop):
+    fmt = "python -c \"import sys; open(sys.argv[1], 'a').write('# formatted\\n')\" {path}"
+    lint = "python -c \"import sys; print('E501 line too long in ' + sys.argv[1]); sys.exit(1)\" {path}"
+    agent = make_agent(shop, [READ_PRICING, FIX, FINISH])
+    agent.after_edit = [fmt, lint]
+    agent.run(TASK)
+    res = [m["content"] for m in agent.session.data["messages"] if m["content"].startswith('<tool_output name="propose_patch"')][0]
+    assert "E501 line too long in shop/pricing.py" in res and "A hook rewrote shop/pricing.py" in res
+    assert pricing(shop).endswith("# formatted\n")
+    assert agent.undo(0)["restored"] == ["shop/pricing.py"] and "percent or DEFAULT" in pricing(shop)   # still undoable
+
+
+def test_running_tests_on_a_source_file_points_to_its_tests(shop):
+    agent = make_agent(shop, [{"tool": "run_tests", "args": {"target": "shop/pricing.py"}}, FINISH])
+    agent.run(TASK)
+    out = [m["content"] for m in agent.session.data["messages"] if m["content"].startswith('<tool_output name="run_tests"')][0]
+    assert "No tests were collected from shop/pricing.py" in out and "tests/test_pricing.py" in out
+    assert agent.session.counters["repairs"] == 0                       # not counted as a failed repair

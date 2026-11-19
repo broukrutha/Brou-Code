@@ -156,3 +156,24 @@ def test_search_spreads_hits_across_files(shop):
     hits = Workspace(shop).search("discount", max_results=20)
     files = {h.split(":")[0] for h in hits}
     assert len(hits) == 20 and "shop/pricing.py" in files and "shop/cart.py" in files and len(files) >= 4
+
+
+def test_reindent_repairs_a_uniformly_misindented_quote(shop):
+    from broucode.workspace import reindent_replace
+    content = "def f(x):\n    if x:\n        return 1\n    return 2\n"
+    fixed = reindent_replace(content, "        if x:\n            return 1\n", "        if x is not None:\n            return 1\n")
+    assert fixed == "def f(x):\n    if x is not None:\n        return 1\n    return 2\n"           # shifted back by 4, structure kept
+    assert reindent_replace("a:\n  x = 1\nb:\n  x = 1\n", "x = 1\n", "x = 2\n") is None          # ambiguous: refuse
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py", [{"old": "        percent = percent or DEFAULT_PROMO_PERCENT\n",
+                                                  "new": "        if percent is None:\n            percent = DEFAULT_PROMO_PERCENT\n"}])
+    assert "\n    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n" in p.new_bytes.decode()
+
+
+def test_empty_old_appends_to_an_existing_file(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "tests/test_pricing.py", [{"old": "", "new": "\n\ndef test_zero():\n    assert discounted_price(100, 0) == 100"}])
+    text = p.new_bytes.decode()
+    assert text.endswith("assert compute_tax(100, 0.2) == 20\n\n\ndef test_zero():\n    assert discounted_price(100, 0) == 100\n")
+    with pytest.raises(PatchError, match="empty SEARCH"):
+        ws.build_patch("p2", "tests/test_pricing.py", [{"old": "", "new": "x = 1\n"}], create=True)

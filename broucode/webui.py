@@ -160,9 +160,9 @@ class App:
             self.conv = conv = fresh
         mode = body.get("mode") or ("auto" if body.get("auto_approve") else "ask")
         conv.auto, conv.cancel = mode == "auto", False
-        conv.emit("user", text=text, mode=mode)
-        conv.status, conv.turn_started = "running", time.time()
         first = conv.agent.session.data["state"] == "INSPECT"
+        conv.emit("user", text=text, mode=mode, turn=0 if first else len(conv.agent.session.data.get("checkpoints") or [0]))
+        conv.status, conv.turn_started = "running", time.time()
         plan = mode == "plan"
 
         def work():
@@ -191,7 +191,8 @@ class App:
             return 400, {"error": "The plan has no numbered steps to build."}
         mode = body.get("mode") or "ask"
         conv.auto, conv.cancel = mode == "auto", False
-        conv.emit("user", text=f"Build the plan step by step ({len(milestones)} milestones).", mode=mode)
+        conv.emit("user", text=f"Build the plan step by step ({len(milestones)} milestones).", mode=mode,
+                  turn=len(conv.agent.session.data.get("checkpoints") or [0]))
         conv.status, conv.turn_started = "running", time.time()
 
         def on_outcome(out):
@@ -359,7 +360,11 @@ class App:
             return 409, {"error": "Nothing to undo yet."}
         if self.busy():
             return 409, {"error": "Wait for the current turn to finish (or stop it) before undoing."}
-        result = self.conv.agent.undo()
+        try:
+            turn = int(body.get("turn", 0))
+        except (TypeError, ValueError):
+            return 400, {"error": "turn must be a number"}
+        result = self.conv.agent.undo(turn)
         self.conv.emit("undo", **result)
         return 200, result
 

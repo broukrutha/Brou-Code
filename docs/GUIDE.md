@@ -57,7 +57,7 @@ sequenceDiagram
 |---|---|
 | ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. While the model writes, its reply types out live underneath (≈ marks token counts the server didn't report exactly). Switch tabs if you like: the tab title and a notification tell you when it needs your OK or is done. |
 | ![Review](img/review.jpg) | **Needs your OK.** Nothing has been written yet. Press **1** to apply, **2** to reject, **Esc** to stop. |
-| ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo, copy the diff, **copy a ready-made commit message**, or reply to keep going. |
+| ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo, copy the diff, **copy a ready-made commit message**, or reply to keep going. Changed your mind about one request? Hover your message and press **Rewind** to put the files back to just before it. |
 
 ---
 

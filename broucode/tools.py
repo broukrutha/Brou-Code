@@ -26,7 +26,7 @@ TOOL_SCHEMAS: dict[str, dict] = {
         "description": ("Propose an edit to ONE file as exact search/replace pairs. Each 'old' must appear exactly once "
                         "in the current file (copy it without line-number prefixes). Instead of 'old' an edit may give "
                         "start_line and end_line (from your latest read_file of this file) to replace those lines with 'new'; "
-                        "end_line = start_line - 1 inserts before start_line. For a new file set create=true "
+                        "end_line = start_line - 1 inserts before start_line. An empty 'old' appends 'new' to the end of the file. For a new file set create=true "
                         "and give one edit with old=\"\" and new=<full content>. The user reviews the diff before it is applied."),
         "parameters": {"type": "object", "properties": {
             "path": {"type": "string"},

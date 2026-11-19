@@ -76,6 +76,11 @@ deny_commands = []
 [approval]
 edits = "ask"                         # ask | auto
 
+# Hooks: commands that run after every edit BrouCode applies ({path} = the edited file), from this user config only.
+# A formatter's rewrite becomes part of the edit (undo still works); a failing command's output goes back to the model.
+# [hooks]
+# after_edit = ["python -m black -q {path}", "python -m ruff check {path}"]
+
 # MCP servers (stdio). They run on this machine, outside the test sandbox, started in the repo folder.
 # Only this user config can add them; a repository cannot. Each call asks you first unless the tool is in allow_tools.
 # `broucode doctor` checks that each one starts and lists its tools.

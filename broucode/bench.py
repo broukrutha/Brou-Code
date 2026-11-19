@@ -41,12 +41,13 @@ VARIANTS: dict[str, dict] = {
     "blocks+complete": {"edit_format": "blocks", "impact_hints": True, "check_requested_tests": True},
     "blocks+prove": {"edit_format": "blocks", "prove_fix": True},
     "blocks+lines": {"edit_format": "blocks", "line_edits": True},
+    "blocks-nomap": {"edit_format": "blocks", "repo_map": False},   # the repo map is on by default; this measures it
     "lenient": {},                     # same controller; decoding without the JSON grammar (see VARIANT_PROFILE)
 }
 # Inference-request overrides a variant needs (the JSON grammar would forbid text after the JSON header).
 VARIANT_PROFILE = {"blocks": {"json_response_format": False}, "lenient": {"json_response_format": False},
                    "blocks+complete": {"json_response_format": False}, "blocks+prove": {"json_response_format": False},
-                   "blocks+lines": {"json_response_format": False}}
+                   "blocks+lines": {"json_response_format": False}, "blocks-nomap": {"json_response_format": False}}
 BENCH_BUDGETS = dict(max_model_calls=20, max_wall_s=300, max_repairs=3)
 
 

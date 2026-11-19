@@ -198,6 +198,10 @@ body.busy .arm, body.await .arm { transform: rotate(19deg); }
 .msg { display: flex; gap: 12px; align-items: flex-start; }
 .msg.user { justify-content: flex-end; margin-top: 10px; }
 .msg.user .bubble { max-width: 78%; padding: 11px 15px; border-radius: 18px 18px 6px 18px; white-space: pre-wrap; word-break: break-word; background: linear-gradient(135deg, #ff2e88, #8e24d6); color: #fff; box-shadow: 4px 4px 0 rgba(45, 226, 230, .55), 0 12px 30px -12px rgba(255, 46, 136, .7); }
+.rewind { align-self: center; display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--stroke);
+  background: var(--glass); color: var(--ink-3); font: 500 12px var(--font); opacity: 0; transition: opacity .2s, color .2s; }
+.msg.user:hover .rewind, .rewind:focus-visible { opacity: 1; } .rewind:hover { color: var(--ink); }
+@media (hover: none) { .rewind { opacity: .75; } }
 .msg.user .mode-tag { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
 .msg.bot .bubble { padding: 10px 14px; border-radius: 6px 18px 18px 18px; background: var(--glass); border: 1px solid var(--stroke); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); white-space: pre-wrap; word-break: break-word; }
 .step { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 10px; min-width: 0; color: var(--ink-2); font-size: 13.5px; transition: background .2s; }
@@ -933,7 +937,17 @@ function renderEvent(ev) {
     case "user": {
       const m = el("div", "msg user"); const b = el("div", "bubble");
       if (ev.mode && MODE_LABEL[ev.mode]) b.appendChild(el("span", "mode-tag", MODE_LABEL[ev.mode]));
-      b.appendChild(document.createTextNode(ev.text)); m.appendChild(b); add(m);
+      b.appendChild(document.createTextNode(ev.text)); m.appendChild(b);
+      if (ev.turn !== undefined) {   // a checkpoint: put the files back to how they were before this message
+        const rw = el("button", "rewind"); rw.type = "button"; rw.dataset.turn = ev.turn; rw.title = "Put the files back to how they were before this message"; rw.innerHTML = svg("undo", 13) + "<span>Rewind</span>";
+        rw.onclick = async () => {
+          if (APP.status !== "idle") return showErr("Wait for BrouCode to finish (or stop it) before rewinding.");
+          if (!confirm("Put the files back to how they were before this message? Edits you made yourself afterwards are kept.")) return;
+          try { await api("/api/undo", { turn: ev.turn }); poll(); } catch (e) { showErr(e.message); }
+        };
+        m.prepend(rw);
+      }
+      add(m);
       m.id = "turn-" + thread.querySelectorAll(".msg.user").length; break;
     }
     case "inspect": { const p = ev.text.split(" | "); step("folder", "Explored the repository", p.slice(0, 2).join(" · "), p[2] || ""); break; }
@@ -989,7 +1003,7 @@ function renderEvent(ev) {
     case "assistant": { const m = el("div", "msg bot"); const av = el("div", "av"); m.append(av, el("div", "bubble", ev.text)); add(m); break; }
     case "result": renderResult(ev.outcome); break;
     case "undo": {
-      if (ev.restored.length) step("undo", "Undid changes", ev.restored.join(", "), "files restored");
+      if (ev.restored.length) step("undo", "Rewound", ev.restored.join(", "), "files restored");
       if (ev.skipped.length) step("warn", "Left alone", ev.skipped.join(", "), "you edited them after BrouCode", "warn");
       if (!ev.restored.length && !ev.skipped.length) step("undo", "Nothing to undo", "", ""); break;
     }
@@ -1250,7 +1264,7 @@ async function health() { try { const h = await api("/api/health"); $("hdot").cl
 
 /* ================= command palette: "/" skills + commands, "@" files ================= */
 const BUILTIN_CMDS = [["help", "help", "Shortcuts and commands"], ["new", "plus", "Start a fresh session"], ["diff", "diff", "Show everything changed in this session"],
-  ["undo", "undo", "Put changed files back as they were"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"], ["wrapped", "spark", "Your BrouCode Wrapped: a recap and a mixtape cover"], ["theme", "spark", "Switch the look: Studio (default) or Mixtape (retro)"]];
+  ["undo", "undo", "Put changed files back as they were"], ["rewind", "undo", "Undo only what your last message changed"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"], ["wrapped", "spark", "Your BrouCode Wrapped: a recap and a mixtape cover"], ["theme", "spark", "Switch the look: Studio (default) or Mixtape (retro)"]];
 const PAL = { open: false, items: [], idx: 0, kind: null, start: 0, timer: null };
 function palClose() { PAL.open = false; $("palette").hidden = true; }
 function palRender(groups) {
@@ -1310,7 +1324,10 @@ async function runBuiltin(name) {
   if (name === "theme") return setTheme(LOUD() ? "studio" : "mixtape");
   if (name === "new") return $("new").click();
   if (["plan", "ask", "auto"].includes(name)) { setMode(name); api("/api/mode", { mode: name }).catch(() => {}); return; }
-  if (name === "undo") { try { await api("/api/undo", {}); poll(); } catch (e) { showErr(e.message); } return; }
+  if (name === "undo" || name === "rewind") {
+    const last = [...thread.querySelectorAll(".msg.user .rewind")].pop();
+    try { await api("/api/undo", name === "rewind" ? { turn: last ? +last.dataset.turn : 0 } : {}); poll(); } catch (e) { showErr(e.message); } return;
+  }
   if (name === "diff") {
     try { const r = await api("/api/diff"); const card = el("div", "card"); card.append(cardHead("diff", "Session diff", "", r.diff ? "current" : "no changes", "muted"), renderDiff(r.diff)); add(card); }
     catch (e) { showErr(e.message); }

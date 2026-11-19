@@ -90,7 +90,8 @@ def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Ag
        f"skills={len(skills)}{' project-notes=yes' if notes else ''}")
     mcp = start_servers(cfg.get("mcp", {}).get("servers", {}), str(ws.root), ui)
     return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui,
-                 skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}), mcp=mcp)
+                 skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}), mcp=mcp,
+                 hooks=cfg.get("hooks", {}))
 
 
 def _known(cls, values: dict, section: str) -> dict:
@@ -133,6 +134,7 @@ CHAT_HELP = """Type a change in plain language and press Enter. Replies continue
   @path      attach a file (or @folder/)       /<skill> use a skill, e.g. /fix-bug the cart total is wrong
   /skills    list skills                       /plan    toggle plan mode (read-only, ends with a plan)
   /diff      show everything changed so far    /undo    put changed files back as they were
+  /rewind    undo only what your last message changed
   /new       start a fresh session             /exit    quit (Ctrl+C stops a running step)"""
 
 
@@ -172,14 +174,14 @@ def cmd_chat(args) -> int:
         elif line == "/new":
             agent = None
             _out("[new session] the next message starts fresh")
-        elif line in ("/diff", "/undo"):
+        elif line in ("/diff", "/undo", "/rewind"):
             if agent is None:
                 _out("nothing changed yet")
             elif line == "/diff":
                 _out(session_diff(agent.ws, agent.session.data["originals"]) or "(no changes)")
             else:
-                r = agent.undo()
-                _out(f"[undo] restored: {', '.join(r['restored']) or 'nothing'}"
+                r = agent.undo(len(agent.session.data.get("checkpoints") or [0]) - 1 if line == "/rewind" else 0)
+                _out(f"[{line[1:]}] restored: {', '.join(r['restored']) or 'nothing'}"
                      + (f"; skipped (changed since BrouCode wrote them): {', '.join(r['skipped'])}" if r["skipped"] else ""))
         elif agent is None:
             try:

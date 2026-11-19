@@ -235,7 +235,8 @@ class Workspace:
         exists = os.path.isfile(full)
         if create:
             if exists:
-                raise PatchError(f"{relp} already exists; edit it instead of create=true")
+                raise PatchError(f"{relp} already exists; edit it instead of create=true "
+                                 "(an edit with an empty SEARCH/'old' adds the new code at the end of the file)")
             if len(edits) != 1 or edits[0].get("old", ""):
                 raise PatchError("create=true needs exactly one edit with old=\"\" and new=<file content>")
             old_bytes = b""
@@ -262,8 +263,12 @@ class Workspace:
             if create:
                 new = new_s
                 continue
-            if not old_s:
-                raise PatchError(f"edit {i}: 'old' must be non-empty text copied from the file")
+            if not old_s:  # an empty 'old' on an existing file appends (small models add tests this way)
+                if not new_s.strip():
+                    raise PatchError(f"edit {i}: both 'old' and 'new' are empty")
+                body = new_s if new_s.endswith(("\n", "\r\n")) else new_s + newline
+                new = new + ("" if not new or new.endswith("\n") else newline) + body
+                continue
             count = new.count(old_s)
             if count == 0 and _LINENO.search(old_s):
                 # the model copied read_file's "N| " prefixes; they are our artifact, never file content
@@ -271,6 +276,8 @@ class Workspace:
                 count = new.count(old_s)
             if count == 0:
                 lenient = lenient_replace(new, old_s, new_s, newline)
+                if lenient is None:
+                    lenient = reindent_replace(new, old_s, new_s, newline)
                 if lenient is None:
                     hint = _closest_hint(new, old_s)
                     raise PatchError(f"edit {i}: 'old' text not found in {relp}. Copy it exactly from read_file output "
@@ -370,6 +377,40 @@ def _apply_line_edits(text: str, edits: list[dict], newline: str, relp: str) -> 
             new_s = new_s[:-len(newline)]  # keep a file that had no final newline that way
         lines[a - 1:b] = [new_s]
     return "".join(lines)
+
+
+def _shift(text: str, delta: int) -> str | None:
+    """Add (or remove) `delta` leading spaces on every non-blank line; None if a line lacks them."""
+    out = []
+    for line in text.split("\n"):
+        if not line.strip():
+            out.append(line)
+        elif delta >= 0:
+            out.append(" " * delta + line)
+        elif line.startswith(" " * -delta):
+            out.append(line[-delta:])
+        else:
+            return None
+    return "\n".join(out)
+
+
+def reindent_replace(content: str, old: str, new: str, newline: str = "\n") -> str | None:
+    """The model quoted the right lines at the wrong indentation (a common small-model slip). Shift `old` and
+    `new` by the same number of spaces when that makes `old` match exactly once; the relative structure is kept."""
+    first = next((line for line in old.split("\n") if line.strip()), None)
+    if first is None:
+        return None
+    pad = len(first) - len(first.lstrip(" "))
+    for file_pad in sorted({len(line) - len(line.lstrip(" ")) for line in content.split("\n") if line.strip() == first.strip()}):
+        o, n = _shift(old, file_pad - pad), _shift(new, file_pad - pad)
+        if file_pad == pad or o is None or n is None:
+            continue
+        if content.count(o) == 1:
+            return content.replace(o, n, 1)
+        loose = lenient_replace(content, o, n, newline)   # also tolerate collapsed blank lines
+        if loose is not None:
+            return loose
+    return None
 
 
 def _strip_linenos(text: str) -> str:

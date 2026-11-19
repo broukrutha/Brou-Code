@@ -67,8 +67,13 @@ def build_runner(cfg: dict, ws: Workspace, args) -> Runner:
         test_cmd = args.test_cmd.split()
         if "{target}" not in test_cmd:
             test_cmd.append("{target}")
-    return Runner(ws, test_cmd, mode=mode, image=rc.get("image", ""), timeout_s=int(rc.get("timeout_s", 120)),
-                  max_output_bytes=int(rc.get("max_output_bytes", 64000)))
+    runner = Runner(ws, test_cmd, mode=mode, image=rc.get("image", ""), timeout_s=int(rc.get("timeout_s", 120)),
+                    max_output_bytes=int(rc.get("max_output_bytes", 64000)))
+    ok, why = runner.available()
+    if not ok:   # say so once, instead of every test run failing with "file not found"
+        raise RuntimeError(f"{why}: install it, or run tests without a sandbox with --runner local "
+                           f"(or [runner] mode = \"local\" in your config)")
+    return runner
 
 
 def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Agent:

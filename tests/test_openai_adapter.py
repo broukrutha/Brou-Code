@@ -1,6 +1,7 @@
 """The real HTTP adapter and `broucode doctor`, against a fake OpenAI-compatible server (no model)."""
 import json
 import threading
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -221,3 +222,15 @@ def test_a_cut_off_stream_is_asked_again_without_streaming():
         assert r.tool_call.name == "finish" and [b.get("stream", False) for b in H.bodies] == [True, False] and seen[-1] == ""
     finally:
         httpd.shutdown()
+
+
+def test_doctor_reports_a_missing_container_runtime_instead_of_crashing(server_factory, tmp_path, capsys, monkeypatch):
+    import shutil
+    srv = server_factory(['{"tool": "search_text", "args": {"pattern": "def greet"}}'])
+    cfg = _write_cfg(tmp_path, srv.url)
+    Path(cfg).write_text(Path(cfg).read_text().replace('mode = "local"', 'mode = "podman"'))   # the example config's default
+    real = shutil.which
+    monkeypatch.setattr(shutil, "which", lambda name, *a, **k: None if name in ("podman", "docker") else real(name, *a, **k))
+    assert main(["--config", cfg, "doctor"]) == 1
+    out = capsys.readouterr().out
+    assert "[FAIL] test runner" in out and "podman is not installed" in out and "--runner local" in out

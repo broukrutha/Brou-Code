@@ -89,9 +89,12 @@ def cmd_doctor(args) -> int:
     # 3. runner
     try:
         mode = resolve_runner_mode(getattr(args, "runner", None) or cfg["runner"].get("mode", "auto"))
-        if mode in ("podman", "docker"):
+        if mode in ("podman", "docker") and not shutil.which(mode):
+            results.append(_row(False, "test runner", f"{mode} is not installed: install it, or run tests without a sandbox "
+                                                      f"with --runner local (or [runner] mode = \"local\" in your config)"))
+        elif mode in ("podman", "docker"):
             img = cfg["runner"]["image"]
-            ok = subprocess.run([mode, "image", "exists" if mode == "podman" else "inspect", img],
+            ok = subprocess.run([shutil.which(mode), "image", "exists" if mode == "podman" else "inspect", img],
                                 capture_output=True).returncode == 0
             results.append(_row(ok, "test runner", f"{mode}, image {img}{'' if ok else ' missing: podman build -t ' + img + ' runner/'}"))
         else:

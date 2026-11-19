@@ -484,6 +484,13 @@ html:not([data-theme="mixtape"]) .skill:hover { border-color: var(--stroke-hi); 
 html:not([data-theme="mixtape"]) .pill.plan, html:not([data-theme="mixtape"]) .mode.plan { border-color: rgba(124, 108, 255, .5); }
 html:not([data-theme="mixtape"]) .mode.plan { background: rgba(124, 108, 255, .1); }
 html:not([data-theme="mixtape"]) .diff .hunk { background: rgba(124, 108, 255, .07); }
+/* live model output */
+.stream { margin: -2px 6px 10px; padding: 6px 12px 8px; border-left: 2px solid var(--violet); border-radius: 0 10px 10px 0; background: var(--glass-lo); }
+.stream-h { display: block; margin-bottom: 3px; font: 600 10.5px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.stream-b { display: flex; flex-direction: column; justify-content: flex-end; height: 4.65em; overflow: hidden; font-size: 12px;   /* three lines, newest at the bottom */
+  -webkit-mask: linear-gradient(transparent, #000 1.3em); mask: linear-gradient(transparent, #000 1.3em); }
+.stream pre { margin: 0; font: 12px/1.55 var(--mono); color: var(--ink-2); white-space: pre-wrap; word-break: break-word; font-variant-ligatures: none; }
+.stream pre::after { content: "▍"; color: var(--violet-2); animation: blink 1s steps(1) infinite; }
 /* the appearance switch */
 .theme-sw { gap: 2px; padding: 3px; border-radius: 10px; background: var(--glass-lo); border: 1px solid var(--stroke); }
 .side .theme-sw { display: grid; grid-template-columns: 1fr 1fr; }
@@ -564,7 +571,7 @@ html:not([data-theme="mixtape"]) .diff .hunk { background: rgba(124, 108, 255, .
           <div class="hero-mark" aria-hidden="true">B</div>
           <h1 id="hero-title">What should we build?</h1>
           <p>Describe a change in plain words. BrouCode finds the code, shows every diff before it touches a file, and only says <b>done</b> when your tests pass, on open models running on your own machine.</p>
-          <div class="chips"><span class="chip-k"><b>/</b> skills &amp; commands</span><span class="chip-k"><b>@</b> attach a file</span><span class="chip-k"><b>Shift+Tab</b> ask · auto · plan</span><span class="chip-k"><b>Esc</b> stop</span></div>
+          <div class="chips"><span class="chip-k"><b id="kbd-k">Ctrl K</b> commands &amp; skills</span><span class="chip-k"><b>@</b> attach a file</span><span class="chip-k"><b>Shift+Tab</b> ask · auto · plan</span><span class="chip-k"><b>Esc</b> stop</span></div>
           <div class="cards" id="cards"></div>
         </section>
       </div>
@@ -572,6 +579,7 @@ html:not([data-theme="mixtape"]) .diff .hunk { background: rgba(124, 108, 255, .
     <div class="dock">
       <div class="dock-inner">
         <div class="status" id="status" hidden><span class="spin" aria-hidden="true"></span><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
+        <div class="stream" id="stream" hidden aria-live="off"><span class="stream-h">Model output, live</span><div class="stream-b"><pre id="stream-text"></pre></div></div>
         <form class="composer" id="composer" autocomplete="off">
           <div class="palette" id="palette" role="listbox" hidden></div>
           <textarea id="input" rows="1" placeholder="Describe a change…   / for skills · @ to attach a file" aria-label="Message BrouCode"></textarea>
@@ -1001,7 +1009,7 @@ function renderResult(o) {
   if (plan) card.appendChild(el("div", "plan-text", o.summary || "(the model gave no plan)"));
   const c = o.counters, stats = el("div", "r-stats"), counters = [];
   const cost = c.cost_usd ? `$${c.cost_usd.toFixed(4)}` : (APP.info && APP.info.local ? "$0" : "n/a"), int = (v) => fmt(Math.round(v));
-  for (const [v, l, f] of [[c.model_calls, "model calls", int], [c.prompt_tokens, "tokens in", int], [c.completion_tokens, "tokens out", int], [c.wall_s, "total time", secs], [cost, APP.info && APP.info.local ? "local model" : "cost"]]) {
+  for (const [v, l, f] of [[c.model_calls, "model calls", int], [c.prompt_tokens, c.tokens_estimated ? "tokens in (est.)" : "tokens in", int], [c.completion_tokens, c.tokens_estimated ? "tokens out (est.)" : "tokens out", int], [c.wall_s, "total time", secs], [cost, APP.info && APP.info.local ? "local model" : "cost"]]) {
     const s = el("div", "r-stat"), b = el("b", "", f ? f(v) : v); s.append(b, el("span", "", l)); stats.appendChild(s); if (f) counters.push([b, v, f]);
   }
   card.appendChild(stats);
@@ -1035,6 +1043,17 @@ function renderResult(o) {
     const cp = el("button", "btn"); cp.type = "button"; cp.innerHTML = svg("copy", 15) + "<span>Copy diff</span>";
     cp.onclick = async () => { try { await navigator.clipboard.writeText(o.diff); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy diff"), 1400); } catch { showErr("Clipboard not available"); } };
     acts.append(u, cp);
+    if (good) {
+      const cm = el("button", "btn"); cm.type = "button"; cm.innerHTML = svg("check", 15) + "<span>Copy commit message</span>";
+      cm.onclick = async () => {
+        const subject = (o.summary || "Change made with BrouCode").split("\n")[0].trim().replace(/\.$/, "").slice(0, 72);
+        const lines = Object.entries(files).map(([f, [a, d]]) => `- ${f} (+${a} -${d})`).join("\n");
+        const passing = o.tests.filter((t) => t.passed).length;
+        try { await navigator.clipboard.writeText(`${subject}\n\n${lines}\n\nVerified: the full test suite passes (${passing} passing run${passing === 1 ? "" : "s"}).`); cm.lastChild.textContent = "Copied"; setTimeout(() => (cm.lastChild.textContent = "Copy commit message"), 1400); }
+        catch { showErr("Clipboard not available"); }
+      };
+      acts.appendChild(cm);
+    }
   }
   acts.appendChild(el("span", "hint", plan ? "Or reply with changes to the plan." : "Reply below to keep going in this session."));
   card.dataset.custom = "1"; card.appendChild(acts);
@@ -1162,14 +1181,31 @@ function setBusy(status, live) {
   $("status").hidden = !busy;
   const send = $("send"); send.classList.toggle("stop", busy); send.innerHTML = svg(busy ? "stop" : "up", 17, 2.4); send.setAttribute("aria-label", busy ? "Stop" : "Send");
   if (busy && live) {
-    const label = status === "awaiting_approval" ? "Waiting for your OK" : (STATE_TEXT[live.state] || "Working") + "…";
+    const label = status === "awaiting_approval" ? "Waiting for your OK" : (live.preview ? "Writing" : STATE_TEXT[live.state] || "Working") + "…";
     if ($("stext").dataset.t !== label) { $("stext").dataset.t = label; if (LOUD()) M.scramble($("stext"), label); else $("stext").textContent = label; }
     const parts = [secs(live.elapsed || 0)];
-    if (live.calls) parts.push(`${fmt(live.tokens_in)} in · ${fmt(live.tokens_out)} out`, `${live.calls} model call${live.calls === 1 ? "" : "s"}`); else parts.push("waiting for the model's first reply");
+    if (live.calls) parts.push(`${live.estimated ? "≈" : ""}${fmt(live.tokens_in)} in · ${fmt(live.tokens_out)} out`, `${live.calls} model call${live.calls === 1 ? "" : "s"}`); else parts.push("waiting for the model's first reply");
     if (live.cost) parts.push(`$${live.cost.toFixed(4)}`);
     $("smeta").textContent = parts.join(" · ");
   }
+  streamTo(busy && live ? live.preview : "");
   if (status === "running") setPill("pill working", "Working"); else if (status === "awaiting_approval") setPill("pill await", "Needs your OK");
+}
+/* the model's reply as it is written: typed out smoothly between polls */
+const STREAM = { target: "", shown: 0, raf: 0, last: 0 };
+function streamTo(text) {
+  const box = $("stream");
+  if (!text) { box.hidden = true; STREAM.target = ""; STREAM.shown = 0; return; }
+  if (box.hidden) { box.hidden = false; M.to(box, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { dur: 350, ease: "expo" }); }
+  if (!text.startsWith(STREAM.target)) STREAM.shown = Math.max(0, text.length - 40);   // a new reply, or the tail moved on
+  STREAM.target = text;
+  if (!STREAM.raf) { STREAM.last = performance.now(); STREAM.raf = requestAnimationFrame(streamTick); }
+}
+function streamTick(now) {
+  const dt = now - STREAM.last; STREAM.last = now;
+  STREAM.shown = reduceMotion ? STREAM.target.length : Math.min(STREAM.target.length, STREAM.shown + Math.max(1, (STREAM.target.length - STREAM.shown) * dt / 380));
+  $("stream-text").textContent = STREAM.target.slice(0, Math.floor(STREAM.shown)).slice(-700);
+  STREAM.raf = STREAM.shown < STREAM.target.length ? requestAnimationFrame(streamTick) : 0;
 }
 function setPill(cls, text) {
   const pill = $("pill"); if (pill.className === cls && pill.textContent === text) return;
@@ -1200,10 +1236,12 @@ async function poll(once = false) {
       APP.since = s.next; const wasBusy = APP.status !== "idle"; APP.status = s.status;
       setBusy(s.status, s.live);
       if (s.status === "idle") { setOutcomePill(lastOutcome); if (wasBusy) loadSessions(); }
-      if (s.pending && s.pending.id !== pendingId) { pendingId = s.pending.id; showPerm(s.pending); }
+      if (s.pending && s.pending.id !== pendingId) { pendingId = s.pending.id; showPerm(s.pending); tell("await", s.pending.kind === "command" ? `Run ${s.pending.command}?` : `Apply the edit to ${s.pending.path}?`); }
+      if (s.status === "running" && !s.pending) tell("running");
+      if (s.status === "idle" && wasBusy && lastOutcome) tell(lastOutcome.status, lastOutcome.summary || lastOutcome.stop_reason);
       if (!s.pending && pendingId) { pendingId = null; clearPerm(); }
       if (s.status === "idle" && (once || Date.now() - APP.sentAt > 1500)) break;
-      await new Promise((r) => setTimeout(r, s.status === "awaiting_approval" ? 500 : 700));
+      await new Promise((r) => setTimeout(r, s.status === "running" ? 400 : 500));
     }
   } catch (e) { showErr("Lost contact with BrouCode: " + e.message); }
   finally { APP.polling = false; }
@@ -1281,7 +1319,7 @@ async function runBuiltin(name) {
 function showHelp() {
   const card = el("div", "card help"); card.appendChild(el("h3", "", "Commands and shortcuts"));
   const t = el("table");
-  const rows = [["Enter / Shift+Enter", "send / new line"], ["Shift+Tab", "cycle Ask → Auto-accept → Plan"], ["1 · 2 · Esc", "apply · reject · stop (when BrouCode asks)"],
+  const rows = [["Ctrl/⌘ K or /", "commands and skills"], ["Enter / Shift+Enter", "send / new line"], ["Shift+Tab", "cycle Ask → Auto-accept → Plan"], ["1 · 2 · Esc", "apply · reject · stop (when BrouCode asks)"],
     ["/skill-name …", "run a skill, e.g. /fix-bug the cart total is wrong"], ["@path", "attach a file (or @folder/) to your message"], ...BUILTIN_CMDS.map(([n, , d]) => ["/" + n, d])];
   for (const [k, v] of rows) { const tr = el("tr"); tr.append(el("td", "", k), el("td", "", v)); t.appendChild(tr); }
   card.appendChild(t); add(card);
@@ -1293,9 +1331,21 @@ function autosize() { input.style.height = "auto"; input.style.height = Math.min
 input.addEventListener("input", () => { autosize(); palUpdate(); });
 input.addEventListener("click", palUpdate);
 input.addEventListener("blur", () => setTimeout(palClose, 120));
+/* the tab title says what BrouCode is doing; when the tab is in the background, a notification says it too */
+const TITLES = { running: "Working…", await: "Needs your OK", verified: "✓ Verified", planned: "Plan ready", cancelled: "Stopped", no_change: "Done" };
+function tell(kind, body = "") {
+  const t = TITLES[kind] || "Not verified";
+  if (document.title === `${t} · BrouCode`) return;
+  document.title = `${t} · BrouCode`;
+  if (kind !== "running" && document.hidden && "Notification" in window && Notification.permission === "granted") {
+    try { new Notification(`BrouCode: ${t}`, { body: body.slice(0, 180), icon: document.querySelector("link[rel=icon]").href, tag: "broucode" }); } catch { /* not supported here */ }
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && APP.status === "idle") document.title = "BrouCode"; });
 async function send() {
   if (APP.status !== "idle") return stop();
   const text = input.value.trim(); if (!text) { input.focus(); return; }
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});   // asked once, on a click
   const b = /^\/(\w+)$/.exec(text); if (b && BUILTIN_CMDS.some(([n]) => n === b[1])) { input.value = ""; autosize(); return runBuiltin(b[1]); }
   showErr("");
   try {
@@ -1323,6 +1373,9 @@ $("new").onclick = async () => {
 };
 $("menu").onclick = () => $("app").classList.add("open"); $("scrim").onclick = () => $("app").classList.remove("open");
 document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && $("wrapped").hidden) {
+    e.preventDefault(); input.focus(); if (!input.value) { input.value = "/"; autosize(); } palUpdate(); return;
+  }
   if (!$("wrapped").hidden) {
     if (e.key === "Escape") { e.preventDefault(); closeWrapped(); } else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); wGo(WR.i + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); wGo(WR.i - 1); }
     return;
@@ -1595,6 +1648,7 @@ if (finePointer) addEventListener("pointermove", (e) => { if (!$("hero").hidden)
 magnet($("send"), .22); magnet($("new"), .08); magnet($("wrapped-open"), .08);
 document.querySelectorAll("[data-theme-pick]").forEach((b) => { b.onclick = () => setTheme(b.dataset.themePick); });
 setTheme(THEME.get());
+if (/Mac|iPhone|iPad/.test(navigator.platform)) $("kbd-k").textContent = "⌘K";
 $("wrapped-open").onclick = () => { $("app").classList.remove("open"); openWrapped(); };
 setMode("ask"); setBusy("idle");
 poll(true); health(); setInterval(health, 20000);

@@ -66,6 +66,10 @@ class Conversation:
         self.cancel = False
         self.agent = None
         self.turn_started = 0.0
+        self.preview = ""                 # the model's reply so far, while it is being written
+
+    def on_text(self, text: str) -> None:
+        self.preview = text[-1500:]
 
     def emit(self, kind: str, **data) -> None:
         ev = {"kind": kind, "t": round(time.time(), 2), **data}
@@ -150,6 +154,7 @@ class App:
             args = SimpleNamespace(**{**vars(self.args), "repo": repo, "yes": False})
             try:
                 fresh.agent = build_agent(self.cfg, args, Session.create(repo, text), approver=fresh.approve, ui=fresh.log)
+                fresh.agent.provider.on_text = fresh.on_text
             except (ProviderError, RuntimeError, KeyError, PathError) as exc:
                 return 400, {"error": str(exc)}
             self.conv = conv = fresh
@@ -321,6 +326,7 @@ class App:
         args = SimpleNamespace(**{**vars(self.args), "repo": repo, "yes": False})
         try:
             agent = build_agent(self.cfg, args, session, approver=conv.approve, ui=conv.log)
+            agent.provider.on_text = conv.on_text
         except (ProviderError, RuntimeError, KeyError, PathError) as exc:
             return 400, {"error": str(exc)}
         conv.events = []
@@ -374,8 +380,8 @@ class App:
 
     def health(self) -> dict:
         when, cached = self._health
-        if time.time() - when < 15:
-            return cached
+        if time.time() - when < 15 or (self.conv and self.conv.status != "idle"):
+            return cached  # never probe during a run: llama.cpp cancels a streaming reply when another request arrives
         result = {"ok": True, "detail": "scripted"}
         if isinstance(self.provider, OpenAICompatProvider):
             try:
@@ -398,7 +404,9 @@ class App:
             c = d.get("counters", {})
             live = {"state": d.get("state"), "elapsed": round(time.time() - conv.turn_started, 1) if conv.status != "idle" else None,
                     "calls": c.get("model_calls", 0), "tokens_in": c.get("prompt_tokens", 0),
-                    "tokens_out": c.get("completion_tokens", 0), "cost": c.get("cost_usd", 0.0), "tests": c.get("test_runs", 0)}
+                    "tokens_out": c.get("completion_tokens", 0), "cost": c.get("cost_usd", 0.0), "tests": c.get("test_runs", 0),
+                    "preview": conv.preview if d.get("state") == "MODEL" and conv.status == "running" else "",
+                    "estimated": bool(c.get("tokens_estimated"))}
             return {**base, "status": conv.status, "events": events, "next": since + len(events), "pending": conv.pending,
                     "live": live, "repo": conv.repo, "auto": conv.auto, "session": d.get("id")}
 

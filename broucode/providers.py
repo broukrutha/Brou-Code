@@ -163,6 +163,39 @@ def estimate_tokens(text: str) -> int:
 
 
 # ------------------------------------------------------------------ providers
+def _read_stream(resp, on_text: Callable[[str], None], model: str) -> dict:
+    """Server-sent events -> the same shape as a non-streamed response; on_text gets the text so far."""
+    text, calls, usage, finished = "", {}, None, False
+    for raw in resp:
+        line = raw.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            break
+        try:
+            chunk = json.loads(data)
+        except ValueError:
+            continue
+        usage, model = chunk.get("usage") or usage, chunk.get("model") or model
+        for choice in chunk.get("choices") or []:
+            finished = finished or bool(choice.get("finish_reason"))
+            delta = choice.get("delta") or {}
+            if delta.get("content"):
+                text += delta["content"]
+                on_text(text)
+            for tc in delta.get("tool_calls") or []:  # native tool calls arrive as fragments, keyed by index
+                slot = calls.setdefault(tc.get("index", 0), {"id": "call_0", "type": "function", "function": {"name": "", "arguments": ""}})
+                slot["id"] = tc.get("id") or slot["id"]
+                slot["function"]["name"] += (tc.get("function") or {}).get("name") or ""
+                slot["function"]["arguments"] += (tc.get("function") or {}).get("arguments") or ""
+                on_text(f'{slot["function"]["name"]} {slot["function"]["arguments"]}')
+    msg = {"role": "assistant", "content": text}
+    if calls:
+        msg["tool_calls"] = [calls[i] for i in sorted(calls)]
+    return {"model": model, "choices": [{"message": msg}], "usage": usage or {}, "_finished": finished}
+
+
 class Provider:
     name = "base"
     native_tools = False
@@ -190,9 +223,11 @@ class OpenAICompatProvider(Provider):
         self.extra_body = extra_body or {}
         self.prices = (price_input_per_mtok, price_output_per_mtok)
         self.is_local = is_loopback_url(base_url)
+        self.on_text: Callable[[str], None] | None = None   # set by the web app to stream replies as they are written
         self.name = f"openai-compat:{model}"
 
-    def _request(self, method: str, path: str, body: dict | None = None, timeout: float | None = None) -> dict:
+    def _request(self, method: str, path: str, body: dict | None = None, timeout: float | None = None,
+                 on_text: Callable[[str], None] | None = None) -> dict:
         url = f"{self.base_url}{path}"
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method)
@@ -202,6 +237,8 @@ class OpenAICompatProvider(Provider):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if self.is_local else urllib.request.build_opener()
         try:
             with opener.open(req, timeout=timeout or self.timeout_s) as resp:
+                if on_text and "text/event-stream" in resp.headers.get("Content-Type", ""):
+                    return _read_stream(resp, on_text, self.model)
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:500]
@@ -226,8 +263,16 @@ class OpenAICompatProvider(Provider):
         else:
             body["stop"] = ["<tool_output", "\n<|im_start|>"]  # don't let the model invent tool results
         body.update(self.extra_body)
+        if self.on_text:  # someone is watching (the web app): stream, so the reply appears as it is written
+            body["stream"] = True
+            body["stream_options"] = {"include_usage": True}   # exact token counts where the server supports it
+            self.on_text("")  # a new reply: drop the previous one
         t0 = time.monotonic()
-        d = self._request("POST", "/chat/completions", body)
+        d = self._request("POST", "/chat/completions", body, on_text=self.on_text)
+        if d.get("_finished") is False:  # the stream was cut off (e.g. another client's request): ask again, plainly
+            self.on_text("")
+            body = {k: v for k, v in body.items() if k not in ("stream", "stream_options")}
+            d = self._request("POST", "/chat/completions", body)
         latency = time.monotonic() - t0
         try:
             msg = d["choices"][0]["message"]

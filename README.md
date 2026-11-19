@@ -64,14 +64,14 @@ secret-looking variables removed, but they are not sandboxed.
 
 | | Command | What you get |
 |---|---|---|
-| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view; inline review of edits and commands (**1** apply · **2** reject · **Esc** stop); **Shift+Tab** Ask/Auto/Plan; `/` palette for skills and commands; `@` file autocomplete; sessions; undo; live tokens and cost; **Your BrouCode Wrapped** (`/wrapped`): a story recap of every session and a mixtape cover you can save as PNG. Demo repos built in. |
+| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view; **the model's reply types out live** while it thinks; the tab title and a desktop notification tell you when it needs your OK or is done; **Ctrl/⌘ K** for commands; **Copy commit message** on verified results; inline review of edits and commands (**1** apply · **2** reject · **Esc** stop); **Shift+Tab** Ask/Auto/Plan; `/` palette for skills and commands; `@` file autocomplete; sessions; undo; live tokens and cost; **Your BrouCode Wrapped** (`/wrapped`): a story recap of every session and a mixtape cover you can save as PNG. Demo repos built in. |
 | 💬 Terminal chat | `broucode` | The same conversation in PowerShell or the VS Code terminal: reply to continue; `@file`, `/skill …`, `/skills`, `/plan`, `/diff`, `/undo`, `/new`, `/exit`. |
 | ⚡ One shot | `broucode run "<task>" [--yes] [--plan] [--json]` | Prints the diff, tests and usage (or JSON). Exit code `0` = verified (or a plan with `--plan`). |
 | 🏗️ Project | `broucode build "<spec>" [--yes]` | Plans milestones (with the `build-app` skill), then builds and verifies each one; progress in `PLAN.md` in the session folder. In the web app: plan mode → **Build step by step**. |
 
 ![Terminal welcome: the mascot dissolves in, then the shades drop](docs/img/terminal.jpg)
 
-| Working | Reviewing an edit |
+| Working: the model's reply, live | Reviewing an edit |
 |---|---|
 | ![Working](docs/img/working.jpg) | ![Review](docs/img/review.jpg) |
 

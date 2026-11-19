@@ -378,6 +378,8 @@ class Agent:
         c["prompt_tokens"] += reply.prompt_tokens
         c["completion_tokens"] += reply.completion_tokens
         c["model_time_s"] += reply.latency_s
+        if reply.tokens_estimated:
+            c["tokens_estimated"] = True   # the server did not report usage (e.g. llama.cpp while streaming)
         if reply.cost_usd is not None:
             c["cost_usd"] = c.get("cost_usd", 0.0) + reply.cost_usd
         self._add_assistant(reply)

@@ -55,9 +55,9 @@ sequenceDiagram
 
 | You see | It means |
 |---|---|
-| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. |
+| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. While the model writes, its reply types out live underneath (≈ marks token counts the server didn't report exactly). Switch tabs if you like: the tab title and a notification tell you when it needs your OK or is done. |
 | ![Review](img/review.jpg) | **Needs your OK.** Nothing has been written yet. Press **1** to apply, **2** to reject, **Esc** to stop. |
-| ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo or copy the diff, or reply to keep going. |
+| ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo, copy the diff, **copy a ready-made commit message**, or reply to keep going. |
 
 ---
 
@@ -112,7 +112,7 @@ If the model loads but can't produce a valid edit, it says so.
 | 💬 **Terminal chat** | `broucode` | Staying in PowerShell or the VS Code terminal. Reply to continue; `/diff`, `/undo`, `/new`, `/exit`. |
 | ⚡ **One shot** | `broucode run "..."` | Scripts and quick fixes. Exit code 0 means verified. |
 
-Keyboard shortcuts in the web app: **Enter** send · **Shift+Enter** new line · **Shift+Tab** ask/auto-accept ·
+Keyboard shortcuts in the web app: **Ctrl/⌘ K** commands · **Enter** send · **Shift+Enter** new line · **Shift+Tab** ask/auto-accept ·
 **1 / 2 / Esc** apply / reject / stop.
 
 ### VS Code

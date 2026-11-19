@@ -129,3 +129,95 @@ def test_doctor_reports_missing_model_and_unreachable(server_factory, tmp_path, 
 def test_run_refuses_remote_without_opt_in(tmp_path, capsys, shop):
     rc = main(["--config", _write_cfg(tmp_path, "https://gpu.example.com/v1"), "run", "x", "--repo", str(shop)])
     assert rc == 2 and "--allow-remote" in capsys.readouterr().out
+
+
+def _sse_server(chunks, content_type="text/event-stream"):
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            H.body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.end_headers()
+            for c in chunks:
+                self.wfile.write((c if isinstance(c, bytes) else f"data: {json.dumps(c)}\n\n".encode()))
+                self.wfile.flush()
+    httpd = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, H
+
+
+def test_streaming_reply_reaches_the_watcher_and_parses_like_a_normal_one():
+    reply = '{"tool": "read_file", "args": {"path": "a.py"}}'
+    chunks = [{"model": "m", "choices": [{"delta": {"content": reply[i:i + 9]}}]} for i in range(0, len(reply), 9)]
+    chunks += [{"choices": [{"delta": {}, "finish_reason": "stop"}]}, {"choices": [], "usage": {"prompt_tokens": 50, "completion_tokens": 12}}, b"data: [DONE]\n\n"]
+    httpd, H = _sse_server(chunks)
+    try:
+        p = OpenAICompatProvider(f"http://127.0.0.1:{httpd.server_port}/v1", "m")
+        seen = []
+        p.on_text = seen.append
+        r = p.complete([{"role": "user", "content": "hi"}])
+        assert H.body["stream"] is True and seen[0] == "" and seen[-1] == reply and len(seen) > 3   # grew piece by piece
+        assert r.tool_call.name == "read_file" and r.tool_call.args == {"path": "a.py"} and (r.prompt_tokens, r.completion_tokens) == (50, 12)
+    finally:
+        httpd.shutdown()
+
+
+def test_streamed_native_tool_call_fragments_are_joined():
+    frags = ['{"pa', 'th": "x', '.py"}']
+    chunks = [{"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "c9", "function": {"name": "read_file", "arguments": ""}}]}}]}]
+    chunks += [{"choices": [{"delta": {"tool_calls": [{"index": 0, "function": {"arguments": f}}]}}]} for f in frags]
+    chunks += [{"choices": [{"delta": {}, "finish_reason": "tool_calls"}]}, b"data: [DONE]\n\n"]
+    httpd, _ = _sse_server(chunks)
+    try:
+        p = OpenAICompatProvider(f"http://127.0.0.1:{httpd.server_port}/v1", "m", tool_mode="native")
+        p.on_text = lambda t: None
+        r = p.complete([{"role": "user", "content": "hi"}])
+        assert r.tool_call.name == "read_file" and r.tool_call.args == {"path": "x.py"} and r.tool_call.id == "c9" and r.tokens_estimated
+    finally:
+        httpd.shutdown()
+
+
+def test_server_that_ignores_stream_still_works():
+    body = {"model": "m", "choices": [{"message": {"content": '{"tool": "finish", "args": {"summary": "ok"}}'}}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
+    httpd, _ = _sse_server([json.dumps(body).encode()], content_type="application/json")
+    try:
+        p = OpenAICompatProvider(f"http://127.0.0.1:{httpd.server_port}/v1", "m")
+        p.on_text = lambda t: None
+        assert p.complete([{"role": "user", "content": "hi"}]).tool_call.name == "finish"
+    finally:
+        httpd.shutdown()
+
+
+def test_a_cut_off_stream_is_asked_again_without_streaming():
+    class H(BaseHTTPRequestHandler):
+        bodies = []
+
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            H.bodies.append(body)
+            self.send_response(200)
+            if body.get("stream"):   # llama.cpp cancelled this one mid-reply: no finish_reason
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b'data: {"choices": [{"delta": {"content": "{\\"tool\\": \\"fin"}}]}\n\ndata: [DONE]\n\n')
+                return
+            data = json.dumps({"choices": [{"message": {"content": '{"tool": "finish", "args": {"summary": "ok"}}'}}]}).encode()
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(data)
+    httpd = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        p = OpenAICompatProvider(f"http://127.0.0.1:{httpd.server_port}/v1", "m")
+        seen = []
+        p.on_text = seen.append
+        r = p.complete([{"role": "user", "content": "hi"}])
+        assert r.tool_call.name == "finish" and [b.get("stream", False) for b in H.bodies] == [True, False] and seen[-1] == ""
+    finally:
+        httpd.shutdown()

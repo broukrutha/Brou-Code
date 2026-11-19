@@ -1,0 +1,11 @@
+[
+ {
+  "path": "todo/report.py",
+  "edits": [
+   {
+    "old": "    return [t for t in tasks if t.due and t.due < today]\n",
+    "new": "    return [t for t in tasks if not t.done and t.due and t.due < today]\n"
+   }
+  ]
+ }
+]

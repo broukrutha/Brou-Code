@@ -1,0 +1,20 @@
+[
+ {
+  "path": "shop/inventory.py",
+  "edits": [
+   {
+    "old": "        self._stock[sku] = self._stock.get(sku, 0) - qty\n",
+    "new": "        have = self._stock.get(sku, 0)\n        if qty > have:\n            raise InsufficientStock(f\"{sku}: have {have}, need {qty}\")\n        self._stock[sku] = have - qty\n"
+   }
+  ]
+ },
+ {
+  "path": "tests/test_inventory.py",
+  "edits": [
+   {
+    "old": "from shop.inventory import Inventory\n",
+    "new": "import pytest\n\nfrom shop.inventory import InsufficientStock, Inventory\n\n\ndef test_over_removal():\n    inv = Inventory()\n    with pytest.raises(InsufficientStock):\n        inv.remove_stock(\"A\", 1)\n"
+   }
+  ]
+ }
+]

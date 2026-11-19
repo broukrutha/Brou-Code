@@ -1,0 +1,116 @@
+import os
+
+import pytest
+
+from codeagent.workspace import PatchError, PathError, StalePatchError, Workspace, sha256_bytes
+
+
+def test_rejects_paths_outside_workspace(shop, tmp_path):
+    ws = Workspace(shop)
+    for bad in ["../x", "/etc/passwd", "C:\\Windows\\win.ini", "~/.ssh/id_rsa", "shop/../../x", ".git/config", ""]:
+        with pytest.raises(PathError):
+            ws.resolve(bad)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_symlink_escape_rejected_and_hidden(shop, tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOKEN=abc")
+    os.symlink(secret, shop / "link.txt")
+    ws = Workspace(shop)
+    with pytest.raises(PathError):
+        ws.read_lines("link.txt")
+    assert "link.txt" not in ws.list_files()
+    assert not any("TOKEN" in h for h in ws.search("TOKEN"))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+def test_no_write_through_internal_symlink(shop):
+    os.symlink(shop / "shop" / "pricing.py", shop / "alias.py")
+    ws = Workspace(shop)
+    with pytest.raises(PathError):
+        ws.build_patch("p1", "alias.py", [{"old": "DEFAULT_PROMO_PERCENT = 10", "new": "X = 1"}])
+
+
+def test_patch_validation_errors(shop):
+    ws = Workspace(shop)
+    with pytest.raises(PatchError, match="not found"):
+        ws.build_patch("p1", "shop/pricing.py", [{"old": "nonexistent text", "new": "x"}])
+    with pytest.raises(PatchError, match="occurs"):
+        ws.build_patch("p1", "shop/pricing.py", [{"old": "return", "new": "return"}])
+    with pytest.raises(PatchError, match="SyntaxError"):
+        ws.build_patch("p1", "shop/pricing.py", [{"old": "DEFAULT_PROMO_PERCENT = 10", "new": "DEFAULT_PROMO_PERCENT = ("}])
+    with pytest.raises(PatchError, match="no change"):
+        ws.build_patch("p1", "shop/pricing.py", [{"old": "DEFAULT_PROMO_PERCENT = 10", "new": "DEFAULT_PROMO_PERCENT = 10"}])
+
+
+def test_stale_patch_not_applied(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py", [{"old": "DEFAULT_PROMO_PERCENT = 10", "new": "DEFAULT_PROMO_PERCENT = 15"}])
+    f = shop / "shop" / "pricing.py"
+    f.write_text(f.read_text() + "\n# user edit\n")
+    with pytest.raises(StalePatchError):
+        ws.apply_patch(p)
+    assert "# user edit" in f.read_text() and "= 10" in f.read_text()
+
+
+def test_apply_is_idempotent(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py", [{"old": "DEFAULT_PROMO_PERCENT = 10\n", "new": "DEFAULT_PROMO_PERCENT = 10\nEXTRA = 1\n"}])
+    assert ws.apply_patch(p) == "applied"
+    assert ws.apply_patch(p) == "already_applied"
+    assert (shop / "shop" / "pricing.py").read_text().count("EXTRA = 1") == 1
+
+
+def test_crlf_files_keep_windows_line_endings(shop):
+    f = shop / "shop" / "pricing.py"
+    f.write_bytes(f.read_bytes().replace(b"\n", b"\r\n"))
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py",
+                       [{"old": "    percent = percent or DEFAULT_PROMO_PERCENT\n", "new": "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"}])
+    ws.apply_patch(p)
+    data = f.read_bytes()
+    assert b"if percent is None:\r\n        percent = DEFAULT_PROMO_PERCENT\r\n" in data
+    assert b"\n" not in data.replace(b"\r\n", b"")
+    assert sha256_bytes(data) == p.new_sha
+
+
+def test_create_file(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "tests/test_new.py", [{"old": "", "new": "def test_x():\n    assert True\n"}], create=True)
+    ws.apply_patch(p)
+    assert (shop / "tests" / "test_new.py").read_text().startswith("def test_x")
+    with pytest.raises(PatchError, match="already exists"):
+        ws.build_patch("p2", "tests/test_new.py", [{"old": "", "new": "x = 1\n"}], create=True)
+
+
+def test_search_and_read_ranges(shop):
+    ws = Workspace(shop)
+    hits = ws.search(r"def discounted_price")
+    assert hits and hits[0].startswith("shop/pricing.py:")
+    r = ws.read_lines("shop/pricing.py", 6, 8)
+    assert r.start == 6 and r.end == 8 and "def discounted_price" in r.text
+
+
+def test_lenient_match_tolerates_collapsed_blank_lines(tmp_path):
+    from codeagent.workspace import lenient_replace
+    src = 'import re\n\n\ndef a():\n    """A."""\n    return 1\n\n\ndef b():\n    return 2\n'
+    old = 'import re\n\ndef a():\n    """A."""\n    return 1\n\ndef b():\n    return 2'
+    new = old + '\n\ndef c(x):\n    """C."""\n    return x\n'
+    out = lenient_replace(src, old, new)
+    assert out.startswith('import re\n\n\ndef a():') and "\n\n\ndef b():" in out      # file layout kept
+    assert out.rstrip().endswith('def c(x):\n    """C."""\n    return x')
+    compile(out, "x", "exec")
+    # change in the middle keeps surrounding blank lines
+    out2 = lenient_replace(src, "def a():\n    return 1", "def a():\n    return 42")
+    assert out2 is None  # docstring line missing from old: non-blank lines must match exactly
+    out3 = lenient_replace(src, 'def a():\n    """A."""\n    return 1\ndef b():', 'def a():\n    """A."""\n    return 42\ndef b():')
+    assert out3 == src.replace("return 1", "return 42")
+    assert lenient_replace(src + src, "def b():\n    return 2", "x") is None  # ambiguous
+
+
+def test_copied_line_number_prefixes_are_stripped(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py", [{"old": " 6| def discounted_price(price, percent=None):",
+                                                  "new": " 6| def discounted_price(price, percent=None):  # noqa"}])
+    assert "+def discounted_price(price, percent=None):  # noqa" in p.diff

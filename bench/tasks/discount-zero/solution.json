@@ -1,0 +1,29 @@
+[
+ {
+  "path": "shop/pricing.py",
+  "edits": [
+   {
+    "old": "    percent = percent or DEFAULT_PROMO_PERCENT\n",
+    "new": "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"
+   }
+  ]
+ },
+ {
+  "path": "shop/cart.py",
+  "edits": [
+   {
+    "old": "        if item.discount_percent:\n",
+    "new": "        if item.discount_percent is not None:\n"
+   }
+  ]
+ },
+ {
+  "path": "tests/test_pricing.py",
+  "edits": [
+   {
+    "old": "def test_tax():",
+    "new": "def test_zero_percent_keeps_price():\n    assert discounted_price(100, 0) == 100\n\n\ndef test_tax():"
+   }
+  ]
+ }
+]

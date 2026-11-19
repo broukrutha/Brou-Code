@@ -1,0 +1,20 @@
+[
+ {
+  "path": "todo/storage.py",
+  "edits": [
+   {
+    "old": "def load_tasks(path):\n    with open(path, encoding=\"utf-8\") as fh:\n        data = json.load(fh)\n",
+    "new": "def load_tasks(path):\n    try:\n        with open(path, encoding=\"utf-8\") as fh:\n            raw = fh.read()\n    except FileNotFoundError:\n        return []\n    if not raw.strip():\n        return []\n    data = json.loads(raw)\n"
+   }
+  ]
+ },
+ {
+  "path": "tests/test_todo.py",
+  "edits": [
+   {
+    "old": "def test_overdue():",
+    "new": "def test_load_missing(tmp_path):\n    assert load_tasks(tmp_path / \"none.json\") == []\n\n\ndef test_overdue():"
+   }
+  ]
+ }
+]

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codeagent"
+version = "0.1.0"
+description = "Terminal coding assistant for open models: search, patch, approve, test, verify."
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+codeagent = "codeagent.cli:main"
+
+[tool.setuptools]
+packages = ["codeagent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

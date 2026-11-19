@@ -1,0 +1,7 @@
+{
+ "id": "title-small-words",
+ "repo": "textkit",
+ "split": "heldout",
+ "category": "bugfix",
+ "prompt": "Title casing should keep the small words (a, an, the, of, and, or, in) lowercase unless they are the first word, e.g. 'the lord of the rings' -> 'The Lord of the Rings'."
+}

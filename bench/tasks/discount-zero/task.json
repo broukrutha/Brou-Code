@@ -1,0 +1,7 @@
+{
+ "id": "discount-zero",
+ "repo": "shop",
+ "split": "tune",
+ "category": "bugfix-multifile",
+ "prompt": "Fix the discount calculation so a zero-percent discount preserves the original price. Add a regression test and run the relevant tests."
+}

@@ -131,7 +131,13 @@ view. Prefer the terminal? Just run `broucode` in the same terminal.
 
 ![Boot](img/boot.jpg)
 
-BrouCode opens like a record dropping onto a deck: the symbol spins up while the app loads, then lands on the turntable.
+BrouCode's mascot is a pixel portrait in "deal with it" shades. When the app loads, its pixels fly in and lock together, the shades drop with a bounce,
+then it dissolves away like dust as the app appears. It's the record label on the turntable, the logo, the assistant's avatar and the tab icon.
+The terminal (`broucode`) greets you the same way: the mascot dissolves in pixel by pixel in full colour, the shades drop, and the model and repository appear beside it.
+In a terminal without colour (or with `NO_COLOR` set) you get plain text instead.
+
+![Terminal welcome](img/terminal.jpg)
+
 While it works, the record spins faster, the tonearm drops onto it, and the little record and equalizer in the status line keep moving.
 Verified results get a rubber **VERIFIED** stamp.
 

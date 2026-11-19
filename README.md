@@ -12,7 +12,7 @@ and only says *done* when your tests pass.
 * **Builds big things in verified steps.** `broucode build "a photo-sharing backend with follows and a feed"` plans milestones, then builds and tests them one at a time, stopping at the first one that fails.
 * **Measured on 1,114 tasks.** BrouCode-1K: bug reports and features on Instagram-, Spotify- and Amazon-style apps, every task proven solvable end to end ([details](docs/benchmark-1k.md)).
 * **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so. With `prove_fix = true`, a bug fix also needs a test that fails on the old code and passes on the new.
-* **A retro mixtape look.** The web app boots like a record dropping onto a deck. The BrouCode symbol spins while it works and the tonearm drops. Results get a *VERIFIED* stamp, and **Wrapped** turns your sessions into a story and a mixtape-cover PNG. All motion is spring physics on the browser's native animation engine, with no libraries, and it switches off for reduced motion.
+* **A retro mixtape look, with a mascot.** BrouCode's mascot is a pixel portrait in "deal with it" shades. It dissolves in on the terminal welcome screen (like Claude Code's) and on the web app's boot screen, the shades drop, then it spins as the record label while it works and the tonearm drops. Results get a *VERIFIED* stamp, and **Wrapped** turns your sessions into a story and a mixtape-cover PNG. All motion is spring physics on the browser's native animation engine, with no libraries, and it switches off for reduced motion.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
 **New here? Read the visual guide: [docs/GUIDE.md](docs/GUIDE.md)** (5 minutes, diagrams, no jargon).
@@ -69,7 +69,9 @@ secret-looking variables removed, but they are not sandboxed.
 | ⚡ One shot | `broucode run "<task>" [--yes] [--plan] [--json]` | Prints the diff, tests and usage (or JSON). Exit code `0` = verified (or a plan with `--plan`). |
 | 🏗️ Project | `broucode build "<spec>" [--yes]` | Plans milestones (with the `build-app` skill), then builds and verifies each one; progress in `PLAN.md` in the session folder. In the web app: plan mode → **Build step by step**. |
 
-| Working: skill + @file, real local model | Reviewing an edit |
+![Terminal welcome: the mascot dissolves in, then the shades drop](docs/img/terminal.jpg)
+
+| Working | Reviewing an edit |
 |---|---|
 | ![Working](docs/img/working.jpg) | ![Review](docs/img/review.jpg) |
 
@@ -134,7 +136,7 @@ broucode ui --profile openrouter --allow-remote
 
 | Stage | What ran | Result |
 |---|---|---|
-| dev | the automated suite (scripted model) | **122 pass** |
+| dev | the automated suite (scripted model) | **127 pass** |
 | test | all 1,114 BrouCode-1K tasks replayed through the real controller | **1,114 / 1,114** |
 | pre-prod | `pip wheel`, clean venv install, `broucode doctor` with the real 4B model | all 6 doctor checks pass (tool call 12 s, throwaway edit verified in 70 s). **Bug found and fixed:** the wheel shipped without the demo repositories, so `broucode fixture` and the web app's demo buttons crashed on a normal (non-editable) install |
 | prod: MCP | real 4B model, *"use the notes MCP server's write_note tool…"* | correct on the first try: 2 model calls, one `mcp_call`, file written |
@@ -151,7 +153,7 @@ broucode ui --profile openrouter --allow-remote
 | `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 122 (scripted model; no inference needed) |
+| Automated tests | 127 (scripted model; no inference needed) |
 | BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid) |
 | BrouCode-1K, real 4B model on CPU | stratified sample of 18: **2/18 accepted** (95% CI 3–33%). The main failure: 7/18 runs were "verified" (visible suite green) but the hidden tests still failed. That motivated the new `prove_fix` option (fail-to-pass). [details](docs/benchmark-1k.md) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |

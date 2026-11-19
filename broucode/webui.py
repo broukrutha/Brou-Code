@@ -47,6 +47,11 @@ def _avatar_uri() -> str:
     return "data:image/webp;base64," + base64.b64encode(AVATAR.read_bytes()).decode() if AVATAR.is_file() else ""
 
 
+def _sprite_json() -> str:
+    path = AVATAR.with_name("brou_sprite.json")
+    return path.read_text(encoding="utf-8") if path.is_file() else "null"
+
+
 class Conversation:
     """One BrouCode session; each user message is a turn that runs on a background thread."""
 
@@ -429,7 +434,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "bad host"})
         path, _, query = self.path.partition("?")
         if path == "/":
-            html = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", self.app.token).replace("__BROU__", _avatar_uri())
+            html = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", self.app.token).replace("__BROU__", _avatar_uri()).replace("__SPRITE__", _sprite_json())
             return self._send(200, html.encode(), "text/html; charset=utf-8")
         if path == "/api/state":
             params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)

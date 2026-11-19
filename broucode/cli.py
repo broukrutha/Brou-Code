@@ -12,8 +12,9 @@ from pathlib import Path
 
 from .agent import Agent, Budgets, Options, Outcome
 from .config import load_config, resolve_profile, resolve_runner_mode
+from .mascot import banner
 from .mcp import start_servers
-from .providers import ProviderError, provider_from_profile
+from .providers import ProviderError, is_loopback_url, provider_from_profile
 from .runner import Runner
 from .session import Session, sessions_dir
 from .skills import load_project_notes, load_skills
@@ -140,7 +141,15 @@ def cmd_chat(args) -> int:
     from .workspace import session_diff
     cfg = load_config(args.config)
     args.repo = os.path.abspath(args.repo)
-    _out(f"BrouCode - {args.repo}\n{CHAT_HELP}")
+    try:
+        prof = resolve_profile(cfg, args.profile)
+        where = "local" if is_loopback_url(prof.get("base_url", "")) or prof.get("kind") == "scripted" else "remote"
+        model = f"{prof.get('model') or prof['name']} ({where})"
+    except KeyError as exc:
+        model = str(exc)
+    banner(["\x1b[1;38;2;255;46;136mBROU\x1b[38;2;255;210;63mCODE\x1b[0m  open-model coding agent", "",
+            f"model  {model}", f"repo   {args.repo}"])
+    _out(CHAT_HELP)
     agent, plan = None, False
     while True:
         try:

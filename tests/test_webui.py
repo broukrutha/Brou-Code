@@ -65,6 +65,7 @@ def test_page_is_self_contained_and_carries_token(ui):
     assert code == 200 and ui.app.token in html and "__TOKEN__" not in html and "<title>BrouCode</title>" in html
     assert "http://" not in html.replace("http://www.w3.org/2000/svg", "") and "https://" not in html
     assert '"data:image/webp;base64,' in html and "__BROU__" not in html          # the symbol is inlined, not fetched
+    assert '"shades":' in html and "__SPRITE__" not in html                       # so is the pixel mascot
 
 
 def test_conversation_review_apply_verify_then_follow_up(ui, shop):

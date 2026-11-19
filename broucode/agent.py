@@ -859,7 +859,7 @@ class Agent:
             d["final_summary"] = summary
             return Stop(("unverified", "this project has no tests, so nothing could be verified; try it yourself"))
         ok, msg = site_check(self.ws.root, files)
-        self.ui(f"[verify] {msg.splitlines()[0]}")
+        self.ui(f"[verify] {' '.join(msg.splitlines()[:2])}")   # the verdict and its first problem
         if not ok:
             if d.get("site_attempts", 0) >= self.budgets.max_repairs:
                 d["unresolved"].append(msg)

@@ -55,7 +55,7 @@ sequenceDiagram
 
 | You see | It means |
 |---|---|
-| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. The record spins faster, the tonearm drops and the equalizer bounces while it thinks. |
+| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. |
 | ![Review](img/review.jpg) | **Needs your OK.** Nothing has been written yet. Press **1** to apply, **2** to reject, **Esc** to stop. |
 | ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo or copy the diff, or reply to keep going. |
 
@@ -127,19 +127,25 @@ Press **Ctrl+Shift+P** → **Simple Browser: Show** → paste the `http://127.0.
 The web app now sits in an editor tab next to your code, and edits it applies show up in VS Code's Source Control
 view. Prefer the terminal? Just run `broucode` in the same terminal.
 
-### The look, and your Wrapped
+### Two looks, and your Wrapped
 
-![Boot](img/boot.jpg)
+The web app starts in **Studio**: a calm, professional look that suits any team. If you like something louder, choose
+**Mixtape** under **Appearance** at the bottom of the sidebar (or type `/theme`). Your browser remembers the choice.
 
-BrouCode's mascot is a pixel portrait in "deal with it" shades. When the app loads, its pixels fly in and lock together, the shades drop with a bounce,
-then it dissolves away like dust as the app appears. It's the record label on the turntable, the logo, the assistant's avatar and the tab icon.
-The terminal (`broucode`) greets you the same way: the mascot dissolves in pixel by pixel in full colour, the shades drop, and the model and repository appear beside it.
-In a terminal without colour (or with `NO_COLOR` set) you get plain text instead.
+| Studio (default) | Mixtape (optional) |
+|---|---|
+| ![Studio](img/home.jpg) | ![Mixtape](img/mixtape-home.jpg) |
+
+In Mixtape, BrouCode's mascot (a pixel portrait in "deal with it" shades) flies together pixel by pixel when the app loads,
+the shades drop, and it dissolves away as the app appears. While it works, the record spins faster and the tonearm drops,
+and verified results get a rubber **VERIFIED** stamp.
+
+![Mixtape boot](img/boot.jpg)
+
+The terminal (`broucode`) always greets you with the mascot, like Claude Code's welcome screen: it dissolves in pixel by pixel,
+the shades drop, and the model and repository appear beside it. In a terminal without colour (or with `NO_COLOR` set) you get plain text.
 
 ![Terminal welcome](img/terminal.jpg)
-
-While it works, the record spins faster, the tonearm drops onto it, and the little record and equalizer in the status line keep moving.
-Verified results get a rubber **VERIFIED** stamp.
 
 Click **Your BrouCode Wrapped** in the sidebar (or type `/wrapped`) for a story of all your sessions: time together, how many your tests verified,
 lines changed, the files you touched, your skills, and a coding persona. It ends with **your mixtape cover**: a 1080×1350 PNG with your tracklist. Press **Save image** to keep it.

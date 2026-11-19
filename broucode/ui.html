@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>BrouCode</title>
+<script>try { if (localStorage.getItem("broucode-theme") === "mixtape") document.documentElement.dataset.theme = "mixtape"; } catch { /* default look */ }</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%23a78bfa'/%3E%3Cstop offset='1' stop-color='%230e7490'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='18' fill='url(%23g)'/%3E%3Cellipse cx='32' cy='32' rx='29' ry='10' fill='none' stroke='%2322d3ee' stroke-width='3' transform='rotate(-25 32 32)'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -128,6 +129,7 @@ body.busy .thread > .msg.bot:last-child .av { animation: spin 2.2s linear infini
 .skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .skill { font: 600 12px var(--font); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass-lo); color: var(--ink-2); transition: all .2s var(--ease); }
 .skill:hover { color: var(--ink); border-color: rgba(255, 46, 136, .5); box-shadow: 0 6px 18px -8px rgba(255, 46, 136, .7); transform: translateY(-1px); }
+.skill.more { color: var(--violet-2); border-style: dashed; }
 .grow { flex: 1; }
 .model-card { padding: 12px; border-radius: 12px; background: var(--glass-lo); border: 1px solid var(--stroke); }
 .model-card .row { display: flex; gap: 8px; align-items: center; min-width: 0; }
@@ -384,6 +386,110 @@ body.busy .composer::before { animation-duration: 1.4s; }
 .boot-s { font: 700 12px var(--mono); letter-spacing: .3em; color: #ffd23f; }
 .boot-s::after { content: "▌"; animation: blink 1s steps(1) infinite; margin-left: 4px; }
 
+/* ================= Studio: the default, professional theme =================
+   Everything above is the opt-in "Mixtape" theme. S = html:not([data-theme="mixtape"]) wins on specificity. */
+.mark, .hero-mark, .spin, .theme-sw { display: none; }
+html:not([data-theme="mixtape"]) {
+  --bg0: #09090b; --bg1: #0f0f12;
+  --glass: #131317; --glass-hi: #17171c; --glass-lo: rgba(255, 255, 255, .03);
+  --stroke: rgba(255, 255, 255, .08); --stroke-hi: rgba(255, 255, 255, .14);
+  --ink: #ededf0; --ink-2: #a1a1aa; --ink-3: #71717a;
+  --violet: #7c6cff; --violet-2: #a99fff; --cyan: #38bdf8; --pink: #f472b6; --gold: #fbbf24;
+  --ok: #34d399; --warn: #f5b041; --bad: #fb7185;
+  --add-bg: rgba(52, 211, 153, .09); --add-ink: #a7f3d0; --del-bg: rgba(251, 113, 133, .09); --del-ink: #fecdd3;
+  --code: #0c0c0f; --code-ink: #e4e4e7; --gutter: #52525b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px -14px rgba(0, 0, 0, .6);
+  --hard: 0 0 #0000; --glow: 0 0 0 1px rgba(124, 108, 255, .55), 0 0 0 4px rgba(124, 108, 255, .14);
+  --solid: #141418; --mark: linear-gradient(140deg, #9a8cff, #6352f0);
+}
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="mixtape"]) {
+    --bg0: #f6f6f7; --bg1: #ffffff;
+    --glass: #ffffff; --glass-hi: #ffffff; --glass-lo: rgba(9, 9, 11, .025);
+    --stroke: rgba(9, 9, 11, .08); --stroke-hi: rgba(9, 9, 11, .14);
+    --ink: #18181b; --ink-2: #52525b; --ink-3: #8b8b94;
+    --violet: #6352f0; --violet-2: #5141dc; --cyan: #0284c7;
+    --ok: #16a34a; --warn: #d97706; --bad: #e11d48;
+    --add-bg: #e9f8ef; --add-ink: #14532d; --del-bg: #fdecef; --del-ink: #881337;
+    --code: #fafafa; --code-ink: #18181b; --gutter: #a1a1aa;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px -12px rgba(16, 24, 40, .16);
+    --glow: 0 0 0 1px rgba(99, 82, 240, .5), 0 0 0 4px rgba(99, 82, 240, .12); --solid: #ffffff;
+  }
+}
+html:not([data-theme="mixtape"]) body { background: radial-gradient(1000px 520px at 60% -12%, rgba(124, 108, 255, .09), transparent 70%), var(--bg0); }
+html:not([data-theme="mixtape"]) body::before, html:not([data-theme="mixtape"]) body::after,
+html:not([data-theme="mixtape"]) #nebula, html:not([data-theme="mixtape"]) #space, html:not([data-theme="mixtape"]) .deck,
+html:not([data-theme="mixtape"]) .badge, html:not([data-theme="mixtape"]) .stamp, html:not([data-theme="mixtape"]) .mini,
+html:not([data-theme="mixtape"]) .eq, html:not([data-theme="mixtape"]) .boot, html:not([data-theme="mixtape"]) .composer::before,
+html:not([data-theme="mixtape"]) .result::before { display: none !important; }
+html:not([data-theme="mixtape"]) .mark, html:not([data-theme="mixtape"]) .hero-mark { display: grid; }
+html:not([data-theme="mixtape"]) .spin { display: inline-block; }
+.mark, .hero-mark { place-items: center; flex: none; color: #fff; background: var(--mark, #6352f0); font: 700 15px/1 var(--font); letter-spacing: -.02em; }
+.mark { width: 30px; height: 30px; border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.hero-mark { width: 54px; height: 54px; margin: 0 auto 22px; border-radius: 15px; font-size: 26px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 12px 40px -10px rgba(124, 108, 255, .6); }
+.spin { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--stroke-hi); border-top-color: var(--violet); animation: spin .8s linear infinite; }
+html:not([data-theme="mixtape"]) .side { background: var(--bg1); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="mixtape"]) .brand { gap: 10px; }
+html:not([data-theme="mixtape"]) .brand b { font: 650 15.5px/1.2 var(--font); letter-spacing: -.01em; text-transform: none; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); filter: none; }
+html:not([data-theme="mixtape"]) .brand span { font: 400 12px var(--font); letter-spacing: 0; text-transform: none; margin-top: 1px; }
+html:not([data-theme="mixtape"]) .btn-wrapped { background: transparent; color: var(--ink-2); border: 1px solid var(--stroke); animation: none; box-shadow: none; font-weight: 550; }
+html:not([data-theme="mixtape"]) .btn-wrapped:hover { color: var(--ink); background: var(--glass-lo); filter: none; }
+html:not([data-theme="mixtape"]) .btn-new { background: var(--glass-hi); border-color: var(--stroke-hi); }
+html:not([data-theme="mixtape"]) .btn-new:hover { box-shadow: none; border-color: var(--stroke-hi); background: var(--glass-lo); transform: none; }
+html:not([data-theme="mixtape"]) .li .dico { background: var(--glass-lo); color: var(--ink-2); border: 1px solid var(--stroke); }
+html:not([data-theme="mixtape"]) .hero { padding-top: 11vh; }
+html:not([data-theme="mixtape"]) .hero h1 { font: 650 clamp(30px, 3.9vw, 44px)/1.1 var(--font); letter-spacing: -.035em; text-transform: none; }
+html:not([data-theme="mixtape"]) .hero h1 .w { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); filter: none; animation: none; }
+html:not([data-theme="mixtape"]) .hero h1 .roller .w { color: var(--violet-2); background: none; }
+html:not([data-theme="mixtape"]) .hero p { color: var(--ink-2); }
+html:not([data-theme="mixtape"]) .chip-k { font: 500 12px var(--font); letter-spacing: 0; text-transform: none; border: 1px solid var(--stroke); border-radius: 999px; background: transparent; box-shadow: none; }
+html:not([data-theme="mixtape"]) .sugg { transform: none; border: 1px solid var(--stroke); background: var(--glass); box-shadow: var(--shadow); backdrop-filter: none; -webkit-backdrop-filter: none; transition: translate .25s var(--ease), border-color .25s, box-shadow .25s; }
+html:not([data-theme="mixtape"]) .sugg:hover { translate: 0 -2px; border-color: var(--stroke-hi); box-shadow: var(--shadow); }
+html:not([data-theme="mixtape"]) .sugg::after { background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(124, 108, 255, .08), transparent 50%); }
+html:not([data-theme="mixtape"]) .sugg .tag { font: 600 11px var(--font); letter-spacing: .05em; color: var(--violet-2); background: none; padding: 0; }
+html:not([data-theme="mixtape"]) .card { border: 1px solid var(--stroke); background: var(--glass); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="mixtape"]) .result { transform: none; }
+html:not([data-theme="mixtape"]) .result.ok { box-shadow: inset 0 2px 0 var(--ok), var(--shadow); }
+html:not([data-theme="mixtape"]) .result.bad { box-shadow: inset 0 2px 0 var(--bad), var(--shadow); }
+html:not([data-theme="mixtape"]) .result.plan { box-shadow: inset 0 2px 0 var(--violet), var(--shadow); }
+html:not([data-theme="mixtape"]) .r-icon { width: 36px; height: 36px; border-radius: 10px; box-shadow: none !important; }
+html:not([data-theme="mixtape"]) .ok .r-icon { background: rgba(52, 211, 153, .14); color: var(--ok); }
+html:not([data-theme="mixtape"]) .bad .r-icon { background: rgba(251, 113, 133, .14); color: var(--bad); }
+html:not([data-theme="mixtape"]) .plan .r-icon { background: rgba(124, 108, 255, .16); color: var(--violet-2); }
+html:not([data-theme="mixtape"]) .neutral .r-icon { background: var(--glass-lo); color: var(--ink-2); }
+html:not([data-theme="mixtape"]) .r-title { font: 650 16px var(--font); letter-spacing: -.01em; text-transform: none; }
+html:not([data-theme="mixtape"]) .btn { box-shadow: none; border: 1px solid var(--stroke-hi); background: var(--glass-hi); font-weight: 550; }
+html:not([data-theme="mixtape"]) .btn:hover { transform: none; box-shadow: none; background: var(--glass-lo); }
+html:not([data-theme="mixtape"]) .btn:active { transform: scale(.98); box-shadow: none; }
+html:not([data-theme="mixtape"]) .btn.go, html:not([data-theme="mixtape"]) .btn.violet { color: #fff; background: var(--violet); border-color: transparent; font-weight: 600; }
+html:not([data-theme="mixtape"]) .btn.go:hover, html:not([data-theme="mixtape"]) .btn.violet:hover { background: var(--violet); filter: brightness(1.1); }
+html:not([data-theme="mixtape"]) .msg.user .bubble { background: var(--glass-hi); color: var(--ink); border: 1px solid var(--stroke); box-shadow: none; }
+html:not([data-theme="mixtape"]) .msg.bot .bubble { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="mixtape"]) .av { background: var(--mark); box-shadow: none; image-rendering: auto; display: grid; place-items: center; width: 28px; height: 28px; }
+html:not([data-theme="mixtape"]) .av::after { content: "B"; color: #fff; font: 700 13px/1 var(--font); }
+html:not([data-theme="mixtape"]) .composer { border: 1px solid var(--stroke-hi); background: var(--glass); box-shadow: var(--shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="mixtape"]) .composer:focus-within { border-color: transparent; box-shadow: var(--glow), var(--shadow); }
+html:not([data-theme="mixtape"]) .send { background: var(--violet); box-shadow: none; }
+html:not([data-theme="mixtape"]) .send.stop { background: var(--bad); }
+html:not([data-theme="mixtape"]) .pending { box-shadow: 0 0 0 1px rgba(245, 176, 65, .6), var(--shadow); }
+html:not([data-theme="mixtape"]) .palette { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="mixtape"]) .pal-hl { background: var(--glass-lo); box-shadow: inset 0 0 0 1px var(--stroke-hi); }
+html:not([data-theme="mixtape"]) .pal-item .pico, html:not([data-theme="mixtape"]) .step .ico, html:not([data-theme="mixtape"]) .card-h .ico { background: var(--glass-lo); color: var(--ink-2); }
+html:not([data-theme="mixtape"]) .pill { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="mixtape"]) .shimmer { background: none; color: var(--ink-2); animation: none; }
+html:not([data-theme="mixtape"]) { --space-ink: 124, 108, 255; --space-ink-2: 56, 189, 248; }
+html:not([data-theme="mixtape"]) .field:focus { box-shadow: 0 0 0 3px rgba(124, 108, 255, .18); }
+html:not([data-theme="mixtape"]) .li.current { border-color: rgba(124, 108, 255, .35); background: rgba(124, 108, 255, .07); }
+html:not([data-theme="mixtape"]) .skill:hover { border-color: var(--stroke-hi); box-shadow: none; transform: none; }
+html:not([data-theme="mixtape"]) .pill.plan, html:not([data-theme="mixtape"]) .mode.plan { border-color: rgba(124, 108, 255, .5); }
+html:not([data-theme="mixtape"]) .mode.plan { background: rgba(124, 108, 255, .1); }
+html:not([data-theme="mixtape"]) .diff .hunk { background: rgba(124, 108, 255, .07); }
+/* the appearance switch */
+.theme-sw { gap: 2px; padding: 3px; border-radius: 10px; background: var(--glass-lo); border: 1px solid var(--stroke); }
+.side .theme-sw { display: grid; grid-template-columns: 1fr 1fr; }
+.theme-sw button { border: 0; border-radius: 7px; padding: 6px 8px; background: transparent; color: var(--ink-3); font: 550 12.5px var(--font); transition: background .2s, color .2s; }
+.theme-sw button[aria-pressed="true"] { background: var(--glass-hi); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .25), inset 0 0 0 1px var(--stroke); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); }
@@ -413,6 +519,7 @@ body.busy .composer::before { animation-duration: 1.4s; }
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side" aria-label="Session">
     <div class="brand">
+      <div class="mark" aria-hidden="true">B</div>
       <div class="badge" aria-hidden="true"><div class="grooves"></div><div class="face"></div></div>
       <div><b>BrouCode</b><span>open-model coding agent</span></div>
     </div>
@@ -434,6 +541,10 @@ body.busy .composer::before { animation-duration: 1.4s; }
       <div class="sec-h">Sessions</div>
       <div class="list" id="sessions"></div>
     </div>
+    <div>
+      <div class="sec-h">Appearance</div>
+      <div class="theme-sw" role="group" aria-label="Appearance"><button type="button" data-theme-pick="studio">Studio</button><button type="button" data-theme-pick="mixtape">Mixtape</button></div>
+    </div>
     <div class="model-card">
       <div class="row"><span class="dot" id="hdot"></span><b id="mname">Connecting…</b></div>
       <div class="meta" id="mmeta"></div>
@@ -450,6 +561,7 @@ body.busy .composer::before { animation-duration: 1.4s; }
       <div class="thread" id="thread">
         <section class="hero" id="hero">
           <div class="deck" id="deck" aria-hidden="true"><div class="vinyl" id="vinyl"><div class="disc"><div class="label"></div></div></div><div class="arm"></div></div>
+          <div class="hero-mark" aria-hidden="true">B</div>
           <h1 id="hero-title">What should we build?</h1>
           <p>Describe a change in plain words. BrouCode finds the code, shows every diff before it touches a file, and only says <b>done</b> when your tests pass, on open models running on your own machine.</p>
           <div class="chips"><span class="chip-k"><b>/</b> skills &amp; commands</span><span class="chip-k"><b>@</b> attach a file</span><span class="chip-k"><b>Shift+Tab</b> ask · auto · plan</span><span class="chip-k"><b>Esc</b> stop</span></div>
@@ -459,7 +571,7 @@ body.busy .composer::before { animation-duration: 1.4s; }
     </div>
     <div class="dock">
       <div class="dock-inner">
-        <div class="status" id="status" hidden><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
+        <div class="status" id="status" hidden><span class="spin" aria-hidden="true"></span><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
         <form class="composer" id="composer" autocomplete="off">
           <div class="palette" id="palette" role="listbox" hidden></div>
           <textarea id="input" rows="1" placeholder="Describe a change…   / for skills · @ to attach a file" aria-label="Message BrouCode"></textarea>
@@ -485,6 +597,10 @@ body.busy .composer::before { animation-duration: 1.4s; }
 <script>
 "use strict";
 const TOKEN = "__TOKEN__";
+/* appearance: "studio" (default, professional) or "mixtape" (retro, opt-in); remembered per browser */
+const THEME = { get: () => document.documentElement.dataset.theme || "studio" };
+document.documentElement.dataset.theme = (() => { try { return localStorage.getItem("broucode-theme") === "mixtape" ? "mixtape" : "studio"; } catch { return "studio"; } })();
+const LOUD = () => THEME.get() === "mixtape";
 const BROU = "__BROU__";   // the BrouCode symbol (a data: URI the local server inlines)
 const BROU_IMG = new Image();   // the hi-res portrait, for the mixtape cover
 if (BROU.startsWith("data:")) BROU_IMG.src = BROU;
@@ -504,8 +620,16 @@ const SPRITE_PIXELS = (() => {
     for (const p of [...SPRITE_PIXELS.face, ...SPRITE_PIXELS.shades]) { if (p.y >= 0 && p.x < SPRITE.w) { g.fillStyle = p.c; g.fillRect(p.x, p.y, 1, 1); } }
     url = c.toDataURL("image/png");
   }
-  if (url) { document.documentElement.style.setProperty("--brou", `url("${url}")`); document.querySelector("link[rel=icon]").href = url; }
+  if (url) document.documentElement.style.setProperty("--brou", `url("${url}")`);
+  const markIcon = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a8cff"/><stop offset="1" stop-color="#6352f0"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><text x="32" y="45" font-family="Segoe UI,Arial,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#fff">B</text></svg>');
+  THEME.icon = () => { document.querySelector("link[rel=icon]").href = LOUD() && url ? url : markIcon; };
+  THEME.icon();
 })();
+function setTheme(t) {
+  document.documentElement.dataset.theme = t; try { localStorage.setItem("broucode-theme", t); } catch { /* private window: not remembered */ }
+  document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === t)));
+  THEME.icon();
+}
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const light = matchMedia("(prefers-color-scheme: light)").matches;
@@ -618,6 +742,7 @@ const RISE = [{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }
   addEventListener("resize", size); size();
   const t0 = performance.now();
   function frame(now) {
+    if (!LOUD()) { if (!reduceMotion) requestAnimationFrame(frame); return; }   // hidden in Studio: don't draw
     gl.uniform2f(ur, c.width, c.height); gl.uniform1f(ut, (now - t0) / 1000); gl.uniform1f(ue, MOTION.energy);
     gl.uniform1f(uti, MOTION.tint); gl.uniform1f(ufl, MOTION.flash); gl.uniform1f(ult, light ? 1 : 0);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -639,6 +764,7 @@ addEventListener("pointermove", (e) => { pointer.x = e.clientX / innerWidth - .5
   const A = css.getPropertyValue("--space-ink").trim(), B = css.getPropertyValue("--space-ink-2").trim();
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!LOUD()) { if (!reduceMotion) requestAnimationFrame(frame); return; }   // hidden in Studio: don't draw
     MOTION.energy += (MOTION.target - MOTION.energy) * Math.min(1, dt * 2.2);
     MOTION.tint += (MOTION.tintTarget - MOTION.tint) * Math.min(1, dt * 3);
     MOTION.flash = Math.max(0, MOTION.flash - dt * .7);
@@ -698,12 +824,12 @@ const FX = (function () {
     },
   };
 })();
-function burstAt(node, palette, n, power) { if (!node) return; const r = node.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, palette, n, power); }
+function burstAt(node, palette, n, power) { if (!node || !LOUD()) return; const r = node.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, palette, n, power); }
 
 /* ================= tilt + magnetic hover ================= */
 const finePointer = !matchMedia("(pointer: coarse)").matches && !reduceMotion;
 function tilt(node, max = 7) {
-  if (!finePointer) return;
+  if (!finePointer) return;   // (Studio's CSS ignores the tilt; only the spotlight follows the pointer)
   node.addEventListener("pointermove", (e) => { const r = node.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     node.style.setProperty("--ry", `${(x - .5) * max}deg`); node.style.setProperty("--rx", `${(.5 - y) * max}deg`); node.style.setProperty("--mx", `${x * 100}%`); node.style.setProperty("--my", `${y * 100}%`); });
   node.addEventListener("pointerleave", () => { node.style.setProperty("--rx", "0deg"); node.style.setProperty("--ry", "0deg"); });
@@ -912,11 +1038,11 @@ function renderResult(o) {
   }
   acts.appendChild(el("span", "hint", plan ? "Or reply with changes to the plan." : "Reply below to keep going in this session."));
   card.dataset.custom = "1"; card.appendChild(acts);
-  const stamp = good || plan ? el("div", "stamp" + (plan ? " plan" : ""), plan ? "Planned" : "Verified") : null; if (stamp) top.appendChild(stamp);
+  const stamp = (good || plan) && LOUD() ? el("div", "stamp" + (plan ? " plan" : ""), plan ? "Planned" : "Verified") : null; if (stamp) top.appendChild(stamp);
   add(card); tilt(card, 3.5);
   acts.querySelectorAll(".btn").forEach((b) => magnet(b, .18));
   if (APP.live) {
-    M.to(card, [{ opacity: 0, transform: "translateY(36px) rotateX(-16deg) scale(.93)", filter: "blur(12px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [140, 16] });
+    M.to(card, [LOUD() ? { opacity: 0, transform: "translateY(36px) rotateX(-16deg) scale(.93)", filter: "blur(12px)" } : { opacity: 0, transform: "translateY(14px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [140, 16] });
     M.to(ic, [{ transform: "scale(0) rotate(-130deg)" }, { transform: "none" }], { spring: [360, 13], delay: 150 });
     ic.querySelectorAll("path, circle, rect").forEach((shape) => { shape.setAttribute("pathLength", "1"); shape.style.strokeDasharray = "1"; M.to(shape, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { dur: 700, delay: 330, ease: "inOut" }); });
     M.stagger(M.split(tt.firstChild), [{ opacity: 0, transform: "translateY(.6em) rotateX(-60deg)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [210, 19], each: 38, delay: 210 });
@@ -971,7 +1097,7 @@ function buildDemos() {
     const card = el("button", "sugg"); card.type = "button"; card.style.setProperty("--i", i);
     card.append(el("span", "tag", name), el("b", "", title), el("span", "", APP.info.examples[name])); card.onclick = () => loadDemo(name); $("cards").appendChild(card); tilt(card, 10);
   });
-  if (HERO.introduced) M.stagger($("cards").children, [{ opacity: 0, transform: "translateY(40px) rotateX(24deg) scale(.94)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+  if (HERO.introduced) M.stagger($("cards").children, [LOUD() ? { opacity: 0, transform: "translateY(40px) rotateX(24deg) scale(.94)", filter: "blur(10px)" } : { opacity: 0, transform: "translateY(16px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
     { spring: [130, 15], each: 90, delay: Math.max(0, 820 - (performance.now() - T0)) });
 }
 async function loadDemo(name) {
@@ -985,6 +1111,13 @@ async function loadSkills() {
     const box = $("skills"); box.textContent = ""; $("skill-count").textContent = r.skills.length;
     for (const s of r.skills) { const b = el("button", "skill", "/" + s.name); b.type = "button"; b.title = s.description + (s.source !== "builtin" ? ` (${s.source})` : "");
       b.onclick = () => { $("input").value = "/" + s.name + " "; autosize(); $("input").focus(); $("app").classList.remove("open"); }; box.appendChild(b); }
+    const extra = [...box.children].slice(8);   // a short list keeps the sidebar calm; every skill is also in the "/" palette
+    if (extra.length) {
+      extra.forEach((b) => { b.hidden = true; });
+      const more = el("button", "skill more", `+${extra.length} more`); more.type = "button";
+      more.onclick = () => { extra.forEach((b) => { b.hidden = false; }); more.remove(); M.stagger(extra, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { dur: 300, ease: "expo", each: 12 }); };
+      box.appendChild(more);
+    }
   } catch { /* skills are optional */ }
 }
 async function loadSessions() {
@@ -1030,7 +1163,7 @@ function setBusy(status, live) {
   const send = $("send"); send.classList.toggle("stop", busy); send.innerHTML = svg(busy ? "stop" : "up", 17, 2.4); send.setAttribute("aria-label", busy ? "Stop" : "Send");
   if (busy && live) {
     const label = status === "awaiting_approval" ? "Waiting for your OK" : (STATE_TEXT[live.state] || "Working") + "…";
-    if ($("stext").dataset.t !== label) { $("stext").dataset.t = label; M.scramble($("stext"), label); }
+    if ($("stext").dataset.t !== label) { $("stext").dataset.t = label; if (LOUD()) M.scramble($("stext"), label); else $("stext").textContent = label; }
     const parts = [secs(live.elapsed || 0)];
     if (live.calls) parts.push(`${fmt(live.tokens_in)} in · ${fmt(live.tokens_out)} out`, `${live.calls} model call${live.calls === 1 ? "" : "s"}`); else parts.push("waiting for the model's first reply");
     if (live.cost) parts.push(`$${live.cost.toFixed(4)}`);
@@ -1079,7 +1212,7 @@ async function health() { try { const h = await api("/api/health"); $("hdot").cl
 
 /* ================= command palette: "/" skills + commands, "@" files ================= */
 const BUILTIN_CMDS = [["help", "help", "Shortcuts and commands"], ["new", "plus", "Start a fresh session"], ["diff", "diff", "Show everything changed in this session"],
-  ["undo", "undo", "Put changed files back as they were"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"], ["wrapped", "spark", "Your BrouCode Wrapped: a recap and a mixtape cover"]];
+  ["undo", "undo", "Put changed files back as they were"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"], ["wrapped", "spark", "Your BrouCode Wrapped: a recap and a mixtape cover"], ["theme", "spark", "Switch the look: Studio (default) or Mixtape (retro)"]];
 const PAL = { open: false, items: [], idx: 0, kind: null, start: 0, timer: null };
 function palClose() { PAL.open = false; $("palette").hidden = true; }
 function palRender(groups) {
@@ -1136,6 +1269,7 @@ async function runBuiltin(name) {
   showErr("");
   if (name === "help") return showHelp();
   if (name === "wrapped") return openWrapped();
+  if (name === "theme") return setTheme(LOUD() ? "studio" : "mixtape");
   if (name === "new") return $("new").click();
   if (["plan", "ask", "auto"].includes(name)) { setMode(name); api("/api/mode", { mode: name }).catch(() => {}); return; }
   if (name === "undo") { try { await api("/api/undo", {}); poll(); } catch (e) { showErr(e.message); } return; }
@@ -1394,8 +1528,9 @@ const HERO = { words: [] };
 })();
 function intro() {
   T0 = performance.now(); HERO.introduced = true;
-  M.stagger(HERO.words, [{ opacity: 0, transform: "translateY(.7em) rotateX(-80deg)" }, { opacity: 1, transform: "none" }], { spring: [120, 13], each: 85, delay: 180 });
-  M.stagger($("cards").children, [{ opacity: 0, transform: "translateY(40px) rotateX(24deg) scale(.94)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [130, 15], each: 90, delay: 820 });
+  M.stagger(HERO.words, [LOUD() ? { opacity: 0, transform: "translateY(.7em) rotateX(-80deg)" } : { opacity: 0, transform: "translateY(.35em)" }, { opacity: 1, transform: "none" }], { spring: LOUD() ? [120, 13] : [170, 22], each: LOUD() ? 85 : 45, delay: 120 });
+  M.to(document.querySelector(".hero-mark"), [{ opacity: 0, transform: "translateY(10px) scale(.9)" }, { opacity: 1, transform: "none" }], { spring: [200, 20] });
+  M.stagger($("cards").children, [LOUD() ? { opacity: 0, transform: "translateY(40px) rotateX(24deg) scale(.94)", filter: "blur(10px)" } : { opacity: 0, transform: "translateY(16px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [130, 15], each: 90, delay: 820 });
   M.stagger($("side").children, [{ opacity: 0, transform: "translateX(-26px)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [170, 20], each: 60, delay: 60 });
   M.to($("deck"), [{ opacity: 0, transform: "translateY(40px) scale(.9)" }, { opacity: 1, transform: "none" }], { spring: [110, 15] });
   M.to(document.querySelector(".hero p"), RISE, { dur: 1000, ease: "expo", delay: 560 });
@@ -1436,7 +1571,7 @@ if (finePointer) addEventListener("pointermove", (e) => { if (!$("hero").hidden)
 /* boot: the record drops in and spins up while the first state loads, then flies onto the deck (FLIP) */
 (function boot() {
   const b = $("boot"); let done = false, pct = 0;
-  if (reduceMotion) { b.remove(); intro(); return; }
+  if (reduceMotion || !LOUD()) { b.remove(); intro(); return; }
   const fx = bootSprite($("boot-sprite"));
   M.stagger([b.querySelector(".boot-t"), b.querySelector(".boot-bar"), $("boot-s")], [{ opacity: 0, transform: "translateY(24px)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [170, 18], each: 110, delay: 260 });
   const t0 = performance.now(); let last = t0;
@@ -1458,6 +1593,8 @@ if (finePointer) addEventListener("pointermove", (e) => { if (!$("hero").hidden)
   requestAnimationFrame(tick);
 })();
 magnet($("send"), .22); magnet($("new"), .08); magnet($("wrapped-open"), .08);
+document.querySelectorAll("[data-theme-pick]").forEach((b) => { b.onclick = () => setTheme(b.dataset.themePick); });
+setTheme(THEME.get());
 $("wrapped-open").onclick = () => { $("app").classList.remove("open"); openWrapped(); };
 setMode("ask"); setBusy("idle");
 poll(true); health(); setInterval(health, 20000);

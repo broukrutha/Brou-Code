@@ -12,7 +12,7 @@ and only says *done* when your tests pass.
 * **Builds big things in verified steps.** `broucode build "a photo-sharing backend with follows and a feed"` plans milestones, then builds and tests them one at a time, stopping at the first one that fails.
 * **Measured on 1,114 tasks.** BrouCode-1K: bug reports and features on Instagram-, Spotify- and Amazon-style apps, every task proven solvable end to end ([details](docs/benchmark-1k.md)).
 * **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so. With `prove_fix = true`, a bug fix also needs a test that fails on the old code and passes on the new.
-* **A retro mixtape look, with a mascot.** BrouCode's mascot is a pixel portrait in "deal with it" shades. It dissolves in on the terminal welcome screen (like Claude Code's) and on the web app's boot screen, the shades drop, then it spins as the record label while it works and the tonearm drops. Results get a *VERIFIED* stamp, and **Wrapped** turns your sessions into a story and a mixtape-cover PNG. All motion is spring physics on the browser's native animation engine, with no libraries, and it switches off for reduced motion.
+* **Clean by default, playful if you want.** The web app's default *Studio* look is calm and professional: one accent colour, clear type, nothing flashing. Prefer something louder? Switch to *Mixtape* (sidebar → Appearance, or `/theme`): retro sunset styling with BrouCode's pixel mascot in "deal with it" shades, a spinning record and a *VERIFIED* stamp. The terminal greets you with the mascot either way, like Claude Code's welcome screen.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
 **New here? Read the visual guide: [docs/GUIDE.md](docs/GUIDE.md)** (5 minutes, diagrams, no jargon).
@@ -45,7 +45,7 @@ secret-looking variables removed, but they are not sandboxed.
 | Capability | Claude Code / Codex / OpenCode | BrouCode |
 |---|---|---|
 | Conversation in the terminal | `claude` / `codex` / `opencode` | `broucode` (follow-ups, `/diff`, `/undo`, `/plan`, `/skills`) |
-| Web or desktop UI | desktop apps | `broucode ui`: local web app, retro mixtape theme, spring motion, phone layout, Wrapped recap |
+| Web or desktop UI | desktop apps | `broucode ui`: local web app, clean *Studio* look (optional retro *Mixtape* theme), smooth motion, phone layout, Wrapped recap |
 | Project instructions | `CLAUDE.md` / `AGENTS.md` | reads `BROUCODE.md`, `AGENTS.md`, `CLAUDE.md`; `/init` writes one |
 | Skills / custom commands | `SKILL.md`, slash commands | `SKILL.md` skills (same format), `/name` to run one, `/` palette |
 | Attach files | `@path` | `@path` and `@folder/` with autocomplete |
@@ -82,8 +82,8 @@ secret-looking variables removed, but they are not sandboxed.
 | Light theme | Phone width |
 |---|---|
 | ![Light theme](docs/img/light.jpg) | <img src="docs/img/phone.jpg" width="260" alt="Phone layout"> |
-| **Wrapped: your sessions as a story** | **…ending in your mixtape cover** |
-| ![Wrapped](docs/img/wrapped.jpg) | <img src="docs/img/mixtape.jpg" width="360" alt="Mixtape cover"> |
+| **Optional Mixtape theme** (Appearance → Mixtape) | **Wrapped: your sessions as a story, ending in a mixtape cover** |
+| ![Mixtape theme](docs/img/mixtape-home.jpg) | ![Wrapped](docs/img/wrapped.jpg) |
 
 ## Skills
 

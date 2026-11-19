@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .agent import Agent, Budgets, Options, Outcome
 from .config import load_config, resolve_profile, resolve_runner_mode
+from .mcp import start_servers
 from .providers import ProviderError, provider_from_profile
 from .runner import Runner
 from .session import Session, sessions_dir
@@ -83,8 +84,9 @@ def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Ag
     notes = load_project_notes(ws.root)
     ui(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id} "
        f"skills={len(skills)}{' project-notes=yes' if notes else ''}")
+    mcp = start_servers(cfg.get("mcp", {}).get("servers", {}), str(ws.root), ui)
     return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui,
-                 skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}))
+                 skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}), mcp=mcp)
 
 
 def _known(cls, values: dict, section: str) -> dict:

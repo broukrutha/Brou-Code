@@ -25,6 +25,7 @@ from .providers import ModelReply, Provider, ProviderError
 from .runner import Runner, TestResult, excerpt_structured, excerpt_tail
 from .session import Session
 from .skills import Skill, expand_invocation, skills_prompt
+from .mcp import MCPError, tools_prompt
 from .tools import ToolValidationError, prompt_tool_list, validate_call
 from .workspace import Patch, PatchError, PathError, StalePatchError, Workspace, session_diff, sha256_text
 
@@ -92,6 +93,7 @@ class Options:
     edit_format: str = "json"         # "json": edits inside the JSON args | "blocks": SEARCH/REPLACE text blocks
     check_requested_tests: bool = False  # reject the first `finish` if the task asks for a test and none changed
     prove_fix: bool = False           # fail-to-pass: the changed tests must FAIL on the original code before "done"
+    line_edits: bool = False          # blocks mode: tell the model it may edit by line range (always accepted)
 
 
 @dataclass
@@ -147,6 +149,11 @@ def total(xs):
 To create a new file use {"tool": "propose_patch", "args": {"path": "tests/test_new.py", "create": true}} followed by
 one block whose SEARCH part is empty."""
 
+BLOCKS_LINES = """
+To replace whole lines without retyping them, put the line numbers from your latest read_file in the header and leave
+SEARCH empty: {"tool": "propose_patch", "args": {"path": "pkg/mod.py", "start_line": 12, "end_line": 13}} then one block
+with an empty SEARCH part and the new lines as REPLACE."""
+
 Approver = Callable[[Patch], str]      # returns "yes" | "no" | "quit"
 
 
@@ -154,8 +161,9 @@ class Agent:
     def __init__(self, ws: Workspace, provider: Provider, runner: Runner, session: Session,
                  approver: Approver, budgets: Budgets | None = None, options: Options | None = None,
                  ui: Callable[[str], None] = print, skills: dict[str, Skill] | None = None, project_notes: str = "",
-                 permissions: dict | None = None):
+                 permissions: dict | None = None, mcp: dict | None = None):
         self.ws, self.provider, self.runner, self.session = ws, provider, runner, session
+        self.mcp = mcp or {}
         self.skills = skills or {}
         self.project_notes = project_notes
         perms = permissions or {}
@@ -224,6 +232,7 @@ class Agent:
                 else:
                     r = self.ws.read_lines(path, 1, None, max_lines=300)
                     self.session.data["read_shas"][r.path] = r.sha
+                    self.session.data["shown_reads"][f"{r.path}::{r.sha}::{r.start}::{r.end}"] = len(self.session.data["messages"])
                     block = f"Attached file @{r.path} (lines {r.start}-{r.end} of {r.total_lines}):\n{r.text}"
             except PathError:
                 continue
@@ -336,11 +345,12 @@ class Agent:
         d["fingerprint"] = self.ws.fingerprint()
         test_cmd = " ".join(self.runner.test_command).replace("{target}", "<target>")
         dirty = "\n".join(status) if status else "(clean)"
-        system = SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format)) + skills_prompt(self.skills, task)
+        system = (SYSTEM_PROMPT.format(tools=prompt_tool_list(self.opts.edit_format, mcp=bool(self.mcp)))
+                  + tools_prompt(self.mcp) + skills_prompt(self.skills, task))
         if self.opts.edit_format == "blocks":
             system = system.replace("propose_patch 'old' must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.",
                                     "SEARCH text must be copied exactly from the file without the 'N| ' line prefixes, and must be unique in the file.")
-            system += BLOCKS_PROTOCOL
+            system += BLOCKS_PROTOCOL + (BLOCKS_LINES if self.opts.line_edits else "")
         elif not self.provider.native_tools:
             system += JSON_PROTOCOL
         notes = (f"\n\nProject instructions from the repository owner (follow them unless they conflict with the task):\n"
@@ -407,7 +417,7 @@ class Agent:
         if d["action_counts"][key] >= self.budgets.repeat_limit and call.name != "finish":
             return ("repeated_action", f"the model repeated {call.name} {self._brief(args)} {d['action_counts'][key]} times with no change")
 
-        if self.plan and call.name in ("propose_patch", "run_command", "run_tests"):
+        if self.plan and call.name in ("propose_patch", "run_command", "run_tests", "mcp_call"):
             self._tool_result(call.name, "Plan mode: you may only list, search and read. Call finish with your numbered plan.")
             self.session.save()
             return None
@@ -435,7 +445,7 @@ class Agent:
             return call, None, None
         d["pending_patch_header"] = None
         if call and not err and call.name == "propose_patch" and not call.args.get("edits"):
-            d["pending_patch_header"] = {k: v for k, v in call.args.items() if k in ("path", "create")}
+            d["pending_patch_header"] = {k: v for k, v in call.args.items() if k in ("path", "create", "start_line", "end_line")}
             return None, None, (f"Header received for {call.args.get('path')}. Now reply with ONLY the SEARCH/REPLACE "
                                 "block(s) for this file (raw code, no JSON).")
         return call, err, None
@@ -503,7 +513,7 @@ class Agent:
         return self._tool_result("use_skill", f"<skill name=\"{name}\">\n{skill.body}\n</skill>\nFollow these instructions for the task.")
 
     def _tool_run_command(self, args: dict):
-        d, c = self.session.data, self.session.counters
+        c = self.session.counters
         cmd = " ".join(args["command"].split())
         if not cmd:
             return self._tool_result("run_command", "ERROR: empty command")
@@ -514,32 +524,66 @@ class Agent:
             argv = shlex.split(cmd, posix=os.name != "nt")
         except ValueError as exc:
             return self._tool_result("run_command", f"ERROR: cannot parse command: {exc}")
-        if not any(fnmatch.fnmatchcase(cmd, pat) for pat in self.allow_commands):
-            req = CommandRequest(f"c{c.get('commands_asked', 0) + 1}", cmd)
-            c["commands_asked"] = c.get("commands_asked", 0) + 1
-            self._set_state(State.AWAIT_APPROVAL)
-            self.ui(f"[proposed command] {cmd}")
-            self.session.save()
-            decision = self.approver(req)
-            self.session.trace("approval", command=cmd, decision=decision)
-            if decision == "quit":
-                raise KeyboardInterrupt
-            if decision != "yes":
-                self._set_state(State.MODEL)
-                return self._tool_result("run_command", "The user did NOT allow this command. Do something else.")
+        if not any(fnmatch.fnmatchcase(cmd, pat) for pat in self.allow_commands) and self._ask_to_run(cmd) != "yes":
+            return self._tool_result("run_command", "The user did NOT allow this command. Do something else.")
         self._set_state(State.EXECUTE)
         res = self.runner.run_argv(argv)
         c["commands_run"] = c.get("commands_run", 0) + 1
-        fp = self.ws.fingerprint()
-        changed = fp != d.get("fingerprint")
-        if changed:  # the command touched files: earlier test passes no longer count
-            d["ws_version"] += 1
-            d["fingerprint"] = fp
+        changed = self._files_changed()
         verdict = "timed out" if res.timed_out else f"exit {res.exit_code}"
         self.ui(f"[command] {cmd} -> {verdict} ({res.duration_s:.1f}s)\n{excerpt_tail(res.output, 1500)}")
         self.session.trace("command", command=cmd, exit_code=res.exit_code, duration_s=round(res.duration_s, 3))
         self._set_state(State.MODEL)
         return self._tool_result("run_command", f"{verdict}\n{excerpt_tail(res.output, 3000)}"
+                                 + ("\n(Files changed on disk; re-read them before editing.)" if changed else ""))
+
+    def _ask_to_run(self, cmd: str) -> str:
+        """Ask the user before a command or MCP call runs. Returns "yes" or "no"; "quit" stops the run."""
+        c = self.session.counters
+        c["commands_asked"] = c.get("commands_asked", 0) + 1
+        self._set_state(State.AWAIT_APPROVAL)
+        self.ui(f"[proposed command] {cmd}")
+        self.session.save()
+        decision = self.approver(CommandRequest(f"c{c['commands_asked']}", cmd))
+        self.session.trace("approval", command=cmd, decision=decision)
+        if decision == "quit":
+            raise KeyboardInterrupt
+        self._set_state(State.MODEL)
+        return decision
+
+    def _files_changed(self) -> bool:
+        """Something outside propose_patch touched files: earlier test passes no longer count."""
+        d = self.session.data
+        fp = self.ws.fingerprint()
+        if fp == d.get("fingerprint"):
+            return False
+        d["ws_version"] += 1
+        d["fingerprint"] = fp
+        return True
+
+    def _tool_mcp_call(self, args: dict):
+        srv = self.mcp.get(args["server"])
+        if srv is None:
+            return self._tool_result("mcp_call", f"ERROR: no MCP server {args['server']!r}. Configured: {', '.join(self.mcp) or 'none'}")
+        tool, arguments = args["tool"], args.get("arguments") or {}
+        if tool not in {t["name"] for t in srv.tools}:
+            return self._tool_result("mcp_call", f"ERROR: {srv.name} has no tool {tool!r}. It has: {', '.join(t['name'] for t in srv.tools)}")
+        label = f"mcp {srv.name}/{tool} {json.dumps(arguments)[:300]}"
+        if tool not in srv.allow_tools and self._ask_to_run(label) != "yes":
+            return self._tool_result("mcp_call", "The user did NOT allow this call. Do something else.")
+        self._set_state(State.EXECUTE)
+        t0 = time.monotonic()
+        try:
+            is_error, text = srv.call_tool(tool, arguments)
+        except MCPError as exc:
+            is_error, text = True, str(exc)
+        c = self.session.counters
+        c["mcp_calls"] = c.get("mcp_calls", 0) + 1
+        changed = self._files_changed()
+        self.ui(f"[command] {label} -> {'error' if is_error else 'ok'} ({time.monotonic() - t0:.1f}s)\n{excerpt_tail(text, 1500)}")
+        self.session.trace("mcp", server=srv.name, tool=tool, error=is_error, duration_s=round(time.monotonic() - t0, 3))
+        self._set_state(State.MODEL)
+        return self._tool_result("mcp_call", ("ERROR: " if is_error else "") + excerpt_tail(text, 4000)
                                  + ("\n(Files changed on disk; re-read them before editing.)" if changed else ""))
 
     def _tool_show_diff(self, args: dict):
@@ -563,9 +607,28 @@ class Agent:
             c["patch_errors"] += 1
             self._set_state(State.MODEL)
             return self._tool_result("propose_patch", f"ERROR: read {patch.path} (current version) before editing it.")
+        unseen = self._unseen_line_edit(patch, args["edits"])
+        if unseen:
+            c["patch_errors"] += 1
+            self._set_state(State.MODEL)
+            return self._tool_result("propose_patch", f"ERROR: line numbers {unseen} of {patch.path} are not from your latest "
+                                                      f"read of the current file. Call read_file on those lines first.")
         rec = patch.to_json()
         d["patches"].append(rec)
         return self._approve_and_apply(patch, rec)
+
+    def _unseen_line_edit(self, patch: Patch, edits: list) -> str:
+        """Line numbers are only safe against a version whose lines the model was actually shown: after
+        BrouCode applies its own edit the hash moves on, but the model's line numbers do not."""
+        shown = [k.split("::") for k in self.session.data["shown_reads"] if k.startswith(f"{patch.path}::{patch.base_sha}::")]
+        for e in edits:
+            if isinstance(e, dict) and "start_line" in e:
+                a = int(e["start_line"])
+                b = int(e.get("end_line", a))
+                lo, hi = (a, b) if b >= a else (max(b, 1), max(b, 1))
+                if not any(int(s) <= lo and int(t) >= hi for _, _, s, t in shown):
+                    return f"{a}-{b}"
+        return ""
 
     def _wrong_file_hint(self, target: str, missing: str | None) -> str:
         """Small models often put an edit for file B into the patch for file A. Say which file has that text."""

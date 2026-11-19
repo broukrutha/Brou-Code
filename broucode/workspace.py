@@ -235,6 +235,12 @@ class Workspace:
             text = old_bytes.decode("utf-8")
             newline = "\r\n" if "\r\n" in text else "\n"
         new = text
+        line_edits = [e for e in edits if "start_line" in e]
+        if line_edits:
+            if create:
+                raise PatchError("create=true takes old=\"\", not start_line/end_line")
+            new = _apply_line_edits(text, line_edits, newline, relp)
+            edits = [e for e in edits if "start_line" not in e]
         for i, e in enumerate(edits, 1):
             old_s, new_s = e.get("old", ""), e.get("new", "")
             if newline == "\r\n":  # model writes \n; keep the file's Windows line endings
@@ -322,6 +328,33 @@ class Workspace:
 
 
 _LINENO = re.compile(r"^ *\d+\| ?", re.M)
+
+
+def _apply_line_edits(text: str, edits: list[dict], newline: str, relp: str) -> str:
+    """Replace whole line ranges (1-based, inclusive). end_line = start_line - 1 inserts before start_line.
+    All ranges refer to the same original version, so apply bottom-up and refuse overlaps."""
+    lines = text.splitlines(keepends=True)
+    spans = []
+    for e in edits:
+        a = e["start_line"]
+        b = e.get("end_line", a)
+        if not isinstance(a, int) or not isinstance(b, int) or not (1 <= a <= b + 1 <= len(lines) + 1):
+            raise PatchError(f"line range {a}-{b} is outside {relp} (1-{len(lines)}); end_line = start_line - 1 inserts")
+        spans.append((a, b, e.get("new", "")))
+    spans.sort(reverse=True)
+    for (a, b, _), (a2, b2, _) in zip(spans[1:], spans):
+        if b >= a2 or (a == a2 and b < a):
+            raise PatchError(f"line ranges {a}-{b} and {a2}-{b2} overlap; merge them into one edit")
+    for a, b, new_s in spans:
+        new_s = _strip_linenos(new_s).replace("\r\n", "\n")
+        if new_s and not new_s.endswith("\n"):
+            new_s += "\n"
+        if newline == "\r\n":
+            new_s = new_s.replace("\n", "\r\n")
+        if b == len(lines) and lines and not lines[-1].endswith("\n") and new_s:
+            new_s = new_s[:-len(newline)]  # keep a file that had no final newline that way
+        lines[a - 1:b] = [new_s]
+    return "".join(lines)
 
 
 def _strip_linenos(text: str) -> str:

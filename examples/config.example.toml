@@ -65,6 +65,7 @@ failure_excerpt = "tail"              # "structured": assertion + repo frames on
 impact_hints = false
 check_requested_tests = false         # reject the first "finish" if you asked for a test and none changed
 prove_fix = false                     # fail-to-pass: new tests must FAIL on the original code before "done" (recommended for bug fixes)
+line_edits = false                    # blocks mode: tell the model it may replace lines by number instead of retyping them
 
 [permissions]                         # the run_command tool (shell-free, runs in the repo on this machine)
 # Commands matching allow_commands run without asking; everything else asks you each time.
@@ -74,3 +75,11 @@ deny_commands = []
 
 [approval]
 edits = "ask"                         # ask | auto
+
+# MCP servers (stdio). They run on this machine, outside the test sandbox, started in the repo folder.
+# Only this user config can add them; a repository cannot. Each call asks you first unless the tool is in allow_tools.
+# `broucode doctor` checks that each one starts and lists its tools.
+# [mcp.servers.files]
+# command = ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."]
+# allow_tools = ["read_text_file", "list_directory"]
+# timeout_s = 30

@@ -115,6 +115,18 @@ If the model loads but can't produce a valid edit, it says so.
 Keyboard shortcuts in the web app: **Enter** send · **Shift+Enter** new line · **Shift+Tab** ask/auto-accept ·
 **1 / 2 / Esc** apply / reject / stop.
 
+### VS Code
+
+No extension needed. In VS Code open your project, then in the integrated terminal (**Ctrl+`**):
+
+```powershell
+broucode ui --repo . --no-browser
+```
+
+Press **Ctrl+Shift+P** → **Simple Browser: Show** → paste the `http://127.0.0.1:8765/` address it printed.
+The web app now sits in an editor tab next to your code, and edits it applies show up in VS Code's Source Control
+view. Prefer the terminal? Just run `broucode` in the same terminal.
+
 ---
 
 ## 6. Skills, commands and modes
@@ -145,6 +157,11 @@ flowchart LR
     V1 -->|no| X["⏹️ stop and report"]
     V2 -->|no| X
 ```
+
+**MCP servers:** add `[mcp.servers.<name>]` with a `command` to `~/.broucode/config.toml` (example in
+`examples/config.example.toml`). The model sees each server's tools and calls them with `mcp_call`. Every call asks you
+first unless you list the tool in `allow_tools`. `broucode doctor` checks each server starts. A repository can never add
+servers. They run on your machine, outside the test sandbox, so only add servers you trust.
 
 **Project instructions:** put an `AGENTS.md` (or `BROUCODE.md` / `CLAUDE.md`) at the repo root with your build commands and
 conventions; BrouCode passes it to the model at the start of every session. `/init` writes a first version for you.
@@ -208,15 +225,17 @@ flowchart LR
     agent --> workspace["workspace.py<br/>safe paths · diffs · atomic writes · undo"]
     agent --> runner["runner.py<br/>sandboxed tests"]
     agent --> session["session.py<br/>save · resume · trace"]
-    agent --> tools["tools.py<br/>the 9 tools the model may use"]
+    agent --> tools["tools.py<br/>the 10 tools the model may use"]
+    agent --> mcp["mcp.py<br/>your MCP servers"]
     agent --> skills["skills.py + builtin_skills/<br/>playbooks + AGENTS.md"]
 ```
 
 | File | One-line job |
 |---|---|
 | `broucode/agent.py` | The loop: ask the model, check the action, approve, apply, test, verify. Start reading here. |
-| `broucode/tools.py` | `list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `run_command`, `use_skill`, `finish`. |
-| `broucode/skills.py` | Finds `SKILL.md` files and `AGENTS.md`; the 13 built-in skills live in `broucode/builtin_skills/`. |
+| `broucode/tools.py` | `list_files`, `search_text`, `read_file`, `propose_patch`, `show_diff`, `run_tests`, `run_command`, `use_skill`, `mcp_call`, `finish`. |
+| `broucode/mcp.py` | The MCP client: starts your configured servers, lists their tools, calls them. |
+| `broucode/skills.py` | Finds `SKILL.md` files and `AGENTS.md`; the 34 built-in skills live in `broucode/builtin_skills/`. |
 | `broucode/workspace.py` | Path checks, patch validation, hash-checked atomic writes, the session diff. |
 | `broucode/runner.py` | Runs tests in Podman (or locally), with timeouts and bounded output. |
 | `broucode/providers.py` | OpenAI-compatible client (Ollama, llama.cpp, vLLM, OpenRouter) plus a scripted fake for tests. |

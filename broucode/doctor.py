@@ -6,6 +6,7 @@ Never switches profiles on failure.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -18,6 +19,7 @@ from .config import load_config, resolve_profile, resolve_runner_mode
 from .providers import OpenAICompatProvider, ProviderError, provider_from_profile
 from .runner import Runner
 from .session import Session
+from .mcp import start_servers
 from .tools import ToolValidationError, prompt_tool_list, validate_call
 from .workspace import Workspace
 
@@ -96,6 +98,13 @@ def cmd_doctor(args) -> int:
     except RuntimeError as exc:
         results.append(_row(False, "test runner", str(exc)))
         mode = "local"
+
+    # 3b. MCP servers from the user's config: they start and list tools
+    for name, spec in cfg.get("mcp", {}).get("servers", {}).items():
+        msgs = []
+        srv = start_servers({name: spec}, os.getcwd(), msgs.append).get(name)
+        results.append(_row(srv is not None, f"mcp {name}", f"{len(srv.tools)} tools: {', '.join(t['name'] for t in srv.tools[:8])}"
+                            if srv else (msgs[0] if msgs else "not started")))
 
     # 4. a real edit on a disposable fixture, verified by a test (always local runner: our own fixture)
     with tempfile.TemporaryDirectory(prefix="broucode-doctor-") as tmp:

@@ -55,7 +55,9 @@ secret-looking variables removed, but they are not sandboxed.
 | Resume sessions | `--resume`, `/resume` | `broucode resume`, and sessions in the web sidebar |
 | Headless / CI | `claude -p --output-format json`, `codex exec` | `broucode run "..." --json` (stdout is pure JSON) |
 | Models | provider models (Codex/OpenCode can use others) | **open models only**: Ollama, llama.cpp, vLLM, OpenRouter |
-| Not yet | MCP servers, web fetch, images, subagents, IDE extension | (planned; see [docs/research.md](docs/research.md)) |
+| MCP servers | stdio MCP servers | `[mcp.servers.<name>]` in your user config; each call asks first unless allow-listed; `doctor` checks them |
+| Editor | VS Code / JetBrains extensions | VS Code integrated terminal + Simple Browser (see [docs/GUIDE.md](docs/GUIDE.md#vs-code)); no extension |
+| Not yet | web fetch, image input, subagents, per-turn rewind | see [docs/research.md](docs/research.md) |
 
 ## Three ways to use it
 

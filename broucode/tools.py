@@ -24,12 +24,15 @@ TOOL_SCHEMAS: dict[str, dict] = {
     },
     "propose_patch": {
         "description": ("Propose an edit to ONE file as exact search/replace pairs. Each 'old' must appear exactly once "
-                        "in the current file (copy it without line-number prefixes). For a new file set create=true "
+                        "in the current file (copy it without line-number prefixes). Instead of 'old' an edit may give "
+                        "start_line and end_line (from your latest read_file of this file) to replace those lines with 'new'; "
+                        "end_line = start_line - 1 inserts before start_line. For a new file set create=true "
                         "and give one edit with old=\"\" and new=<full content>. The user reviews the diff before it is applied."),
         "parameters": {"type": "object", "properties": {
             "path": {"type": "string"},
             "edits": {"type": "array", "items": {"type": "object", "properties": {
-                "old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}},
+                "old": {"type": "string"}, "new": {"type": "string"},
+                "start_line": {"type": "integer"}, "end_line": {"type": "integer"}}, "required": ["new"]}},
             "create": {"type": "boolean"}}, "required": ["path", "edits"]},
     },
     "show_diff": {
@@ -49,6 +52,11 @@ TOOL_SCHEMAS: dict[str, dict] = {
                         "`git status`, `python -m pylint pkg`, `mvn -q compile`. The user approves each command unless it is "
                         "allow-listed. Use run_tests for tests."),
         "parameters": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]},
+    },
+    "mcp_call": {
+        "description": "Call a tool on a configured MCP server (listed below with its arguments). The user approves each call unless it is allow-listed.",
+        "parameters": {"type": "object", "properties": {"server": {"type": "string"}, "tool": {"type": "string"},
+                                                        "arguments": {"type": "object"}}, "required": ["server", "tool"]},
     },
     "finish": {
         "description": "Declare the task complete. The controller re-runs the full test suite; finishing only succeeds if it passes.",
@@ -93,11 +101,19 @@ def coerce_args(name: str, args: dict) -> dict:
     if name == "propose_patch" and isinstance(args.get("edits"), dict):
         args = {**args, "edits": [args["edits"]]}
     if name == "propose_patch" and isinstance(args.get("edits"), list):
+        # blocks mode: a header with start_line/end_line applies to blocks whose SEARCH part is empty
+        top = {k: args[k] for k in ("start_line", "end_line") if k in args}
         fixed = []
         for e in args["edits"]:
             if isinstance(e, dict):
+                lines = {k: e.get(k, top.get(k)) for k in ("start_line", "end_line")}
                 e = {k: next((e[a] for a in aliases if a in e), None) for k, aliases in _EDIT_ALIASES.items()}
                 e = {k: v for k, v in e.items() if v is not None}
+                if not e.get("old") and not args.get("create") and lines["start_line"] is not None:
+                    e.pop("old", None)
+                    for k, v in lines.items():
+                        if v is not None:
+                            e[k] = int(v) if isinstance(v, str) and v.strip().lstrip("-").isdigit() else v
             fixed.append(e)
         args = {**args, "edits": fixed}
     out = dict(args)
@@ -135,9 +151,11 @@ BLOCKS_PATCH_DOC = ("- propose_patch(path: string, create?: boolean) followed by
                     "The user reviews the diff before it is applied.")
 
 
-def prompt_tool_list(edit_format: str = "json") -> str:
+def prompt_tool_list(edit_format: str = "json", mcp: bool = False) -> str:
     lines = []
     for n, s in TOOL_SCHEMAS.items():
+        if n == "mcp_call" and not mcp:
+            continue
         if n == "propose_patch" and edit_format == "blocks":
             lines.append(BLOCKS_PATCH_DOC)
             continue

@@ -43,15 +43,17 @@ validation with a "closest line" hint, so the model can retry without re-reading
 |---|---|---|
 | Interactive terminal session, follow-ups | done | `broucode` |
 | Project instructions file | done | `BROUCODE.md` / `AGENTS.md` / `CLAUDE.md`, bounded to 4k chars, passed as owner-written guidance |
-| Skills (progressive disclosure) and slash invocation | done | same `SKILL.md` format; 13 built-in |
+| Skills (progressive disclosure) and slash invocation | done | same `SKILL.md` format; 34 built-in |
 | `@` file mentions | done | the attached file counts as read, so the model can edit without a separate read turn |
 | Plan mode | done | edits, commands and tests refused; ends with status `planned` |
 | Shell commands with approval | done | shell-free argv; allow-list, deny-list, per-command approval; runs locally (tests stay sandboxed) |
 | Resume and session list | done | CLI `resume`, web sidebar (events saved per session) |
 | Headless JSON output | done | `run --json` |
 | Undo / checkpoints | partial | undo restores everything BrouCode edited; no per-turn rewind yet |
-| MCP servers, web fetch, image input, subagents, IDE extension | not done | out of scope for a CPU-sized local model for now |
-| Line-range edits anchored to the read hash | not done | still the best trace-justified efficiency change (39% of patch text is re-typed SEARCH text) |
+| MCP servers | done (2026-11-19) | stdio client, standard library only: handshake, paginated `tools/list`, `tools/call`; user config only; per-call approval unless allow-listed; file changes invalidate earlier test passes |
+| IDE | partial | VS Code integrated terminal + Simple Browser on `broucode ui`; no extension, no inline diff in the editor |
+| Line-range edits anchored to the read hash | done, unmeasured (2026-11-19) | `{"start_line", "end_line", "new"}`; accepted only if the model was shown those lines of the current version (refused after BrouCode's own edit until re-read). Told to the model in blocks mode with `line_edits = true`; measure with `--variant blocks+lines` |
+| Web fetch, image input, subagents | not done | web fetch would send data off the machine (needs its own approval design); images need a vision model; subagents cost more 4B-CPU time than they save |
 
 Real-model lessons from adding skills (Qwen3-4B, one run each):
 * A skill that said "search for the words in the report" made the model search whole phrases and loop (0 hits × 18).

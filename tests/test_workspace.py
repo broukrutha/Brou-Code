@@ -114,3 +114,19 @@ def test_copied_line_number_prefixes_are_stripped(shop):
     p = ws.build_patch("p1", "shop/pricing.py", [{"old": " 6| def discounted_price(price, percent=None):",
                                                   "new": " 6| def discounted_price(price, percent=None):  # noqa"}])
     assert "+def discounted_price(price, percent=None):  # noqa" in p.diff
+
+
+def test_line_range_edits_replace_insert_and_refuse_bad_ranges(shop):
+    ws = Workspace(shop)
+    fix = "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"
+    p = ws.build_patch("p1", "shop/pricing.py", [{"start_line": 11, "end_line": 11, "new": fix},
+                                                 {"start_line": 3, "end_line": 2, "new": "# promo"}])   # insert before line 3
+    text = p.new_bytes.decode()
+    assert "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n    if not 0" in text
+    assert text.splitlines()[2] == "# promo" and "percent or DEFAULT" not in text
+    end = ws.build_patch("p2", "shop/pricing.py", [{"start_line": 20, "end_line": 19, "new": "X = 1"}]).new_bytes.decode()
+    assert end.endswith("round(amount * rate, 2)\nX = 1\n")                                            # append at the end
+    for bad in ([{"start_line": 0, "end_line": 1, "new": "x"}], [{"start_line": 19, "end_line": 25, "new": "x"}],
+                [{"start_line": 11, "end_line": 12, "new": "a"}, {"start_line": 12, "end_line": 13, "new": "b"}]):
+        with pytest.raises(PatchError):
+            ws.build_patch("p3", "shop/pricing.py", bad)

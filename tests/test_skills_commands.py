@@ -171,3 +171,32 @@ def test_prove_fix_asks_for_a_test_when_none_changed(shop):
                        options=Options(prove_fix=True))
     agent.run(TASK)
     assert any("add a regression test that FAILS on the original code" in m["content"] for m in agent.session.data["messages"])
+
+
+LINE_FIX = {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [
+    {"start_line": "11", "end_line": 11, "new": "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"}]}}
+
+
+def test_line_range_edit_through_the_agent(shop):
+    agent = make_agent(shop, [READ_PRICING, LINE_FIX, {"tool": "run_tests", "args": {}}, FINISH])
+    assert agent.run(TASK).status == "verified" and "if percent is None:" in pricing(shop)
+
+
+def test_line_range_edit_in_blocks_mode(shop):
+    from tests.test_agent_integration import Options
+    header = '{"tool": "propose_patch", "args": {"path": "shop/pricing.py", "start_line": 11, "end_line": 11}}'
+    block = "<<<<<<< SEARCH\n=======\n    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n>>>>>>> REPLACE\n"
+    agent = make_agent(shop, [READ_PRICING, header, block, {"tool": "run_tests", "args": {}}, FINISH],
+                       options=Options(edit_format="blocks", line_edits=True))
+    out = agent.run(TASK)
+    assert out.status == "verified" and "start_line" in agent.session.data["messages"][0]["content"]
+
+
+def test_line_numbers_must_come_from_a_read_of_the_current_version(shop):
+    second = {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [
+        {"start_line": 1, "end_line": 1, "new": '"""Price helpers."""  # stale line numbers\n'}]}}  # file moved on after LINE_FIX
+    reread = {"tool": "read_file", "args": {"path": "shop/pricing.py"}}
+    agent = make_agent(shop, [READ_PRICING, LINE_FIX, second, reread, second, FINISH])
+    agent.run(TASK)
+    errs = [m["content"] for m in agent.session.data["messages"] if "not from your latest read" in m["content"]]
+    assert len(errs) == 1 and "# stale line numbers" in pricing(shop)                           # refused, then accepted after re-read

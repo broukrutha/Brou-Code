@@ -11,8 +11,9 @@ from broucode.providers import OpenAICompatProvider, ProviderError
 
 
 class FakeServer:
-    def __init__(self, replies, model="fake-model", native=False):
-        self.replies, self.model, self.native, self.requests = list(replies), model, native, []
+    def __init__(self, replies, model="fake-model", native=False, refuse=(), errors=(), models=None):
+        self.replies, self.model, self.native, self.requests, self.refuse = list(replies), model, native, [], set(refuse)
+        self.errors, self.models = list(errors), models or [model]
         outer = self
 
         class H(BaseHTTPRequestHandler):
@@ -28,11 +29,19 @@ class FakeServer:
                 self.wfile.write(data)
 
             def do_GET(self):
-                self._send(200, {"data": [{"id": outer.model}]})
+                self._send(200, {"data": [{"id": m} for m in outer.models]})
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 outer.requests.append(body)
+                if outer.errors:   # e.g. 429 rate limit, answered with Retry-After: 0
+                    self.send_response(outer.errors.pop(0))
+                    self.send_header("Retry-After", "0")
+                    self.end_headers()
+                    return
+                bad = set(body) & outer.refuse
+                if bad:   # like a strict API that rejects fields it does not know
+                    return self._send(400, {"error": {"message": f"Unknown name {sorted(bad)[0]!r}: Cannot find field."}})
                 if not outer.replies:
                     return self._send(500, {"error": "no more replies"})
                 r = outer.replies.pop(0)
@@ -234,3 +243,35 @@ def test_doctor_reports_a_missing_container_runtime_instead_of_crashing(server_f
     assert main(["--config", cfg, "doctor"]) == 1
     out = capsys.readouterr().out
     assert "[FAIL] test runner" in out and "podman is not installed" in out and "--runner local" in out
+
+
+def test_strict_server_gets_a_plain_retry_and_no_optional_fields_after(server_factory):
+    srv = server_factory(['{"tool": "list_files", "args": {}}'] * 2, refuse=("seed", "stream_options"))
+    p = OpenAICompatProvider(srv.url, "fake-model")
+    p.on_text = lambda t: None                      # the web app is watching: it would stream
+    assert p.complete([{"role": "user", "content": "hi"}]).tool_call.name == "list_files"
+    assert p.complete([{"role": "user", "content": "again"}]).tool_call.name == "list_files"
+    assert [sorted({"seed", "stream", "stream_options"} & set(r)) for r in srv.requests] == [
+        ["seed", "stream", "stream_options"], [], []]   # refused once, retried plainly, and never sent again
+    with pytest.raises(ProviderError, match="HTTP 400"):  # other 400s still surface
+        OpenAICompatProvider(server_factory([], refuse=("model",)).url, "fake-model").complete([{"role": "user", "content": "x"}])
+
+
+def test_rate_limit_is_retried_then_reported(server_factory):
+    srv = server_factory(['{"tool": "list_files", "args": {}}'], errors=[429, 503])
+    assert OpenAICompatProvider(srv.url, "fake-model").complete([{"role": "user", "content": "hi"}]).tool_call.name == "list_files"
+    assert len(srv.requests) == 3
+    srv = server_factory([], errors=[429] * 5)
+    with pytest.raises(ProviderError, match="HTTP 429"):
+        OpenAICompatProvider(srv.url, "fake-model").complete([{"role": "user", "content": "hi"}])
+    assert len(srv.requests) == 4                       # 1 + 3 retries, then the error surfaces
+
+
+def test_doctor_matches_gemini_style_names_and_lists_close_ones(server_factory, tmp_path, capsys):
+    gem = ["models/gemini-9-flash", "models/gemini-9-pro", "models/embedding-001"]
+    srv = server_factory(['{"tool": "search_text", "args": {"pattern": "def greet"}}'], models=gem)
+    assert main(["--config", _write_cfg(tmp_path, srv.url, model="gemini-9-flsh"), "doctor"]) == 1
+    out = capsys.readouterr().out
+    assert "[FAIL] model identity" in out and "available: gemini-9-flash, gemini-9-pro" in out and "embedding" not in out.split("available:")[1]
+    main(["--config", _write_cfg(tmp_path, srv.url, model="gemini-9-flash"), "doctor"])
+    assert "[PASS] model identity" in capsys.readouterr().out

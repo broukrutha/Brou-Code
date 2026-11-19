@@ -88,7 +88,7 @@ svg { flex: none; }
 .top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; min-height: 60px; }
 .crumb { flex: 1; min-width: 0; color: var(--ink-3); font: 12.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crumb b { color: var(--ink-2); font-weight: 600; }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; padding: 6px 24px 28px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 24px 28px; }
 .thread { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; perspective: 1400px; }
 .dock { padding: 0 24px 18px; }
 .dock-inner { max-width: 880px; margin: 0 auto; }
@@ -202,6 +202,7 @@ body.busy .arm, body.await .arm { transform: rotate(19deg); }
   background: var(--glass); color: var(--ink-3); font: 500 12px var(--font); opacity: 0; transition: opacity .2s, color .2s; }
 .msg.user:hover .rewind, .rewind:focus-visible { opacity: 1; } .rewind:hover { color: var(--ink); }
 @media (hover: none) { .rewind { opacity: .75; } }
+.rewind.sure { opacity: 1; color: var(--warn); border-color: currentColor; }
 .msg.user .mode-tag { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
 .msg.bot .bubble { padding: 10px 14px; border-radius: 6px 18px 18px 18px; background: var(--glass); border: 1px solid var(--stroke); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); white-space: pre-wrap; word-break: break-word; }
 .step { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 10px; min-width: 0; color: var(--ink-2); font-size: 13.5px; transition: background .2s; }
@@ -739,8 +740,10 @@ const SPRITE_PIXELS = (() => {
   THEME.icon = () => { document.querySelector("link[rel=icon]").href = LOUD() && url ? url : markIcon; };
   THEME.icon();
 })();
+const BG = { idle: new Set() };   // background animations parked while the Studio look hides them
 function setTheme(t) {
-  document.documentElement.dataset.theme = t; try { localStorage.setItem("broucode-theme", t); } catch { /* private window: not remembered */ }
+  document.documentElement.dataset.theme = t;
+  if (t === "mixtape") { BG.idle.forEach((go) => go()); BG.idle.clear(); } try { localStorage.setItem("broucode-theme", t); } catch { /* private window: not remembered */ }
   document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === t)));
   THEME.icon();
 }
@@ -774,6 +777,19 @@ const ICON = {
   key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
+/* copy, also where the Clipboard API is refused (a framed page, e.g. VS Code's Simple Browser) */
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch { /* fall back below */ }
+  const t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:-1000px;opacity:0";
+  document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); if (!ok) throw new Error("copy refused");
+}
+/* a new tab, or (where pop-ups are blocked, e.g. VS Code's Simple Browser) the address copied with a note */
+function openOut(url, what, note = showErr) {
+  const w = window.open(url, "_blank"); if (w) { try { w.opener = null; } catch { /* other origin */ } return true; }
+  copyText(new URL(url, location.href).href).catch(() => {});
+  note(`${what}: this window can't open new tabs (VS Code's Simple Browser can't). The address is copied: paste it into your normal browser. ${new URL(url, location.href).href}`);
+  return false;
+}
 const svg = (name, size = 15, sw = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ICON.info}</svg>`;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
@@ -860,13 +876,13 @@ const RISE = [{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }
   addEventListener("resize", size); size();
   const t0 = performance.now();
   function frame(now) {
-    if (!LOUD()) { if (!reduceMotion) requestAnimationFrame(frame); return; }   // hidden in Studio: don't draw
+    if (!LOUD()) { BG.idle.add(go); return; }   // hidden in Studio: stop until Mixtape is switched on
     gl.uniform2f(ur, c.width, c.height); gl.uniform1f(ut, (now - t0) / 1000); gl.uniform1f(ue, MOTION.energy);
     gl.uniform1f(uti, MOTION.tint); gl.uniform1f(ufl, MOTION.flash); gl.uniform1f(ult, light ? 1 : 0);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!reduceMotion) requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  const go = () => requestAnimationFrame(frame); go();
 })();
 
 /* ================= star field + perspective floor (canvas 2D) ================= */
@@ -882,7 +898,7 @@ addEventListener("pointermove", (e) => { pointer.x = e.clientX / innerWidth - .5
   const A = css.getPropertyValue("--space-ink").trim(), B = css.getPropertyValue("--space-ink-2").trim();
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (!LOUD()) { if (!reduceMotion) requestAnimationFrame(frame); return; }   // hidden in Studio: don't draw
+    if (!LOUD()) { BG.idle.add(go); return; }   // hidden in Studio: stop until Mixtape is switched on
     MOTION.energy += (MOTION.target - MOTION.energy) * Math.min(1, dt * 2.2);
     MOTION.tint += (MOTION.tintTarget - MOTION.tint) * Math.min(1, dt * 3);
     MOTION.flash = Math.max(0, MOTION.flash - dt * .7);
@@ -915,7 +931,7 @@ addEventListener("pointermove", (e) => { pointer.x = e.clientX / innerWidth - .5
     }
     if (!reduceMotion) requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  const go = () => { last = performance.now(); requestAnimationFrame(frame); }; go();
 })();
 
 /* ================= particle bursts (verified, applied) ================= */
@@ -1011,11 +1027,14 @@ function enter(node) {
     });
   }
 }
+const FOLLOW = { on: true };   // follow new output only while the reader is at the bottom; scrolling up stops it, scrolling back down resumes it
+$("scroll").addEventListener("scroll", () => { const sc = $("scroll"); FOLLOW.on = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80; }, { passive: true });
 function add(node) {
   $("hero").hidden = true;
-  const sc = $("scroll"), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 180;
+  const sc = $("scroll");
   thread.appendChild(node); enter(node);
-  if (near || node.classList.contains("msg")) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
+  if (node.classList.contains("msg") && node.classList.contains("user")) FOLLOW.on = true;   // you just sent something: show it
+  if (FOLLOW.on) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
   return node;
 }
 function step(icon, verb, arg, res, cls = "") {
@@ -1049,7 +1068,11 @@ function renderEvent(ev) {
         const rw = el("button", "rewind"); rw.type = "button"; rw.dataset.turn = ev.turn; rw.title = "Put the files back to how they were before this message"; rw.innerHTML = svg("undo", 13) + "<span>Rewind</span>";
         rw.onclick = async () => {
           if (APP.status !== "idle") return showErr("Wait for BrouCode to finish (or stop it) before rewinding.");
-          if (!confirm("Put the files back to how they were before this message? Edits you made yourself afterwards are kept.")) return;
+          if (!rw.classList.contains("sure")) {   // two clicks instead of confirm(): dialogs are blocked inside VS Code's Simple Browser
+            rw.classList.add("sure"); rw.lastChild.textContent = "Click again to rewind"; rw.title = "Edits you made yourself afterwards are kept";
+            clearTimeout(rw._t); rw._t = setTimeout(() => { rw.classList.remove("sure"); rw.lastChild.textContent = "Rewind"; }, 4000); return;
+          }
+          clearTimeout(rw._t); rw.classList.remove("sure"); rw.lastChild.textContent = "Rewind";
           try { await api("/api/undo", { turn: ev.turn }); poll(); } catch (e) { showErr(e.message); }
         };
         m.prepend(rw);
@@ -1194,7 +1217,7 @@ function renderResult(o) {
   if (page) { const pv = el("button", "btn violet"); pv.type = "button"; pv.innerHTML = svg("layout", 15) + "<span>Open preview</span>"; pv.onclick = () => openPreview(page); acts.appendChild(pv); }
   if (answer) {
     const cp = el("button", "btn"); cp.type = "button"; cp.innerHTML = svg("copy", 15) + "<span>Copy answer</span>";
-    cp.onclick = async () => { try { await navigator.clipboard.writeText(answerText(o.summary || "", sources)); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy answer"), 1400); } catch { showErr("Clipboard not available"); } };
+    cp.onclick = async () => { try { await copyText(answerText(o.summary || "", sources)); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy answer"), 1400); } catch { showErr("Clipboard not available"); } };
     const more = el("button", "btn"); more.type = "button"; more.innerHTML = svg("search", 15) + "<span>Dig deeper</span>";
     more.onclick = () => { setMode("research"); input.value = "Go deeper: check more sources and what they disagree on."; autosize(); input.focus(); };
     acts.append(cp, more);
@@ -1202,7 +1225,7 @@ function renderResult(o) {
     const fix = el("button", "btn violet"); fix.type = "button"; fix.innerHTML = svg("edit", 15) + "<span>Fix these issues</span>";
     fix.onclick = () => { setMode("ask"); $("input").value = "Fix the issues from your review, most important first, with a test for each fix."; send(); };
     const cp = el("button", "btn"); cp.type = "button"; cp.innerHTML = svg("copy", 15) + "<span>Copy review</span>";
-    cp.onclick = async () => { try { await navigator.clipboard.writeText(o.summary || ""); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy review"), 1400); } catch { showErr("Clipboard not available"); } };
+    cp.onclick = async () => { try { await copyText(o.summary || ""); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy review"), 1400); } catch { showErr("Clipboard not available"); } };
     acts.append(fix, cp);
   } else if (plan) {
     const go = el("button", "btn violet"); go.type = "button"; go.innerHTML = svg("spark", 15) + "<span>Run this plan</span>";
@@ -1216,7 +1239,7 @@ function renderResult(o) {
     const u = el("button", "btn"); u.type = "button"; u.innerHTML = svg("undo", 15) + "<span>Undo all changes</span>";
     u.onclick = async () => { showErr(""); try { await api("/api/undo", {}); poll(); } catch (e) { showErr(e.message); } };
     const cp = el("button", "btn"); cp.type = "button"; cp.innerHTML = svg("copy", 15) + "<span>Copy diff</span>";
-    cp.onclick = async () => { try { await navigator.clipboard.writeText(o.diff); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy diff"), 1400); } catch { showErr("Clipboard not available"); } };
+    cp.onclick = async () => { try { await copyText(o.diff); cp.lastChild.textContent = "Copied"; setTimeout(() => (cp.lastChild.textContent = "Copy diff"), 1400); } catch { showErr("Clipboard not available"); } };
     acts.append(u, cp);
     if (good) {
       const cm = el("button", "btn"); cm.type = "button"; cm.innerHTML = svg("check", 15) + "<span>Copy commit message</span>";
@@ -1224,7 +1247,7 @@ function renderResult(o) {
         const subject = (o.summary || "Change made with BrouCode").split("\n")[0].trim().replace(/\.$/, "").slice(0, 72);
         const lines = Object.entries(files).map(([f, [a, d]]) => `- ${f} (+${a} -${d})`).join("\n");
         const passing = o.tests.filter((t) => t.passed).length;
-        try { await navigator.clipboard.writeText(`${subject}\n\n${lines}\n\nVerified: the full test suite passes (${passing} passing run${passing === 1 ? "" : "s"}).`); cm.lastChild.textContent = "Copied"; setTimeout(() => (cm.lastChild.textContent = "Copy commit message"), 1400); }
+        try { await copyText(`${subject}\n\n${lines}\n\nVerified: the full test suite passes (${passing} passing run${passing === 1 ? "" : "s"}).`); cm.lastChild.textContent = "Copied"; setTimeout(() => (cm.lastChild.textContent = "Copy commit message"), 1400); }
         catch { showErr("Clipboard not available"); }
       };
       acts.appendChild(cm);
@@ -1275,6 +1298,7 @@ function showPerm(p) {
   requestAnimationFrame(() => { card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" }); yes.focus({ preventScroll: true }); });
 }
 async function decide(decision) {
+  FOLLOW.on = true;   // you answered: show what happens next
   if (!pendingId) return; const id = pendingId; pendingId = null; clearPerm();
   try { await api("/api/approve", { id, decision }); } catch (e) { showErr(e.message); }
 }
@@ -1337,7 +1361,7 @@ async function openSession(id) {
 function setCrumb(repo) { const c = $("crumb"); c.textContent = ""; const parts = repo.split(/[\\/]/); const last = parts.pop(); c.append(document.createTextNode(parts.join("/") + "/"), el("b", "", last)); c.title = repo; }
 function resetThread() {
   thread.querySelectorAll(":scope > :not(#hero)").forEach((n) => n.remove()); $("hero").hidden = false;
-  APP.since = 0; lastOutcome = null; setOutcomePill(null); pendingId = null;
+  APP.since = 0; lastOutcome = null; setOutcomePill(null); pendingId = null; FOLLOW.on = true;
 }
 
 /* ================= state + polling ================= */
@@ -1920,9 +1944,7 @@ async function signIn(name) {
   $("pc-err").textContent = "";
   try {
     const r = await api("/api/connectors", { action: "login", name, port: +location.port || 80, host: location.hostname });
-    const w = window.open(r.auth_url, "_blank", "noopener,noreferrer");
-    $("pc-err").textContent = w === null ? "" : "Finish signing in in the new tab; this list updates when you come back.";
-    if (w === null) { const a = el("a", "", "Open the sign-in page"); a.href = r.auth_url; a.target = "_blank"; a.rel = "noopener noreferrer"; $("pc-err").appendChild(a); }
+    if (openOut(r.auth_url, "Sign-in", (m) => ($("pc-err").textContent = m))) $("pc-err").textContent = "Finish signing in in the new tab; this list updates when you come back.";
     window.addEventListener("focus", () => renderPlugins(), { once: true });
   } catch (e) { $("pc-err").textContent = e.message; }
 }
@@ -1939,7 +1961,7 @@ function closePreview() { PV.open = false; $("pv").hidden = true; document.body.
 function reloadPreview() { if (PV.open) $("pv-frame").src = pvUrl(); }
 $("pv-open").onclick = () => (PV.open ? closePreview() : openPreview());
 $("pv-close").onclick = closePreview; $("pv-reload").onclick = reloadPreview;
-$("pv-tab").onclick = () => window.open(pvUrl(), "_blank", "noopener,noreferrer");
+$("pv-tab").onclick = () => openOut(pvUrl(), "Preview");
 $("pv-path").addEventListener("keydown", (e) => { if (e.key === "Enter") { PV.path = $("pv-path").value.trim() || "index.html"; reloadPreview(); } });
 $("pv-phone").onclick = () => { const on = $("pv-frame-wrap").classList.toggle("phone"); $("pv-phone").setAttribute("aria-pressed", String(on)); };
 /* ================= new project + start cards ================= */

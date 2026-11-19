@@ -127,6 +127,10 @@ Press **Ctrl+Shift+P** → **Simple Browser: Show** → paste the `http://127.0.
 The web app now sits in an editor tab next to your code, and edits it applies show up in VS Code's Source Control
 view. Prefer the terminal? Just run `broucode` in the same terminal.
 
+The Simple Browser can't open new tabs or show dialogs. BrouCode works around that: **Rewind** asks you to click a
+second time instead of showing a dialog, and **Open in new tab** or **Sign in** copy the address for you to paste into
+your normal browser. Keep the terminal that runs `broucode ui` open: closing it stops the app.
+
 ### Two looks, and your Wrapped
 
 The web app starts in **Studio**: a calm, professional look that suits any team. If you like something louder, choose
@@ -233,6 +237,21 @@ conventions; BrouCode passes it to the model at the start of every session. `/in
 ---
 
 ## 7. Pick a model
+
+**Too slow on your laptop? Use Google Gemini in the cloud.** A small local model on a laptop CPU takes seconds per step;
+a hosted model answers in about one. Your code is then sent to Google, so BrouCode asks for `--allow-remote`.
+
+1. Open [Google AI Studio](https://aistudio.google.com), sign in with your Google account, and create an **API key**.
+   The free tier works without billing (with low rate limits; BrouCode waits and retries when it hits them).
+   A Google AI Pro subscription does not cover API calls by itself; its monthly Google Cloud credits can, once you
+   link Cloud billing to the key's project.
+2. Save the key as an environment variable (Command Prompt), then open a new terminal:
+   `setx GEMINI_API_KEY "your-key"`   (PowerShell: `[Environment]::SetEnvironmentVariable("GEMINI_API_KEY", "your-key", "User")`)
+3. Copy the `[profiles.gemini]` block from `examples/config.example.toml` into your `config.toml` (or copy the whole file again).
+4. Check it: `broucode doctor --profile gemini --allow-remote --runner local`. If the model name is wrong, it lists the right ones.
+5. Use it: `broucode ui --profile gemini --allow-remote --runner local`. To make it the default, set
+   `default_profile = "gemini"` at the top of `config.toml` (you still pass `--allow-remote`).
+
 
 ```mermaid
 flowchart TD

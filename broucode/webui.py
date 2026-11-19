@@ -590,7 +590,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith(prefix):
             # the generated site runs sandboxed: a unique origin, so its scripts cannot call this API or read the page
             code, data, ctype = self.app.preview_file(path[len(prefix):])
-            return self._send(code, data, ctype, csp="sandbox allow-scripts allow-forms allow-modals allow-popups; frame-ancestors 'self'")
+            return self._send(code, data, ctype, csp="sandbox allow-scripts allow-forms allow-modals allow-popups")   # no frame-ancestors: VS Code frames the app
         if path == "/oauth/callback":
             from .oauth import OAuthError, complete
             q = dict(urllib.parse.parse_qsl(query))

@@ -208,6 +208,10 @@ class Provider:
         raise NotImplementedError
 
 
+OPTIONAL_FIELDS = {"seed", "stream", "stream_options"}
+RETRIES = 3   # for 429 / 503 answers
+
+
 class OpenAICompatProvider(Provider):
     def __init__(self, base_url: str, model: str, api_key: str | None = None, tool_mode: str = "json",
                  temperature: float = 0.0, max_tokens: int = 1024, timeout_s: float = 300.0,
@@ -227,6 +231,7 @@ class OpenAICompatProvider(Provider):
         self.is_local = is_loopback_url(base_url)
         self.on_text: Callable[[str], None] | None = None   # set by the web app to stream replies as they are written
         self.name = f"openai-compat:{model}"
+        self.plain = False   # True once the server refused our optional fields (seed, streaming): never send them again
 
     def _request(self, method: str, path: str, body: dict | None = None, timeout: float | None = None,
                  on_text: Callable[[str], None] | None = None) -> dict:
@@ -237,16 +242,24 @@ class OpenAICompatProvider(Provider):
         if self.api_key:
             req.add_header("Authorization", f"Bearer {self.api_key}")
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if self.is_local else urllib.request.build_opener()
-        try:
-            with opener.open(req, timeout=timeout or self.timeout_s) as resp:
-                if on_text and "text/event-stream" in resp.headers.get("Content-Type", ""):
-                    return _read_stream(resp, on_text, self.model)
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace")[:500]
-            raise ProviderError(f"HTTP {exc.code} from {url}: {detail}") from None
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
-            raise ProviderError(f"cannot reach {url}: {exc}") from None
+        for attempt in range(RETRIES + 1):
+            try:
+                with opener.open(req, timeout=timeout or self.timeout_s) as resp:
+                    if on_text and "text/event-stream" in resp.headers.get("Content-Type", ""):
+                        return _read_stream(resp, on_text, self.model)
+                    return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")[:500]
+                if exc.code in (429, 503) and attempt < RETRIES:   # rate limit or busy (e.g. a free Gemini key): wait, then ask again
+                    try:
+                        wait = float(exc.headers.get("Retry-After") or "")
+                    except ValueError:
+                        wait = 4.0 * 2 ** attempt
+                    time.sleep(min(60.0, max(0.0, wait)))
+                    continue
+                raise ProviderError(f"HTTP {exc.code} from {url}: {detail}") from None
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+                raise ProviderError(f"cannot reach {url}: {exc}") from None
 
     def list_models(self) -> list[str]:
         d = self._request("GET", "/models", timeout=15)
@@ -265,12 +278,21 @@ class OpenAICompatProvider(Provider):
         else:
             body["stop"] = ["<tool_output", "\n<|im_start|>"]  # don't let the model invent tool results
         body.update(self.extra_body)
-        if self.on_text:  # someone is watching (the web app): stream, so the reply appears as it is written
+        if self.on_text and not self.plain:  # someone is watching (the web app): stream, so the reply appears as it is written
             body["stream"] = True
             body["stream_options"] = {"include_usage": True}   # exact token counts where the server supports it
             self.on_text("")  # a new reply: drop the previous one
+        if self.plain:
+            body = {k: v for k, v in body.items() if k not in OPTIONAL_FIELDS}
         t0 = time.monotonic()
-        d = self._request("POST", "/chat/completions", body, on_text=self.on_text)
+        try:
+            d = self._request("POST", "/chat/completions", body, on_text=None if self.plain else self.on_text)
+        except ProviderError as exc:
+            if self.plain or not str(exc).startswith("HTTP 400") or not OPTIONAL_FIELDS & body.keys():
+                raise
+            self.plain = True   # a strict server (e.g. Gemini's OpenAI layer may refuse fields it does not know): retry without them
+            body = {k: v for k, v in body.items() if k not in OPTIONAL_FIELDS}
+            d = self._request("POST", "/chat/completions", body)
         if d.get("_finished") is False:  # the stream was cut off (e.g. another client's request): ask again, plainly
             self.on_text("")
             body = {k: v for k, v in body.items() if k not in ("stream", "stream_options")}

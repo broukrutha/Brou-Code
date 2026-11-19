@@ -35,6 +35,17 @@ max_tokens = 2048
 extra_body = { usage = { include = true } }   # OpenRouter then reports the real cost of each call
 # price_input_per_mtok = 0.0          # or set prices yourself (USD per million tokens) for any endpoint
 
+[profiles.gemini]                     # Google Gemini, hosted: fast on any laptop; code LEAVES your PC: needs --allow-remote
+kind = "openai"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"        # a key from aistudio.google.com (API keys), set in your environment, never in this file
+model = "gemini-3.8-flash"            # a Flash model: fast and cheap. Wrong name? `broucode doctor --profile gemini --allow-remote` lists them
+tool_mode = "json"
+edit_format = "blocks"
+json_response_format = false
+temperature = 0.0
+max_tokens = 8192                     # current Gemini models think before answering; that counts against this limit
+
 [profiles.remote]                     # your GPU box / hosted endpoint serving an open model
 kind = "openai"
 base_url_env = "BROUCODE_REMOTE_BASE_URL" # e.g. https://my-gpu-host:8000/v1, set in the environment

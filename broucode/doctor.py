@@ -7,6 +7,7 @@ Never switches profiles on failure.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -56,10 +57,17 @@ def cmd_doctor(args) -> int:
         except ProviderError as exc:
             _row(False, "connectivity", f"{exc}  (is Ollama/llama-server running? no fallback is attempted)")
             return 1
-        found = provider.model in models or any(m.split(":")[0] == provider.model.split(":")[0] for m in models)
-        results.append(_row(found, "model identity", f"configured '{provider.model}'; server reports {models[:5]}"))
+        names = [m.removeprefix("models/") for m in models]   # Gemini lists "models/gemini-..."
+        want = provider.model.removeprefix("models/")
+        found = want in names or any(m.split(":")[0] == want.split(":")[0] for m in names)
+        results.append(_row(found, "model identity", f"configured '{provider.model}'; server reports {names[:5]}"
+                            + (f" (+{len(names) - 5} more)" if len(names) > 5 else "")))
         if not found:
-            _out(f"     hint: `ollama pull {provider.model}` or fix `model` in {cfg['_path']}")
+            words = [w for w in re.split(r"[-:._/]", want) if len(w) > 3]
+            close = [m for m in names if any(w in m for w in words)] or names
+            _out(f"     available: {', '.join(close[:30])}")
+            _out(f"     hint: `ollama pull {provider.model}`, or fix `model` in {cfg['_path']}" if provider.is_local
+                 else f"     hint: set `model` in {cfg['_path']} to one of the names above")
             return 1
 
     # 2. one structured tool call

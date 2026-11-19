@@ -200,3 +200,10 @@ def test_line_numbers_must_come_from_a_read_of_the_current_version(shop):
     agent.run(TASK)
     errs = [m["content"] for m in agent.session.data["messages"] if "not from your latest read" in m["content"]]
     assert len(errs) == 1 and "# stale line numbers" in pricing(shop)                           # refused, then accepted after re-read
+
+
+def test_asking_for_a_regression_test_enforces_fail_to_pass(shop):
+    # no prove_fix option: the request itself asks for a regression test, so a fix without one is not "done"
+    script = [READ_PRICING, FIX, {"tool": "run_tests", "args": {}}, FINISH, FINISH, FINISH]
+    out = make_agent(shop, script).run(TASK)
+    assert out.status == "verified" and any(u.startswith("fix not proven by a failing test") for u in out.unresolved)

@@ -55,7 +55,7 @@ sequenceDiagram
 
 | You see | It means |
 |---|---|
-| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. The stars streak and the current step gets a spinning ring while it thinks. |
+| ![Working](img/working.jpg) | **Working.** The status line shows what it's doing, the time, and tokens used. The record spins faster, the tonearm drops and the equalizer bounces while it thinks. |
 | ![Review](img/review.jpg) | **Needs your OK.** Nothing has been written yet. Press **1** to apply, **2** to reject, **Esc** to stop. |
 | ![Verified](img/verified.jpg) | **Verified.** Your full test suite passed on the final code. Undo or copy the diff, or reply to keep going. |
 
@@ -126,6 +126,22 @@ broucode ui --repo . --no-browser
 Press **Ctrl+Shift+P** → **Simple Browser: Show** → paste the `http://127.0.0.1:8765/` address it printed.
 The web app now sits in an editor tab next to your code, and edits it applies show up in VS Code's Source Control
 view. Prefer the terminal? Just run `broucode` in the same terminal.
+
+### The look, and your Wrapped
+
+![Boot](img/boot.jpg)
+
+BrouCode opens like a record dropping onto a deck: the symbol spins up while the app loads, then lands on the turntable.
+While it works, the record spins faster, the tonearm drops onto it, and the little record and equalizer in the status line keep moving.
+Verified results get a rubber **VERIFIED** stamp.
+
+Click **Your BrouCode Wrapped** in the sidebar (or type `/wrapped`) for a story of all your sessions: time together, how many your tests verified,
+lines changed, the files you touched, your skills, and a coding persona. It ends with **your mixtape cover**: a 1080×1350 PNG with your tracklist. Press **Save image** to keep it.
+Use the arrow keys or tap the left/right side to move between slides, press and hold to pause, and **Esc** to close.
+
+| Wrapped | Your mixtape |
+|---|---|
+| ![Wrapped](img/wrapped.jpg) | <img src="img/mixtape.jpg" width="320" alt="Mixtape cover"> |
 
 ---
 
@@ -240,7 +256,8 @@ flowchart LR
 | `broucode/runner.py` | Runs tests in Podman (or locally), with timeouts and bounded output. |
 | `broucode/providers.py` | OpenAI-compatible client (Ollama, llama.cpp, vLLM, OpenRouter) plus a scripted fake for tests. |
 | `broucode/session.py` | `~/.broucode/sessions/<id>/`: `state.json`, `trace.jsonl`, `handoff.md`. |
-| `broucode/webui.py`, `ui.html` | The web app: one local server, one self-contained page, no internet needed. |
+| `broucode/webui.py`, `ui.html` | The web app: one local server, one self-contained page, no internet needed. Motion is a small spring engine on the browser's own animation API. |
+| `broucode/assets/brou.webp` | The BrouCode symbol (the record label, avatar and mixtape cover art), inlined into the page by the server. |
 | `bench/` | 13 benchmark tasks with hidden tests. Results are in [benchmark.md](benchmark.md). |
 
 Every finished session leaves a **`handoff.md`** (task, status, files, tests, diff), so a person or another

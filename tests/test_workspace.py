@@ -130,3 +130,29 @@ def test_line_range_edits_replace_insert_and_refuse_bad_ranges(shop):
                 [{"start_line": 11, "end_line": 12, "new": "a"}, {"start_line": 12, "end_line": 13, "new": "b"}]):
         with pytest.raises(PatchError):
             ws.build_patch("p3", "shop/pricing.py", bad)
+
+
+def test_line_edits_at_the_end_of_a_file_without_final_newline():
+    from broucode.workspace import _apply_line_edits
+    assert _apply_line_edits("a\nb", [{"start_line": 3, "end_line": 2, "new": "c"}], "\n", "x") == "a\nb\nc"
+    assert _apply_line_edits("a\nb", [{"start_line": 2, "end_line": 2, "new": "c"}], "\n", "x") == "a\nc"
+    assert _apply_line_edits("a\r\nb", [{"start_line": 3, "end_line": 2, "new": "c\nd"}], "\r\n", "x") == "a\r\nb\r\nc\r\nd"
+
+
+def test_not_found_hint_names_the_concrete_mistake(shop):
+    ws = Workspace(shop)
+    remembered = ("    def test_explicit_discount():\n        assert discounted_price(200, 25) == 150\n\n"
+                  "    def test_no_discount():\n        assert discounted_price(100) == 90\n")
+    with pytest.raises(PatchError) as exc:
+        ws.build_patch("p1", "tests/test_pricing.py", [{"old": remembered, "new": remembered + "x = 1\n"}])
+    msg = str(exc.value)
+    assert "Closest line is 4: 'def test_explicit_discount():'" in msg
+    assert "indented 4 spaces; that line has 0" in msg and "not in the file at all: 'def test_no_discount():'" in msg
+    assert "quote only 1-3 lines" in msg
+
+
+def test_search_spreads_hits_across_files(shop):
+    (shop / "aaa_noise.py").write_text("".join(f"discount_{i} = {i}\n" for i in range(100)))   # sorts first, matches a lot
+    hits = Workspace(shop).search("discount", max_results=20)
+    files = {h.split(":")[0] for h in hits}
+    assert len(hits) == 20 and "shop/pricing.py" in files and "shop/cart.py" in files and len(files) >= 4

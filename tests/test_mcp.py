@@ -50,6 +50,7 @@ def test_agent_mcp_calls_need_approval_unless_allow_listed(shop):
     assert "echo: hi" in out[0] and "written" in out[1] and "Files changed on disk" in out[1]
     assert "has no tool 'nope'" in out[2] and "no MCP server 'other'" in out[3]
     assert asked == ['mcp notes/write_note {"text": "x"}'] and (shop / "NOTE.txt").read_text() == "x"
+    assert agent.session.data["stop_reason"].startswith("no reviewed edits; files were changed only by")
 
 
 def test_mcp_tool_hidden_without_servers(shop):

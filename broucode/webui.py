@@ -6,6 +6,7 @@ token embedded in the page (blocks cross-site requests from other websites).
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -16,12 +17,13 @@ import threading
 import time
 import urllib.parse
 import webbrowser
+from collections import Counter
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from .cli import PROJECT_ROOT, build_agent, git_init
+from .cli import FIXTURES_DIR, build_agent, git_init
 from .config import load_config, resolve_profile, resolve_runner_mode
 from .providers import OpenAICompatProvider, ProviderError, provider_from_profile
 from .session import Session, sessions_dir
@@ -30,6 +32,7 @@ from .workspace import Workspace, session_diff
 from .workspace import PathError
 
 PAGE = Path(__file__).with_name("ui.html")
+AVATAR = Path(__file__).with_name("assets") / "brou.webp"   # the BrouCode symbol, inlined so the page stays self-contained
 EXAMPLES = {
     "shop": "Fix the discount calculation so a zero-percent discount preserves the original price. "
             "Add a regression test and run the relevant tests.",
@@ -38,6 +41,10 @@ EXAMPLES = {
     "todo": "The overdue report lists tasks that are already completed. Completed tasks should never be reported as overdue.",
 }
 _TAG = re.compile(r"^\[([\w ]+)\]\s?(.*)$", re.S)
+
+
+def _avatar_uri() -> str:
+    return "data:image/webp;base64," + base64.b64encode(AVATAR.read_bytes()).decode() if AVATAR.is_file() else ""
 
 
 class Conversation:
@@ -247,6 +254,47 @@ class App:
         rows.sort(key=lambda r: -r["created"])
         return {"sessions": rows[:20]}
 
+    def wrapped(self, query: dict) -> dict:
+        """Totals over every saved session, for the Wrapped recap. Read-only."""
+        w = {"sessions": 0, "verified": 0, "planned": 0, "lines_added": 0, "lines_removed": 0, "tests_run": 0,
+             "tests_passed": 0, "model_calls": 0, "tokens": 0, "wall_s": 0.0, "cost_usd": 0.0, "edits": 0}
+        files, skills, repos, hours, tracks = Counter(), Counter(), Counter(), Counter(), []
+        for p in sessions_dir().glob("*/state.json"):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                c = d.get("counters", {})
+                w["sessions"] += 1
+                w["verified"] += d.get("status") == "verified"
+                w["planned"] += d.get("status") == "planned"
+                for t in d.get("tests", []):
+                    w["tests_run"] += 1
+                    w["tests_passed"] += bool(t.get("passed"))
+                w["model_calls"] += int(c.get("model_calls", 0))
+                w["tokens"] += int(c.get("prompt_tokens", 0)) + int(c.get("completion_tokens", 0))
+                w["wall_s"] += float(c.get("wall_s", 0))
+                w["cost_usd"] += float(c.get("cost_usd", 0))
+                for patch in d.get("patches", []):
+                    if patch.get("status") != "applied":
+                        continue
+                    w["edits"] += 1
+                    files[patch.get("path", "?")] += 1
+                    for line in patch.get("diff", "").splitlines():
+                        w["lines_added"] += line.startswith("+") and not line.startswith("+++")
+                        w["lines_removed"] += line.startswith("-") and not line.startswith("---")
+                repos[os.path.basename(d.get("repo_root", "").rstrip("/\\")) or "?"] += 1
+                hours[time.localtime(d.get("created", 0)).tm_hour] += 1
+                tracks.append({"title": d.get("task", "").split("\n")[0][:80], "status": d.get("status"),
+                               "wall_s": float(c.get("wall_s", 0)), "created": d.get("created", 0)})
+                for line in (p.parent / "trace.jsonl").read_text(encoding="utf-8").splitlines():
+                    if '"event": "skill"' in line:
+                        skills[json.loads(line).get("name", "?")] += 1
+            except (OSError, ValueError, TypeError, AttributeError):
+                continue
+        tracks.sort(key=lambda t: -t["created"])
+        return {**w, "top_files": files.most_common(5), "top_skills": skills.most_common(5),
+                "top_repos": repos.most_common(5), "hours": [hours[h] for h in range(24)], "tracks": tracks[:10],
+                "model": self.info.get("model", "")}
+
     def diff(self, query: dict) -> dict:
         if not self.conv or not self.conv.agent:
             return {"diff": ""}
@@ -315,7 +363,7 @@ class App:
         if name not in EXAMPLES:
             return 400, {"error": f"unknown demo repository {name!r}"}
         dest = Path(tempfile.mkdtemp(prefix=f"broucode-{name}-")) / name
-        shutil.copytree(PROJECT_ROOT / "fixtures" / name, dest, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+        shutil.copytree(FIXTURES_DIR / name, dest, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
         git_init(dest)
         return 200, {"repo": str(dest), "task": EXAMPLES[name]}
 
@@ -381,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "bad host"})
         path, _, query = self.path.partition("?")
         if path == "/":
-            html = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", self.app.token)
+            html = PAGE.read_text(encoding="utf-8").replace("__TOKEN__", self.app.token).replace("__BROU__", _avatar_uri())
             return self._send(200, html.encode(), "text/html; charset=utf-8")
         if path == "/api/state":
             params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
@@ -390,6 +438,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.app.health())
         params = {k: urllib.parse.unquote_plus(v) for k, v in (p.split("=", 1) for p in query.split("&") if "=" in p)}
         browse = {"/api/skills": self.app.skills, "/api/files": self.app.files, "/api/sessions": self.app.sessions,
+                  "/api/wrapped": self.app.wrapped,
                   "/api/diff": self.app.diff}
         if path in browse:
             return self._send(200, browse[path](params))

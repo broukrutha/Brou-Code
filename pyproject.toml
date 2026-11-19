@@ -17,10 +17,15 @@ dev = ["pytest>=7"]
 broucode = "broucode.cli:main"
 
 [tool.setuptools]
-packages = ["broucode"]
+packages = ["broucode", "broucode.fixtures"]
+package-dir = {"broucode.fixtures" = "fixtures"}   # the demo repositories ship inside the wheel
 
 [tool.setuptools.package-data]
-broucode = ["ui.html", "builtin_skills/*/SKILL.md"]
+broucode = ["ui.html", "builtin_skills/*/SKILL.md", "assets/*"]
+"broucode.fixtures" = ["**/*"]
+
+[tool.setuptools.exclude-package-data]
+"broucode.fixtures" = ["**/__pycache__/*", "**/*.pyc", "**/.pytest_cache/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

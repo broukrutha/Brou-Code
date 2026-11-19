@@ -66,6 +66,10 @@ the controller's full-suite verification, and hidden acceptance. It finishes in 
 | hard | 320 | 320 |
 | **all** | **1,114** | **1,114 (100%)** |
 
+Re-validated on 2026-11-19 after the regression-test rule and the search change: still **1,114 / 1,114**. The reference
+fixes change source files only, so every replay now also receives the two "add a test that fails on the old code"
+reminders before it finishes (6.6 model calls per run instead of 4.6). Acceptance is unaffected.
+
 `tests/test_bench_tasks.py` also checks, on every test run, that a fixed sample of generated tasks fails
 before the fix and passes with it. Raw rows: `bench/results/oracle-all-20261118.jsonl`.
 
@@ -95,7 +99,10 @@ What the traces show:
   measured at scale. It is the best-justified next improvement, and it is now implemented as the **`prove_fix`**
   option (variant `blocks+prove`, not yet measured with the real model): a new or changed test must *fail* on the
   original code and pass on the fix before BrouCode accepts "done". This is the fail-to-pass rule the large public
-  benchmarks use.
+  benchmarks use. **Since 2026-11-19 it is on automatically whenever the request asks for a regression test**
+  (all generated tasks do), and a fix that still is not proven after two reminders is reported under *unresolved*.
+  A real-world run showed why: the 4B model's discount "fix" was dead code, the visible suite stayed green, and
+  without this rule the result read *verified*.
 * **Feature tasks on 600–1,200-line apps do not fit a 300-second CPU budget** for a 4B model. Writing one patch of
   40–60 lines takes 1–3 minutes at 6 tokens per second.
 * **A benchmark defect, found by this run and fixed:** the three small-tier tasks had bug reports made from tests

@@ -12,6 +12,7 @@ and only says *done* when your tests pass.
 * **Builds big things in verified steps.** `broucode build "a photo-sharing backend with follows and a feed"` plans milestones, then builds and tests them one at a time, stopping at the first one that fails.
 * **Measured on 1,114 tasks.** BrouCode-1K: bug reports and features on Instagram-, Spotify- and Amazon-style apps, every task proven solvable end to end ([details](docs/benchmark-1k.md)).
 * **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so. With `prove_fix = true`, a bug fix also needs a test that fails on the old code and passes on the new.
+* **A retro mixtape look.** The web app boots like a record dropping onto a deck. The BrouCode symbol spins while it works and the tonearm drops. Results get a *VERIFIED* stamp, and **Wrapped** turns your sessions into a story and a mixtape-cover PNG. All motion is spring physics on the browser's native animation engine, with no libraries, and it switches off for reduced motion.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
 **New here? Read the visual guide: [docs/GUIDE.md](docs/GUIDE.md)** (5 minutes, diagrams, no jargon).
@@ -44,7 +45,7 @@ secret-looking variables removed, but they are not sandboxed.
 | Capability | Claude Code / Codex / OpenCode | BrouCode |
 |---|---|---|
 | Conversation in the terminal | `claude` / `codex` / `opencode` | `broucode` (follow-ups, `/diff`, `/undo`, `/plan`, `/skills`) |
-| Web or desktop UI | desktop apps | `broucode ui`: local web app, 3D motion, phone layout |
+| Web or desktop UI | desktop apps | `broucode ui`: local web app, retro mixtape theme, spring motion, phone layout, Wrapped recap |
 | Project instructions | `CLAUDE.md` / `AGENTS.md` | reads `BROUCODE.md`, `AGENTS.md`, `CLAUDE.md`; `/init` writes one |
 | Skills / custom commands | `SKILL.md`, slash commands | `SKILL.md` skills (same format), `/name` to run one, `/` palette |
 | Attach files | `@path` | `@path` and `@folder/` with autocomplete |
@@ -63,7 +64,7 @@ secret-looking variables removed, but they are not sandboxed.
 
 | | Command | What you get |
 |---|---|---|
-| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view; inline review of edits and commands (**1** apply · **2** reject · **Esc** stop); **Shift+Tab** Ask/Auto/Plan; `/` palette for skills and commands; `@` file autocomplete; sessions; undo; live tokens and cost. Demo repos built in. |
+| 🌌 Web app | `broucode ui [--repo C:\src\project]` | Conversation view; inline review of edits and commands (**1** apply · **2** reject · **Esc** stop); **Shift+Tab** Ask/Auto/Plan; `/` palette for skills and commands; `@` file autocomplete; sessions; undo; live tokens and cost; **Your BrouCode Wrapped** (`/wrapped`): a story recap of every session and a mixtape cover you can save as PNG. Demo repos built in. |
 | 💬 Terminal chat | `broucode` | The same conversation in PowerShell or the VS Code terminal: reply to continue; `@file`, `/skill …`, `/skills`, `/plan`, `/diff`, `/undo`, `/new`, `/exit`. |
 | ⚡ One shot | `broucode run "<task>" [--yes] [--plan] [--json]` | Prints the diff, tests and usage (or JSON). Exit code `0` = verified (or a plan with `--plan`). |
 | 🏗️ Project | `broucode build "<spec>" [--yes]` | Plans milestones (with the `build-app` skill), then builds and verifies each one; progress in `PLAN.md` in the session folder. In the web app: plan mode → **Build step by step**. |
@@ -79,6 +80,8 @@ secret-looking variables removed, but they are not sandboxed.
 | Light theme | Phone width |
 |---|---|
 | ![Light theme](docs/img/light.jpg) | <img src="docs/img/phone.jpg" width="260" alt="Phone layout"> |
+| **Wrapped: your sessions as a story** | **…ending in your mixtape cover** |
+| ![Wrapped](docs/img/wrapped.jpg) | <img src="docs/img/mixtape.jpg" width="360" alt="Mixtape cover"> |
 
 ## Skills
 
@@ -127,6 +130,18 @@ $env:OPENROUTER_API_KEY = "<your key>"     # never commit keys; config files hol
 broucode ui --profile openrouter --allow-remote
 ```
 
+## Release check (2026-11-19): dev → test → pre-prod → prod
+
+| Stage | What ran | Result |
+|---|---|---|
+| dev | the automated suite (scripted model) | **122 pass** |
+| test | all 1,114 BrouCode-1K tasks replayed through the real controller | **1,114 / 1,114** |
+| pre-prod | `pip wheel`, clean venv install, `broucode doctor` with the real 4B model | all 6 doctor checks pass (tool call 12 s, throwaway edit verified in 70 s). **Bug found and fixed:** the wheel shipped without the demo repositories, so `broucode fixture` and the web app's demo buttons crashed on a normal (non-editable) install |
+| prod: MCP | real 4B model, *"use the notes MCP server's write_note tool…"* | correct on the first try: 2 model calls, one `mcp_call`, file written |
+| prod: discount task | real 4B model, twice | run 1 stopped "going in circles": it quoted test code from memory (wrong indentation, a test name that doesn't exist). The not-found hint now names both mistakes. Run 2 read **verified** but the fix was dead code and no test was added. Requests that ask for a regression test now **enforce fail-to-pass**, and an unproven fix is reported as unresolved |
+| prod: BrouCode on BrouCode | real 4B model given a real bug in this repo (line-range insert at end of file) | **not finished.** After 17 minutes it had gone to `bench/generate.py` (which also has a function named `apply_edits`), edited the wrong file, and its test failed. Then the model server was killed by an out-of-memory event: I ran the test suite at the same time on this 15 GB machine. Root cause of the wrong turn: one broad search filled all 40 result slots with the first files alphabetically. Search results are now spread across files. Not re-run yet. |
+| UI | Chromium (Playwright): boot, intro, palette, review → apply → verified, Wrapped, Save image, Esc, reduced motion, phone | no console errors; no horizontal overflow at 390 px; **bugs found and fixed:** text showing through the palette, a frame-rate-dependent boot on slow machines, a stamp covering the title on phones, the verb roller losing its text clip |
+
 ## Status (measured 2026-11-18)
 
 | | |
@@ -136,7 +151,7 @@ broucode ui --profile openrouter --allow-remote
 | `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 110 (scripted model; no inference needed) |
+| Automated tests | 122 (scripted model; no inference needed) |
 | BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid) |
 | BrouCode-1K, real 4B model on CPU | stratified sample of 18: **2/18 accepted** (95% CI 3–33%). The main failure: 7/18 runs were "verified" (visible suite green) but the hidden tests still failed. That motivated the new `prove_fix` option (fail-to-pass). [details](docs/benchmark-1k.md) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |

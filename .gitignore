@@ -4,3 +4,4 @@ __pycache__/
 .broucode/
 bench/results/sessions/
 *.gguf
+build/

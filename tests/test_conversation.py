@@ -3,6 +3,7 @@ import builtins
 
 from broucode.agent import Budgets, Options
 from broucode.providers import OpenAICompatProvider
+from broucode.session import Session
 from tests.test_agent_integration import ADD_TEST, CART_FIX, READ_PRICING, TASK, make_agent, pricing
 
 FIX = {"tool": "propose_patch", "args": {"path": "shop/pricing.py", "edits": [
@@ -14,8 +15,9 @@ TESTS = {"tool": "run_tests", "args": {}}
 def test_follow_up_continues_same_session_with_fresh_budget(shop):
     script = [READ_PRICING, FIX, TESTS, FINISH,                                    # turn 1
               {"tool": "read_file", "args": {"path": "shop/cart.py"}}, CART_FIX, TESTS, FINISH]  # turn 2
-    agent = make_agent(shop, script, budgets=Budgets(max_model_calls=4))
-    first = agent.run(TASK)
+    task = "Fix the discount calculation so a zero-percent discount preserves the original price."
+    agent = make_agent(shop, script, budgets=Budgets(max_model_calls=4), session=Session.create(str(shop), task))
+    first = agent.run(task)
     assert first.status == "verified" and "shop/cart.py" not in first.diff
     second = agent.follow_up("Also fix the cart: a 0% item must keep its price.")
     assert second.status == "verified", second.stop_reason              # 4 more calls allowed in the new turn

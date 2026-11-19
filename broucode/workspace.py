@@ -200,7 +200,8 @@ class Workspace:
             rx = re.compile(pattern)
         except re.error:
             rx = re.compile(re.escape(pattern))
-        hits: list[str] = []
+        per_file: list[list[str]] = []
+        total = 0
         for f in self.list_files(glob=glob, limit=5000):
             try:
                 data = self.read_bytes(f)
@@ -208,12 +209,24 @@ class Workspace:
                 continue
             if b"\x00" in data[:4096]:
                 continue
-            for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-                if rx.search(line):
-                    hits.append(f"{f}:{n}: {line.strip()[:160]}")
-                    if len(hits) >= max_results:
-                        return hits
-        return hits
+            found = [f"{f}:{n}: {line.strip()[:160]}" for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1)
+                     if rx.search(line)]
+            if found:
+                per_file.append(found)
+                total += len(found)
+                if total >= max_results * 25:  # enough to choose from; don't read a huge repo for one search
+                    break
+        if total <= max_results:
+            return [h for found in per_file for h in found]
+        # too many: take them round-robin, so many files show up instead of every line of the first one
+        take = [0] * len(per_file)
+        picked = 0
+        while picked < max_results:
+            for i, found in enumerate(per_file):
+                if take[i] < len(found) and picked < max_results:
+                    take[i] += 1
+                    picked += 1
+        return [h for i, found in enumerate(per_file) for h in found[:take[i]]]
 
     # ---------------------------------------------------------------- patches
     def build_patch(self, patch_id: str, rel: str, edits: list[dict], create: bool = False) -> Patch:
@@ -352,6 +365,8 @@ def _apply_line_edits(text: str, edits: list[dict], newline: str, relp: str) -> 
         if newline == "\r\n":
             new_s = new_s.replace("\n", "\r\n")
         if b == len(lines) and lines and not lines[-1].endswith("\n") and new_s:
+            if a > b:                      # appending after a last line that has no line break: give it one
+                lines[-1] += newline
             new_s = new_s[:-len(newline)]  # keep a file that had no final newline that way
         lines[a - 1:b] = [new_s]
     return "".join(lines)
@@ -420,8 +435,18 @@ def _closest_hint(haystack: str, needle: str) -> str:
     match = difflib.get_close_matches(first, [l.strip() for l in lines], n=1, cutoff=0.6)
     if not match:
         return ""
-    idx = [l.strip() for l in lines].index(match[0]) + 1
-    return f" Closest line is {idx}: {match[0]!r}."
+    stripped = [l.strip() for l in lines]
+    idx = stripped.index(match[0]) + 1
+    hint = f" Closest line is {idx}: {match[0]!r}."
+    # small models usually quote from memory: name the concrete mistake and the safe way out
+    want = next(l for l in needle.splitlines() if l.strip())
+    pad_n, pad_f = len(want) - len(want.lstrip()), len(lines[idx - 1]) - len(lines[idx - 1].lstrip())
+    if pad_n != pad_f:
+        hint += f" Your quoted text is indented {pad_n} spaces; that line has {pad_f}."
+    invented = next((l.strip() for l in needle.splitlines() if l.strip() and l.strip() not in stripped), None)
+    if invented and invented != first:
+        hint += f" This quoted line is not in the file at all: {invented[:80]!r}."
+    return hint + " Safer: quote only 1-3 lines copied exactly from your latest read_file, and repeat them in the replacement around the new code."
 
 
 def session_diff(ws: Workspace, originals: dict[str, str | None]) -> str:

@@ -8,45 +8,63 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%23a78bfa'/%3E%3Cstop offset='1' stop-color='%230e7490'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='18' fill='url(%23g)'/%3E%3Cellipse cx='32' cy='32' rx='29' ry='10' fill='none' stroke='%2322d3ee' stroke-width='3' transform='rotate(-25 32 32)'/%3E%3C/svg%3E">
 <style>
 :root {
-  --bg0: #04040a; --bg1: #090914;
-  --glass: rgba(16, 16, 30, .56); --glass-hi: rgba(24, 24, 42, .84); --glass-lo: rgba(255, 255, 255, .028);
-  --stroke: rgba(255, 255, 255, .075); --stroke-hi: rgba(255, 255, 255, .15);
-  --ink: #efeeff; --ink-2: #b8b7d2; --ink-3: #7e7d9a;
-  --violet: #8b5cf6; --violet-2: #a78bfa; --cyan: #22d3ee; --pink: #f472b6;
-  --ok: #34d399; --warn: #fbbf24; --bad: #fb7185;
-  --add-bg: rgba(52, 211, 153, .11); --add-ink: #a7f3d0; --del-bg: rgba(251, 113, 133, .11); --del-ink: #fecdd3;
-  --code: rgba(0, 0, 0, .36); --code-ink: #dcdbf2; --gutter: #5d5c78;
-  --shadow: 0 24px 70px -24px rgba(0, 0, 0, .75), 0 2px 8px rgba(0, 0, 0, .35);
-  --glow: 0 0 0 1px rgba(139, 92, 246, .38), 0 12px 44px -10px rgba(139, 92, 246, .6);
+  --bg0: #0a0312; --bg1: #1c0832;
+  --glass: rgba(32, 10, 52, .58); --glass-hi: rgba(40, 14, 64, .9); --glass-lo: rgba(255, 255, 255, .035);
+  --stroke: rgba(255, 140, 210, .14); --stroke-hi: rgba(255, 160, 220, .28);
+  --ink: #fff3e8; --ink-2: #e0c8e8; --ink-3: #a487b6;
+  --violet: #ff2e88; --violet-2: #ff7ac4; --cyan: #2de2e6; --pink: #ff8a3d; --gold: #ffd23f;
+  --ok: #4ef0a0; --warn: #ffd23f; --bad: #ff4d6d;
+  --add-bg: rgba(78, 240, 160, .11); --add-ink: #b6f7d6; --del-bg: rgba(255, 77, 109, .12); --del-ink: #ffc9d3;
+  --code: rgba(6, 0, 14, .5); --code-ink: #f2e4f6; --gutter: #6f5684;
+  --shadow: 0 24px 70px -24px rgba(0, 0, 0, .8), 0 2px 8px rgba(0, 0, 0, .4);
+  --hard: 6px 6px 0 rgba(255, 46, 136, .5);
+  --glow: 0 0 0 1px rgba(255, 46, 136, .45), 0 12px 44px -10px rgba(255, 46, 136, .6);
   --font: -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
   --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, "SF Mono", Consolas, Menlo, monospace;
+  --display: "Arial Black", "Inter Display", "Segoe UI Black", Impact, system-ui, sans-serif;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #ffe6f4 40%, #6b3a7d 50%, #fff4dc 55%, #ffb0d8 80%, #ffffff 100%);
+  --sunset: linear-gradient(180deg, #ffe66d 0%, #ffb347 35%, #ff5e7e 65%, #c21c8d 100%);
   --ease: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
-  --space-ink: 167, 139, 250; --space-ink-2: 34, 211, 238; --solid: rgba(17, 17, 31, .97);
+  --space-ink: 255, 46, 136; --space-ink-2: 45, 226, 230; --solid: rgb(28, 9, 46);
+  --brou: none; --face: var(--brou) center 22% / 132% no-repeat, radial-gradient(circle at 50% 35%, #ffe66d, #ff8a3d 40%, #ff2e88 70%, #6a1b9a);
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg0: #e8eaf7; --bg1: #f6f7fd;
-    --glass: rgba(255, 255, 255, .6); --glass-hi: rgba(255, 255, 255, .9); --glass-lo: rgba(255, 255, 255, .45);
-    --stroke: rgba(30, 27, 75, .09); --stroke-hi: rgba(30, 27, 75, .16);
-    --ink: #15132b; --ink-2: #4a4868; --ink-3: #7b7996;
-    --violet: #6d4aff; --violet-2: #7c5cff; --cyan: #0891b2; --pink: #db2777;
-    --ok: #059669; --warn: #b45309; --bad: #e11d48;
-    --add-bg: #dff6ea; --add-ink: #065f46; --del-bg: #fde6ea; --del-ink: #9f1239;
-    --code: rgba(255, 255, 255, .74); --code-ink: #23213d; --gutter: #a3a1bd;
-    --shadow: 0 22px 52px -26px rgba(40, 30, 120, .36), 0 2px 6px rgba(40, 30, 120, .08);
-    --glow: 0 0 0 1px rgba(109, 74, 255, .3), 0 10px 36px -12px rgba(109, 74, 255, .45);
-    --space-ink: 109, 74, 255; --space-ink-2: 8, 145, 178; --solid: rgba(255, 255, 255, .97);
+    --bg0: #f6d7c3; --bg1: #fff3e6;
+    --glass: rgba(255, 248, 238, .72); --glass-hi: rgba(255, 251, 245, .94); --glass-lo: rgba(255, 255, 255, .5);
+    --stroke: rgba(46, 12, 64, .13); --stroke-hi: rgba(46, 12, 64, .24);
+    --ink: #2a0b3d; --ink-2: #5a3a6e; --ink-3: #8a6f99;
+    --violet: #e0156f; --violet-2: #c2185b; --cyan: #0b8f99; --pink: #e8641a; --gold: #b07800;
+    --ok: #0b8a55; --warn: #a86500; --bad: #d61f45;
+    --add-bg: #dcf5e7; --add-ink: #0b5a37; --del-bg: #fde3e8; --del-ink: #8f1230;
+    --code: rgba(255, 255, 255, .8); --code-ink: #2a0b3d; --gutter: #b49cc0;
+    --shadow: 0 22px 52px -26px rgba(90, 20, 80, .35), 0 2px 6px rgba(90, 20, 80, .08);
+    --hard: 5px 5px 0 rgba(42, 11, 61, .85);
+    --glow: 0 0 0 1px rgba(224, 21, 111, .35), 0 10px 36px -12px rgba(224, 21, 111, .45);
+    --chrome: linear-gradient(180deg, #3b0f55 0%, #7a1f78 45%, #e0156f 55%, #ff7a2f 100%);
+    --space-ink: 224, 21, 111; --space-ink-2: 11, 143, 153; --solid: #fffaf3;
   }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
   margin: 0; color: var(--ink); font: 14.5px/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden;
-  background: radial-gradient(1200px 700px at 12% -10%, rgba(139, 92, 246, .2), transparent 60%),
-              radial-gradient(900px 600px at 100% 0%, rgba(34, 211, 238, .12), transparent 60%),
-              linear-gradient(180deg, var(--bg1), var(--bg0));
+  background: radial-gradient(1100px 520px at 58% 104%, rgba(255, 120, 60, .3), transparent 62%),
+              radial-gradient(1000px 640px at 8% -12%, rgba(255, 46, 136, .2), transparent 60%),
+              radial-gradient(900px 600px at 100% 0%, rgba(45, 226, 230, .1), transparent 60%),
+              linear-gradient(180deg, var(--bg1), var(--bg0) 72%);
   background-attachment: fixed;
 }
+body::after { content: ""; position: fixed; inset: 0; z-index: 85; pointer-events: none; opacity: .5; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); }
+body::before { content: ""; position: fixed; left: 0; right: 0; top: -22vh; height: 20vh; z-index: 85; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .035) 50%, transparent); animation: vhs 11s linear infinite; }
+@keyframes vhs { to { transform: translateY(150vh); } }
+@media (prefers-color-scheme: light) { body::after { opacity: .22; } }
+.deck::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; border-radius: 50%; background: var(--sunset); transform: translate(-50%, -54%); opacity: .9;
+  filter: drop-shadow(0 0 70px rgba(255, 94, 126, .55));
+  -webkit-mask: linear-gradient(180deg, #000 0 50%, transparent 50% 53%, #000 53% 59%, transparent 59% 63%, #000 63% 68%, transparent 68% 73%, #000 73% 77%, transparent 77% 83%, #000 83% 86%, transparent 86% 93%, #000 93%);
+          mask: linear-gradient(180deg, #000 0 50%, transparent 50% 53%, #000 53% 59%, transparent 59% 63%, #000 63% 68%, transparent 68% 73%, #000 73% 77%, transparent 77% 83%, #000 83% 86%, transparent 86% 93%, #000 93%); }
+body.busy .deck::before { animation: sunpulse 1.6s ease-in-out infinite; }
+@keyframes sunpulse { 50% { filter: drop-shadow(0 0 110px rgba(255, 94, 126, .85)) brightness(1.12); } }
 #nebula, #space, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #nebula { z-index: 0; } #space { z-index: 0; } #fx { z-index: 60; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -74,24 +92,20 @@ svg { flex: none; }
 .dock { padding: 0 24px 18px; }
 .dock-inner { max-width: 880px; margin: 0 auto; }
 
-/* ---------- brand + small CSS orb ---------- */
+/* ---------- the BrouCode symbol: portrait on a record ---------- */
 .brand { display: flex; align-items: center; gap: 12px; padding: 4px 4px 2px; }
-.brand b { display: block; font-size: 17px; letter-spacing: -.02em; background: linear-gradient(120deg, var(--ink) 30%, var(--violet-2) 70%, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.brand span { display: block; font-size: 12px; color: var(--ink-3); }
-.orb { --s: 40px; position: relative; width: var(--s); height: var(--s); transform-style: preserve-3d; perspective: 400px; flex: none; }
-.orb .core { position: absolute; inset: 22%; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0, #e9d5ff 12%, var(--violet-2) 34%, #4c1d95 70%, #0e7490 100%); box-shadow: 0 0 calc(var(--s) * .35) rgba(139, 92, 246, .65), inset -4px -6px 12px rgba(0, 0, 0, .35); animation: breathe 4.5s ease-in-out infinite; }
-.orb .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(var(--space-ink-2), .75); box-shadow: 0 0 10px rgba(var(--space-ink-2), .35); }
-.orb .r1 { animation: spin1 9s linear infinite; }
-.orb .r2 { border-color: rgba(var(--space-ink), .8); box-shadow: 0 0 10px rgba(var(--space-ink), .4); animation: spin2 12s linear infinite; }
-.orb .r3 { inset: 9%; border-color: rgba(244, 114, 182, .55); box-shadow: none; animation: spin3 15s linear infinite; }
-@keyframes spin1 { from { transform: rotateX(72deg) rotateZ(0); } to { transform: rotateX(72deg) rotateZ(360deg); } }
-@keyframes spin2 { from { transform: rotateY(68deg) rotateZ(0); } to { transform: rotateY(68deg) rotateZ(-360deg); } }
-@keyframes spin3 { from { transform: rotateX(55deg) rotateY(35deg) rotateZ(0); } to { transform: rotateX(55deg) rotateY(35deg) rotateZ(360deg); } }
-@keyframes breathe { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.06); filter: brightness(1.15); } }
-body.busy .orb .r1 { animation-duration: 2.2s; } body.busy .orb .r2 { animation-duration: 3s; } body.busy .orb .r3 { animation-duration: 3.8s; }
-body.busy .orb .core { animation-duration: 1.4s; }
-body.await .orb .core { background: radial-gradient(circle at 34% 30%, #fff 0, #fef3c7 14%, #fbbf24 40%, #92400e 80%); box-shadow: 0 0 calc(var(--s) * .4) rgba(251, 191, 36, .6); }
-.orb.xs { --s: 26px; }
+.brand b { display: block; font: italic 900 19px/1.05 var(--display); letter-spacing: .01em; text-transform: uppercase; background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(2px 2px 0 rgba(255, 46, 136, .85)) drop-shadow(-1px -1px 0 rgba(45, 226, 230, .6)); }
+.brand span { display: block; font: 600 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 3px; }
+.badge { --s: 48px; position: relative; width: var(--s); height: var(--s); flex: none; }
+.badge .grooves, .disc { border-radius: 50%; background: radial-gradient(circle, transparent 0 30%, rgba(255, 255, 255, .06) 30.5%, transparent 32%), repeating-radial-gradient(circle, #19161f 0 1.5px, #0b0a10 1.5px 3.2px); }
+.badge .grooves { position: absolute; inset: -5px; animation: spin 6s linear infinite; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .8); }
+.badge .face, .av, .label { border-radius: 50%; background: var(--face); box-shadow: 0 0 0 2.5px var(--gold), 0 0 0 4.5px #0b0a10; }
+.badge .face { position: absolute; inset: 4px; }
+body.busy .badge .grooves { animation-duration: 1.4s; }
+body.await .badge .face { box-shadow: 0 0 0 2.5px var(--gold), 0 0 0 4.5px #0b0a10, 0 0 22px 4px rgba(255, 210, 63, .7); }
+.av { width: 30px; height: 30px; flex: none; margin: 2px 2px 0 0; }
+body.busy .thread > .msg.bot:last-child .av { animation: spin 2.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- sidebar ---------- */
 .btn-new { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--stroke-hi); background: linear-gradient(180deg, var(--glass-lo), transparent); font-weight: 600; transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s; }
@@ -99,20 +113,20 @@ body.await .orb .core { background: radial-gradient(circle at 34% 30%, #fff 0, #
 .sec-h { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 4px 8px; }
 .sec-h span { font-weight: 600; letter-spacing: 0; text-transform: none; }
 .field { width: 100%; font: 12.5px var(--mono); color: var(--ink); padding: 9px 11px; border-radius: 10px; background: var(--code); border: 1px solid var(--stroke); transition: border-color .2s, box-shadow .2s; }
-.field:focus { outline: none; border-color: var(--violet-2); box-shadow: 0 0 0 3px rgba(139, 92, 246, .2); }
+.field:focus { outline: none; border-color: var(--violet-2); box-shadow: 0 0 0 3px rgba(255, 46, 136, .2); }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .li { display: flex; gap: 10px; align-items: center; width: 100%; min-width: 0; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: transparent; transition: background .2s, border-color .2s, transform .25s var(--ease); }
 .li:hover { background: var(--glass-lo); border-color: var(--stroke); transform: translateX(2px); }
-.li .dico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; flex: none; background: linear-gradient(135deg, rgba(139, 92, 246, .25), rgba(34, 211, 238, .18)); color: var(--violet-2); }
+.li .dico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; flex: none; background: linear-gradient(135deg, rgba(255, 46, 136, .25), rgba(45, 226, 230, .18)); color: var(--violet-2); }
 .li .tx { min-width: 0; }
 .li b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .li span { display: block; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.li.current { border-color: rgba(139, 92, 246, .35); background: rgba(139, 92, 246, .08); }
+.li.current { border-color: rgba(255, 46, 136, .35); background: rgba(255, 46, 136, .08); }
 .li .st { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--ink-3); }
 .li .st.verified { background: var(--ok); } .li .st.bad { background: var(--bad); } .li .st.planned { background: var(--violet-2); }
 .skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .skill { font: 600 12px var(--font); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass-lo); color: var(--ink-2); transition: all .2s var(--ease); }
-.skill:hover { color: var(--ink); border-color: rgba(139, 92, 246, .5); box-shadow: 0 6px 18px -8px rgba(139, 92, 246, .7); transform: translateY(-1px); }
+.skill:hover { color: var(--ink); border-color: rgba(255, 46, 136, .5); box-shadow: 0 6px 18px -8px rgba(255, 46, 136, .7); transform: translateY(-1px); }
 .grow { flex: 1; }
 .model-card { padding: 12px; border-radius: 12px; background: var(--glass-lo); border: 1px solid var(--stroke); }
 .model-card .row { display: flex; gap: 8px; align-items: center; min-width: 0; }
@@ -128,39 +142,59 @@ body.await .orb .core { background: radial-gradient(circle at 34% 30%, #fff 0, #
 .icon-btn { display: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--glass); }
 .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--stroke); color: var(--ink-2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: color .3s, border-color .3s; }
 .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.pill.working { color: var(--cyan); border-color: rgba(34, 211, 238, .35); } .pill.working::before { animation: blink 1s ease-in-out infinite; }
+.pill.working { color: var(--cyan); border-color: rgba(45, 226, 230, .35); } .pill.working::before { animation: blink 1s ease-in-out infinite; }
 .pill.await { color: var(--warn); border-color: rgba(251, 191, 36, .45); } .pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, .45); }
-.pill.bad { color: var(--bad); border-color: rgba(251, 113, 133, .45); } .pill.plan { color: var(--violet-2); border-color: rgba(139, 92, 246, .45); }
+.pill.bad { color: var(--bad); border-color: rgba(251, 113, 133, .45); } .pill.plan { color: var(--violet-2); border-color: rgba(255, 46, 136, .45); }
 @keyframes blink { 50% { opacity: .25; } }
 
 /* ---------- hero ---------- */
 .hero { text-align: center; padding: 2vh 0 6px; }
-.hero-orb { display: block; width: 300px; height: 300px; margin: -10px auto -6px; }
-.hero h1 { margin: 0 0 10px; font-size: clamp(30px, 4.2vw, 46px); letter-spacing: -.04em; line-height: 1.08; }
-.hero h1 .w { display: inline-block; background: linear-gradient(120deg, var(--ink) 10%, var(--violet-2) 55%, var(--cyan) 95%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: wordIn .9s var(--ease) both, sweep 7s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms), calc(1s + var(--i) * 120ms); }
-@keyframes wordIn { from { opacity: 0; transform: translateY(18px) rotateX(-40deg); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+.deck { position: relative; isolation: isolate; width: 236px; height: 236px; margin: 46px auto 34px; perspective: 900px; }
+.vinyl { position: absolute; inset: 0; border-radius: 50%; transform: rotateX(var(--vx, 0deg)) rotateY(var(--vy, 0deg)); transform-style: preserve-3d;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .05), 0 34px 60px -24px rgba(0, 0, 0, .95), 0 0 90px -12px rgba(255, 46, 136, .55); }
+.disc { position: absolute; inset: 0; animation: spin 7s linear infinite; }
+body.busy .disc { animation-duration: 1.6s; }
+.label { position: absolute; inset: 26%; }
+.label::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #0b0a10; box-shadow: 0 0 0 2px var(--gold); }
+.vinyl::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: conic-gradient(from 25deg, transparent 0 8%, rgba(255, 255, 255, .2) 13%, transparent 19% 50%, rgba(255, 255, 255, .13) 63%, transparent 69%); }
+.arm { position: absolute; right: -38px; top: -14px; width: 8px; height: 196px; border-radius: 4px; transform-origin: 50% 14px; transform: rotate(-9deg); transition: transform 1.1s var(--spring);
+  background: linear-gradient(90deg, #77748a, #f4f2fb 45%, #8d8aa2); box-shadow: 3px 6px 10px rgba(0, 0, 0, .5); }
+.arm::before { content: ""; position: absolute; left: 50%; top: 0; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c4, var(--gold) 45%, #8a5a00); box-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
+.arm::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 20px; height: 32px; margin-left: -10px; border-radius: 4px; background: linear-gradient(#2a2733, #0e0d12); border: 2px solid var(--gold); transform: rotate(-14deg); }
+body.busy .arm, body.await .arm { transform: rotate(19deg); }
+.hero h1 { margin: 0 0 12px; font: 900 clamp(32px, 4.8vw, 56px)/1.02 var(--display); letter-spacing: -.01em; text-transform: uppercase; }
+.hero h1 .w { display: inline-block; background: var(--chrome); background-size: 100% 220%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 rgba(255, 46, 136, .9)) drop-shadow(-2px -2px 0 rgba(45, 226, 230, .7));
+  animation: glint 6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 140ms); transform-origin: 50% 80%; }
+.hero h1 .roller .w { background-image: linear-gradient(180deg, #fff7c2, var(--gold) 46%, #ff8a3d 56%, #ff2e88); background-size: 100% 100%; animation: none; }
+@keyframes glint { 0%, 100% { background-position: 50% 0; } 50% { background-position: 50% 100%; } }
+.hero h1 { perspective: 600px; }
+.roller { display: inline-block; position: relative; overflow: hidden; vertical-align: bottom; padding: 0 .04em .12em; margin: 0 -.04em -.12em; }
+.roller .w { white-space: nowrap; }
 @keyframes sweep { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
-.hero p { margin: 0 auto 26px; max-width: 600px; color: var(--ink-2); font-size: 15.5px; animation: fadeUp .9s .45s var(--ease) both; }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: -12px 0 24px; animation: fadeUp .9s .6s var(--ease) both; }
-.chip-k { font-size: 12px; color: var(--ink-3); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass-lo); }
+.hero p { margin: 0 auto 26px; max-width: 600px; color: var(--ink-2); font-size: 15.5px; }
+.chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: -12px 0 24px; }
+.chip-k { font: 700 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding: 5px 10px; border-radius: 6px; border: 1.5px solid var(--stroke-hi); background: var(--glass); box-shadow: 3px 3px 0 rgba(255, 46, 136, .35); }
 .chip-k b { color: var(--ink-2); font-weight: 650; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .sugg { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--stroke); background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--shadow); overflow: hidden;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; animation: fadeUp .8s var(--ease) both; animation-delay: calc(.7s + var(--i) * .1s); }
-.sugg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(139, 92, 246, .18), transparent 45%); opacity: 0; transition: opacity .35s; pointer-events: none; }
-.sugg:hover { box-shadow: var(--glow); border-color: transparent; } .sugg:hover::after { opacity: 1; }
-.sugg .tag { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--violet-2); }
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
+.sugg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 46, 136, .18), transparent 45%); opacity: 0; transition: opacity .35s; pointer-events: none; }
+.sugg { border-width: 1.5px; border-color: var(--stroke-hi); box-shadow: var(--hard), var(--shadow); }
+.sugg:hover { box-shadow: 9px 9px 0 rgba(255, 46, 136, .6), var(--glow); border-color: transparent; } .sugg:hover::after { opacity: 1; }
+.sugg .tag { font: 900 11px var(--display); letter-spacing: .14em; text-transform: uppercase; color: #1a0526; background: var(--sunset); padding: 3px 8px; border-radius: 4px; }
 .sugg b { display: block; margin: 6px 0 4px; font-size: 14.5px; }
 .sugg span { display: block; font-size: 12.8px; color: var(--ink-3); }
 
 /* ---------- transcript ---------- */
-.anim { animation: rise .55s var(--ease) both; transform-origin: 50% 0; }
-@keyframes rise { from { opacity: 0; transform: translateY(16px) rotateX(-14deg) scale(.985); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.split { display: inline-block; white-space: pre; }
+.thread > .card, .thread > .step { transform-origin: 50% 0; }
+.msg.user .bubble { transform-origin: 100% 100%; } .msg.bot .bubble { transform-origin: 0 0; }
 .msg { display: flex; gap: 12px; align-items: flex-start; }
 .msg.user { justify-content: flex-end; margin-top: 10px; }
-.msg.user .bubble { max-width: 78%; padding: 11px 15px; border-radius: 18px 18px 6px 18px; white-space: pre-wrap; word-break: break-word; background: linear-gradient(135deg, rgba(139, 92, 246, .92), rgba(76, 29, 149, .92)); color: #fff; box-shadow: 0 12px 30px -12px rgba(109, 40, 217, .7); }
+.msg.user .bubble { max-width: 78%; padding: 11px 15px; border-radius: 18px 18px 6px 18px; white-space: pre-wrap; word-break: break-word; background: linear-gradient(135deg, #ff2e88, #8e24d6); color: #fff; box-shadow: 4px 4px 0 rgba(45, 226, 230, .55), 0 12px 30px -12px rgba(255, 46, 136, .7); }
 .msg.user .mode-tag { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
 .msg.bot .bubble { padding: 10px 14px; border-radius: 6px 18px 18px 18px; background: var(--glass); border: 1px solid var(--stroke); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); white-space: pre-wrap; word-break: break-word; }
 .step { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 10px; min-width: 0; color: var(--ink-2); font-size: 13.5px; transition: background .2s; }
@@ -175,7 +209,7 @@ body.busy .thread > .step:last-child .ico::after { content: ""; position: absolu
 .chip { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .02em; white-space: nowrap; }
 .chip.pass { color: var(--ok); background: rgba(52, 211, 153, .12); } .chip.fail { color: var(--bad); background: rgba(251, 113, 133, .13); }
 .chip.wait { color: var(--warn); background: rgba(251, 191, 36, .13); } .chip.muted { color: var(--ink-3); background: var(--glass-lo); }
-.card { border-radius: 16px; border: 1px solid var(--stroke); background: var(--glass); box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); overflow: hidden; }
+.card { border-radius: 16px; border: 1.5px solid var(--stroke-hi); background: var(--glass); box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); overflow: hidden; }
 .card-h { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--stroke); min-width: 0; }
 .card-h .ico { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--stroke); color: var(--violet-2); flex: none; }
 .card-h code { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -189,7 +223,7 @@ body.busy .thread > .step:last-child .ico::after { content: ""; position: absolu
 .diff .sg { color: var(--gutter); user-select: none; text-align: center; padding: 0; }
 .diff .add { background: var(--add-bg); color: var(--add-ink); } .diff .add .sg { color: var(--ok); }
 .diff .del { background: var(--del-bg); color: var(--del-ink); } .diff .del .sg { color: var(--bad); }
-.diff .hunk { color: var(--violet-2); background: rgba(139, 92, 246, .08); grid-template-columns: 1fr; }
+.diff .hunk { color: var(--violet-2); background: rgba(255, 46, 136, .08); grid-template-columns: 1fr; }
 .diff .file { color: var(--ink); font-weight: 700; grid-template-columns: 1fr; padding-top: 6px; }
 .term { font: 12.5px/1.6 var(--mono); background: var(--code); color: var(--code-ink); padding: 10px 14px; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; }
 .term .ps { color: var(--cyan); user-select: none; }
@@ -198,9 +232,10 @@ details.out summary::-webkit-details-marker { display: none; }
 .perm { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 14px; border-top: 1px solid rgba(251, 191, 36, .3); background: linear-gradient(180deg, rgba(251, 191, 36, .08), rgba(251, 191, 36, .02)); }
 .perm .q { font-weight: 650; margin-right: auto; }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--stroke-hi); background: var(--glass-hi); font-weight: 600; font-size: 13.5px; transition: transform .2s var(--ease), box-shadow .2s, background .2s; }
-.btn:hover { transform: translateY(-1px); } .btn:active { transform: scale(.97); }
-.btn.go { color: #04130c; background: linear-gradient(135deg, #6ee7b7, #34d399); border-color: transparent; box-shadow: 0 8px 24px -10px rgba(52, 211, 153, .8); }
-.btn.violet { color: #fff; background: linear-gradient(135deg, var(--violet), #4f46e5); border-color: transparent; box-shadow: 0 8px 24px -10px rgba(139, 92, 246, .9); }
+.btn { box-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(0, 0, 0, .45); } .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(0, 0, 0, .45); }
+.btn.go { color: #2a0b00; background: linear-gradient(135deg, #fff1a1, var(--gold) 40%, #ff9f2e); border-color: transparent; box-shadow: 4px 4px 0 #ff2e88; font-weight: 800; }
+.btn.violet { color: #fff; background: linear-gradient(135deg, #ff2e88, #8e24d6); border-color: transparent; box-shadow: 4px 4px 0 var(--cyan); font-weight: 800; }
 .btn.stop { color: var(--bad); }
 .btn kbd { font: 600 11px var(--mono); padding: 0 5px; border-radius: 5px; border: 1px solid currentColor; opacity: .7; }
 
@@ -216,8 +251,12 @@ details.out summary::-webkit-details-marker { display: none; }
 .ok .r-icon { background: linear-gradient(135deg, #34d399, #059669); box-shadow: 0 10px 28px -10px rgba(52, 211, 153, .9); }
 .bad .r-icon { background: linear-gradient(135deg, #fb7185, #be123c); box-shadow: 0 10px 28px -10px rgba(251, 113, 133, .9); }
 .neutral .r-icon { background: linear-gradient(135deg, #8b8aa6, #4b4a63); }
-.plan .r-icon { background: linear-gradient(135deg, #a78bfa, #4f46e5); box-shadow: 0 10px 28px -10px rgba(139, 92, 246, .9); }
-.r-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.plan .r-icon { background: linear-gradient(135deg, #a78bfa, #4f46e5); box-shadow: 0 10px 28px -10px rgba(255, 46, 136, .9); }
+.r-title { font: 900 17px var(--display); letter-spacing: .01em; text-transform: uppercase; }
+.stamp { position: absolute; top: 16px; right: 18px; padding: 6px 14px 5px; font: 900 22px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--ok); border: 3.5px double currentColor; border-radius: 8px;
+  transform: rotate(-9deg); opacity: .92; pointer-events: none; text-shadow: 0 0 18px currentColor; }
+.stamp.plan { color: var(--violet-2); }
+.ok .r-icon { background: linear-gradient(135deg, #8ff5c4, #10b981); box-shadow: 4px 4px 0 #0b0a10; }
 .r-sub { color: var(--ink-3); font-size: 13px; }
 .r-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 16px 0 12px; }
 .r-stat { padding: 9px 10px; border-radius: 12px; background: var(--glass-lo); border: 1px solid var(--stroke); }
@@ -241,24 +280,29 @@ details.r-diff[open] summary::before { transform: rotate(90deg); }
 
 /* ---------- dock ---------- */
 .status { display: flex; align-items: center; gap: 10px; margin: 0 6px 10px; font-size: 13px; color: var(--ink-2); min-width: 0; }
-.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(139, 92, 246, .25); border-top-color: var(--violet-2); animation: rot .8s linear infinite; flex: none; }
-@keyframes rot { to { transform: rotate(360deg); } }
+.mini { width: 20px; height: 20px; flex: none; border-radius: 50%; background: radial-gradient(circle, #0b0a10 0 12%, transparent 13%), var(--face); box-shadow: 0 0 0 2px #0b0a10, 0 0 0 3.5px var(--gold); animation: spin 1.1s linear infinite; }
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 15px; flex: none; }
+.eq i { width: 3px; height: 100%; border-radius: 2px; background: linear-gradient(var(--gold), var(--violet)); transform-origin: 50% 100%; animation: eq .8s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-duration: .62s; animation-delay: -.2s; } .eq i:nth-child(3) { animation-duration: .9s; animation-delay: -.5s; }
+.eq i:nth-child(4) { animation-duration: .55s; animation-delay: -.1s; } .eq i:nth-child(5) { animation-duration: .75s; animation-delay: -.35s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.22); } 50% { transform: scaleY(1); } }
+body.await .eq i, body.await .mini { animation-play-state: paused; }
 .shimmer { font-weight: 650; background: linear-gradient(90deg, var(--ink-2) 0%, var(--ink) 40%, var(--cyan) 50%, var(--ink) 60%, var(--ink-2) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 2.2s linear infinite; white-space: nowrap; }
 @keyframes sheen { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 .status .meta { color: var(--ink-3); font: 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.composer { position: relative; border-radius: 20px; padding: 12px 12px 10px 16px; background: var(--glass-hi); border: 1px solid var(--stroke-hi); box-shadow: var(--shadow); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); transition: box-shadow .3s var(--ease), border-color .3s; }
+.composer { position: relative; border-radius: 20px; padding: 12px 12px 10px 16px; background: var(--glass-hi); border: 1.5px solid var(--stroke-hi); box-shadow: var(--hard), var(--shadow); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); transition: box-shadow .3s var(--ease), border-color .3s; }
 .composer::before { opacity: 0; transition: opacity .4s; animation-duration: 3.5s; }
 .composer:focus-within::before, body.busy .composer::before { opacity: 1; }
 body.busy .composer::before { animation-duration: 1.4s; }
-.composer:focus-within { box-shadow: var(--glow), var(--shadow); border-color: transparent; }
+.composer:focus-within { box-shadow: var(--hard), var(--glow), var(--shadow); border-color: transparent; }
 .composer textarea { width: 100%; border: 0; outline: none; resize: none; background: transparent; color: var(--ink); font: 15px/1.5 var(--font); min-height: 26px; max-height: 220px; padding: 4px 0; }
 .composer textarea::placeholder { color: var(--ink-3); }
 .cbar { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .mode { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--stroke-hi); background: transparent; font-size: 12.5px; font-weight: 600; color: var(--ink-2); transition: all .3s var(--ease); white-space: nowrap; }
 .mode.auto { color: var(--warn); border-color: rgba(251, 191, 36, .5); background: rgba(251, 191, 36, .08); }
-.mode.plan { color: var(--violet-2); border-color: rgba(139, 92, 246, .55); background: rgba(139, 92, 246, .1); }
+.mode.plan { color: var(--violet-2); border-color: rgba(255, 46, 136, .55); background: rgba(255, 46, 136, .1); }
 .cbar .hint { font-size: 12px; color: var(--ink-3); margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.send { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; border: 0; flex: none; margin-left: auto; background: linear-gradient(135deg, var(--violet), var(--cyan)); color: #fff; box-shadow: 0 10px 24px -10px rgba(139, 92, 246, .9); transition: transform .25s var(--spring), filter .2s; }
+.send { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; border: 0; flex: none; margin-left: auto; background: linear-gradient(135deg, var(--violet), var(--cyan)); color: #fff; box-shadow: 0 10px 24px -10px rgba(255, 46, 136, .9); transition: transform .25s var(--spring), scale .35s var(--spring), filter .2s; }
 .send:hover { filter: brightness(1.12); }
 .send.stop { background: linear-gradient(135deg, #fb7185, #e11d48); }
 .err { min-height: 18px; margin: 6px 8px 0; font-size: 13px; color: var(--bad); }
@@ -267,12 +311,77 @@ body.busy .composer::before { animation-duration: 1.4s; }
 .palette { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 10px); z-index: 20; padding: 6px; border-radius: 16px; background: var(--solid); border: 1px solid var(--stroke-hi); box-shadow: var(--shadow); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); max-height: 320px; overflow-y: auto; transform-origin: 50% 100%; animation: palIn .22s var(--ease) both; }
 @keyframes palIn { from { opacity: 0; transform: translateY(8px) scale(.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 .pal-h { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 8px 10px 4px; }
-.pal-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 0; background: transparent; min-width: 0; }
-.pal-item .pico { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; flex: none; background: linear-gradient(135deg, rgba(139, 92, 246, .22), rgba(34, 211, 238, .16)); color: var(--violet-2); }
+.pal-hl { position: absolute; left: 6px; right: 6px; top: 0; height: 0; border-radius: 10px; pointer-events: none; background: linear-gradient(90deg, rgba(255, 46, 136, .24), rgba(45, 226, 230, .09)); box-shadow: inset 0 0 0 1px rgba(255, 46, 136, .28); transition: transform .42s var(--spring), height .42s var(--spring); }
+.pal-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; border: 0; background: transparent; min-width: 0; }
+.pal-item .pico { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; flex: none; background: linear-gradient(135deg, rgba(255, 46, 136, .22), rgba(45, 226, 230, .16)); color: var(--violet-2); }
 .pal-item code { color: var(--ink); font-weight: 650; white-space: nowrap; }
 .pal-item span { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pal-item.on { background: linear-gradient(90deg, rgba(139, 92, 246, .2), rgba(34, 211, 238, .08)); }
 .pal-item.on code { color: var(--violet-2); }
+
+/* ---------- Wrapped: story recap + mixtape cover ---------- */
+.btn-wrapped { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 9px 14px; border-radius: 12px; border: 0; color: #fff; font-weight: 700; letter-spacing: .01em;
+  background: linear-gradient(110deg, #7c3aed, #db2777 45%, #f59e0b 75%, #22d3ee); background-size: 300% 100%; animation: sweep 8s ease-in-out infinite; box-shadow: 0 10px 30px -12px rgba(219, 39, 119, .8); transition: scale .35s var(--spring), filter .2s; }
+.btn-wrapped:hover { filter: brightness(1.1) saturate(1.15); }
+@property --wa { syntax: "<color>"; initial-value: #7c3aed; inherits: true; }
+@property --wb { syntax: "<color>"; initial-value: #0e7490; inherits: true; }
+.wrapped { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(3, 3, 8, .82); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); perspective: 1400px; }
+.w-card { position: relative; width: min(94vw, calc(92dvh * 9 / 16)); aspect-ratio: 9 / 16; border-radius: 28px; overflow: hidden; color: #fff; container-type: inline-size; user-select: none;
+  background: radial-gradient(130% 75% at 15% 0%, var(--wa), transparent 62%), radial-gradient(110% 70% at 100% 100%, var(--wb), transparent 60%), #07060d;
+  box-shadow: 0 50px 120px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .08); transition: --wa 1.1s var(--ease), --wb 1.1s var(--ease); }
+.w-card::before { content: ""; position: absolute; inset: -40%; background: conic-gradient(from var(--a, 0deg), transparent, rgba(255, 255, 255, .07), transparent 30%, rgba(255, 255, 255, .05), transparent 60%); animation: orbit 16s linear infinite; filter: blur(30px); pointer-events: none; }
+.w-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .14; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.w-bars { position: absolute; z-index: 3; top: 14px; left: 14px; right: 54px; display: flex; gap: 5px; }
+.w-bar { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.w-bar i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+.w-close { position: absolute; z-index: 4; top: 6px; right: 8px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: transparent; color: #fff; display: grid; place-items: center; }
+.w-close:hover { background: rgba(255, 255, 255, .12); }
+.w-stage { position: absolute; inset: 0; z-index: 2; }
+.w-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2.6cqw; padding: 15cqw 8cqw 10cqw; }
+.w-rec { position: relative; width: 44cqw; height: 44cqw; margin-bottom: 4cqw; border-radius: 50%; box-shadow: 0 0 80px -10px rgba(255, 46, 136, .8); }
+.w-kicker { font: 800 3.2cqw/1.2 var(--font); letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .72); }
+.w-big { font: 900 23cqw/.92 var(--font); letter-spacing: -.06em; background: linear-gradient(170deg, #fff 30%, rgba(255, 255, 255, .55)); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
+.w-big.sm { font-size: 15cqw; }
+.w-title { font: 800 7.4cqw/1.12 var(--font); letter-spacing: -.03em; }
+.w-text { font: 500 4.1cqw/1.45 var(--font); color: rgba(255, 255, 255, .8); }
+.w-hist { display: flex; align-items: flex-end; gap: .8cqw; height: 26cqw; margin-top: 4cqw; }
+.w-hist i { flex: 1; min-height: 3px; border-radius: 99px 99px 2px 2px; background: rgba(255, 255, 255, .28); transform-origin: 50% 100%; }
+.w-hist i.peak { background: linear-gradient(#fde68a, #f59e0b); box-shadow: 0 0 18px rgba(245, 158, 11, .7); }
+.w-hist-l { display: flex; justify-content: space-between; font: 600 2.8cqw var(--mono); color: rgba(255, 255, 255, .55); }
+.w-ring { position: relative; width: 52cqw; height: 52cqw; margin: 0 auto 4cqw; }
+.w-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.w-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 13cqw var(--font); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.w-row { display: flex; gap: 6cqw; align-items: baseline; }
+.w-add { color: #6ee7b7; } .w-del { color: #fda4af; }
+.w-files { display: grid; gap: 2.2cqw; margin-top: 3cqw; }
+.w-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1cqw 3cqw; font: 600 3.4cqw var(--mono); }
+.w-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-file i { grid-column: 1 / -1; height: 1.4cqw; border-radius: 99px; background: linear-gradient(90deg, #a78bfa, #22d3ee); transform-origin: 0 50%; }
+.w-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4cqw; margin: 3cqw 0; }
+.w-tile { padding: 3.4cqw 2.6cqw; border-radius: 4cqw; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .14); }
+.w-tile b { display: block; font: 850 7cqw/1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.w-tile span { font: 600 2.9cqw var(--font); color: rgba(255, 255, 255, .7); }
+.w-chips { display: flex; flex-wrap: wrap; gap: 2cqw; }
+.w-chip { padding: 1.4cqw 3.2cqw; border-radius: 99px; font: 700 3.4cqw var(--mono); background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); }
+.w-persona { font: 900 13.5cqw/.95 var(--font); letter-spacing: -.05em; perspective: 500px; background: linear-gradient(120deg, #fde68a, #f472b6 45%, #a78bfa 75%, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w-persona .split { background: inherit; -webkit-background-clip: text; background-clip: text; }
+.w-cover { width: 100%; height: auto; border-radius: 3cqw; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9); }
+.w-acts { display: flex; gap: 2.4cqw; justify-content: center; }
+.w-acts .btn { font-size: 3.6cqw; padding: 2.4cqw 4.4cqw; border-radius: 3cqw; }
+@media (max-width: 600px) { .w-card { width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; } }
+
+/* ---------- boot: the record drops in, spins up, then lands on the deck ---------- */
+.boot { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 22px; color: #fff3e8;
+  background: radial-gradient(900px 420px at 50% 112%, rgba(255, 120, 60, .4), transparent 62%), linear-gradient(180deg, #1c0832, #0a0312); }
+.boot-rec { position: relative; width: 190px; height: 190px; border-radius: 50%; box-shadow: 0 0 100px -10px rgba(255, 46, 136, .7); }
+.boot-rec .disc { animation-duration: .9s; }
+.boot-t { position: relative; font: italic 900 clamp(40px, 7vw, 68px)/1 var(--display); text-transform: uppercase; background: linear-gradient(180deg, #ffffff 0%, #ffe6f4 40%, #6b3a7d 50%, #fff4dc 55%, #ffb0d8 80%, #ffffff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(4px 4px 0 #ff2e88) drop-shadow(-3px -2px 0 #2de2e6); animation: glitch 1.6s steps(1) infinite; }
+@keyframes glitch { 0%, 100% { transform: none; } 41% { transform: translate(3px, -1px) skewX(-6deg); } 43% { transform: translate(-4px, 1px); } 45% { transform: none; } 78% { transform: translate(-2px, 0) skewX(4deg); } 80% { transform: none; } }
+.boot-bar { width: min(300px, 70vw); height: 14px; padding: 2px; border: 2px solid #fff3e8; border-radius: 3px; box-shadow: 4px 4px 0 #ff2e88; }
+.boot-bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #ffd23f 0 10px, transparent 10px 13px); }
+.boot-s { font: 700 12px var(--mono); letter-spacing: .3em; color: #ffd23f; }
+.boot-s::after { content: "▌"; animation: blink 1s steps(1) infinite; margin-left: 4px; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
@@ -286,7 +395,8 @@ body.busy .composer::before { animation-duration: 1.4s; }
   .r-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cbar .hint { display: none; }
   .msg.user .bubble { max-width: 92%; }
-  .hero-orb { width: 220px; height: 220px; }
+  .deck { width: 190px; height: 190px; } .arm { height: 158px; right: -30px; }
+  .r-top { flex-wrap: wrap; } .stamp { position: static; margin: 4px 0 0 58px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
@@ -294,6 +404,7 @@ body.busy .composer::before { animation-duration: 1.4s; }
 </style>
 </head>
 <body>
+<div class="boot" id="boot" aria-hidden="true"><div class="boot-rec"><div class="disc"><div class="label"></div></div></div><div class="boot-t">BrouCode</div><div class="boot-bar"><i id="boot-fill"></i></div><div class="boot-s" id="boot-s">LOADING</div></div>
 <canvas id="nebula" aria-hidden="true"></canvas>
 <canvas id="space" aria-hidden="true"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -301,10 +412,11 @@ body.busy .composer::before { animation-duration: 1.4s; }
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side" aria-label="Session">
     <div class="brand">
-      <div class="orb"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div></div>
+      <div class="badge" aria-hidden="true"><div class="grooves"></div><div class="face"></div></div>
       <div><b>BrouCode</b><span>open-model coding agent</span></div>
     </div>
     <button class="btn-new" id="new" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New session</button>
+    <button class="btn-wrapped" id="wrapped-open" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>Your BrouCode Wrapped</button>
     <div>
       <div class="sec-h">Repository</div>
       <input class="field" id="repo" spellcheck="false" autocomplete="off" aria-label="Repository folder">
@@ -336,7 +448,7 @@ body.busy .composer::before { animation-duration: 1.4s; }
     <div class="scroll" id="scroll">
       <div class="thread" id="thread">
         <section class="hero" id="hero">
-          <canvas class="hero-orb" id="orb" aria-hidden="true"></canvas>
+          <div class="deck" id="deck" aria-hidden="true"><div class="vinyl" id="vinyl"><div class="disc"><div class="label"></div></div></div><div class="arm"></div></div>
           <h1 id="hero-title">What should we build?</h1>
           <p>Describe a change in plain words. BrouCode finds the code, shows every diff before it touches a file, and only says <b>done</b> when your tests pass, on open models running on your own machine.</p>
           <div class="chips"><span class="chip-k"><b>/</b> skills &amp; commands</span><span class="chip-k"><b>@</b> attach a file</span><span class="chip-k"><b>Shift+Tab</b> ask · auto · plan</span><span class="chip-k"><b>Esc</b> stop</span></div>
@@ -346,7 +458,7 @@ body.busy .composer::before { animation-duration: 1.4s; }
     </div>
     <div class="dock">
       <div class="dock-inner">
-        <div class="status" id="status" hidden><span class="spinner"></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
+        <div class="status" id="status" hidden><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
         <form class="composer" id="composer" autocomplete="off">
           <div class="palette" id="palette" role="listbox" hidden></div>
           <textarea id="input" rows="1" placeholder="Describe a change…   / for skills · @ to attach a file" aria-label="Message BrouCode"></textarea>
@@ -361,10 +473,20 @@ body.busy .composer::before { animation-duration: 1.4s; }
     </div>
   </main>
 </div>
+<div class="wrapped" id="wrapped" role="dialog" aria-modal="true" aria-label="Your BrouCode Wrapped" hidden>
+  <div class="w-card" id="w-card">
+    <div class="w-bars" id="w-bars"></div>
+    <button class="w-close" id="w-close" type="button" aria-label="Close Wrapped"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="w-stage" id="w-stage" aria-live="polite"></div>
+  </div>
+</div>
 
 <script>
 "use strict";
 const TOKEN = "__TOKEN__";
+const BROU = "__BROU__";   // the BrouCode symbol (a data: URI the local server inlines)
+const BROU_IMG = new Image();
+if (BROU.startsWith("data:")) { document.documentElement.style.setProperty("--brou", `url("${BROU}")`); BROU_IMG.src = BROU; document.querySelector("link[rel=icon]").href = BROU; }
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const light = matchMedia("(prefers-color-scheme: light)").matches;
@@ -397,6 +519,58 @@ const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).
 const secs = (s) => s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.round(s)}s`;
 const MOTION = { energy: 0, target: 0, tint: 0, tintTarget: 0, flash: 0 };   // shared by every animated layer
 
+/* ================= motion engine (Web Animations API; no library) =================
+   Springs are simulated once and compiled to a CSS linear() easing, so they run on the compositor like any
+   native animation. Entrance animations use fill "backwards": when they end, the element's own CSS applies. */
+const M = (() => {
+  const linearOK = CSS.supports("transition-timing-function", "linear(0, 1)"), memo = {};
+  const EASE = { out: "cubic-bezier(.16, 1, .3, 1)", expo: "cubic-bezier(.19, 1, .22, 1)", inOut: "cubic-bezier(.65, 0, .35, 1)" };
+  function spring(stiffness = 170, damping = 18) {
+    const key = stiffness + "/" + damping; if (memo[key]) return memo[key];
+    let x = 0, v = 0, t = 0, still = 0; const dt = 1 / 120, pts = [0];
+    while (t < 4 && still < 16) { v += (-stiffness * (x - 1) - damping * v) * dt; x += v * dt; t += dt; pts.push(x); still = Math.abs(x - 1) < 5e-4 && Math.abs(v) < 5e-3 ? still + 1 : 0; }
+    const every = Math.max(1, Math.round(pts.length / 64)), out = pts.filter((_, i) => i % every === 0).map((q) => +q.toFixed(4)); out.push(1);
+    return (memo[key] = { ease: linearOK ? `linear(${out.join(", ")})` : "cubic-bezier(.34, 1.45, .64, 1)", dur: Math.round(t * 1000) });
+  }
+  function to(node, frames, o = {}) {
+    if (reduceMotion || !node || !node.animate) return null;
+    const sp = o.spring && spring(...o.spring);
+    return node.animate(frames, { duration: o.dur || (sp ? sp.dur : 700), delay: o.delay || 0, easing: sp ? sp.ease : (EASE[o.ease] || o.ease || EASE.out), fill: o.fill || "backwards" });
+  }
+  const stagger = (nodes, frames, o = {}) => [...nodes].map((n, i) => to(n, frames, { ...o, delay: (o.delay || 0) + i * (o.each ?? 40) }));
+  function split(node, by = "word") {     // like SplitText: animatable spans, the real text kept for screen readers
+    const text = node.textContent; node.textContent = ""; node.appendChild(el("span", "sr", text));
+    const parts = by === "char" ? [...text] : text.split(/(\s+)/), spans = [];
+    for (const part of parts) { if (!part) continue; const sp = el("span", "split", part); sp.setAttribute("aria-hidden", "true"); node.appendChild(sp); if (part.trim()) spans.push(sp); }
+    return spans;
+  }
+  function count(node, target, format, o = {}) {     // number tween with an expo-out curve
+    if (reduceMotion || !isFinite(target)) { node.textContent = format(target); return; }
+    const t0 = performance.now() + (o.delay || 0), dur = o.dur || 1300; node.textContent = format(0);
+    const tick = (now) => { const k = Math.min(1, Math.max(0, (now - t0) / dur)); node.textContent = format(target * (1 - Math.pow(2, -10 * k)) / (1 - Math.pow(2, -10))); if (k < 1) requestAnimationFrame(tick); else node.textContent = format(target); };
+    requestAnimationFrame(tick);
+  }
+  function scramble(node, text, dur = 460) {      // decode effect for status text changes
+    cancelAnimationFrame(node._scr); if (reduceMotion) { node.textContent = text; return; }
+    const from = node.textContent, glyphs = "<>/{}[]=+*#%01", t0 = performance.now(), n = Math.max(from.length, text.length);
+    const tick = (now) => { const k = Math.min(1, (now - t0) / dur); let out = "";
+      for (let i = 0; i < n; i++) { const at = (i / n) * .7; out += k >= at + .3 ? (text[i] || "") : k >= at ? glyphs[(Math.random() * glyphs.length) | 0] : (from[i] || ""); }
+      node.textContent = out; if (k < 1) node._scr = requestAnimationFrame(tick); else node.textContent = text; };
+    node._scr = requestAnimationFrame(tick);
+  }
+  function follower(apply, stiffness = 300, damping = 20) {   // like gsap.quickTo: a 2D spring that chases a moving target
+    let x = 0, y = 0, vx = 0, vy = 0, tx = 0, ty = 0, raf = 0, last = 0;
+    const tick = (now) => { const dt = Math.min(.032, (now - last) / 1000); last = now;
+      vx += (stiffness * (tx - x) - damping * vx) * dt; vy += (stiffness * (ty - y) - damping * vy) * dt; x += vx * dt; y += vy * dt;
+      const moving = Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(vx) + Math.abs(vy) > .02; if (!moving) { x = tx; y = ty; }
+      apply(x, y); raf = moving ? requestAnimationFrame(tick) : 0; };
+    return (nx, ny) => { tx = nx; ty = ny; if (!raf && !reduceMotion) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  }
+  return { spring, to, stagger, split, count, scramble, follower };
+})();
+document.documentElement.style.setProperty("--spring", M.spring(260, 19).ease);
+const RISE = [{ opacity: 0, transform: "translateY(14px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }];
+
 /* ================= GPU nebula (WebGL fragment shader) ================= */
 (function nebula() {
   const c = $("nebula"); const gl = c.getContext("webgl", { premultipliedAlpha: true, antialias: false });
@@ -409,7 +583,7 @@ const MOTION = { energy: 0, target: 0, tint: 0, tintTarget: 0, flash: 0 };   // 
   void main(){vec2 p=(gl_FragCoord.xy-.5*r)/r.y;float s=t*(.022+.05*e);
     vec2 q=vec2(fbm(p*1.5+s),fbm(p*1.5-s+3.1));vec2 w=vec2(fbm(p*1.2+q*2.+vec2(s*.8,-s*.5)),fbm(p*1.2+q*2.-vec2(s*.4,s*.9)+5.2));
     float k=fbm(p*1.1+w*1.6);
-    vec3 a=mix(vec3(.55,.36,.98),vec3(.98,.75,.14),tint);vec3 b=vec3(.13,.83,.93);vec3 cpk=vec3(.96,.45,.71);
+    vec3 a=mix(vec3(1.,.18,.53),vec3(1.,.82,.25),tint);vec3 b=vec3(.18,.89,.9);vec3 cpk=vec3(1.,.54,.24);
     vec3 col=mix(a,b,smoothstep(.3,.9,w.x));col=mix(col,cpk,smoothstep(.62,1.,k*q.y)*.6);col=mix(col,vec3(.2,.95,.6),fl);
     float vig=smoothstep(1.35,.15,length(p*vec2(.9,1.1)));float al=(lt>.5?.10:.20+.16*e+.25*fl)*smoothstep(.25,.95,k)*vig;
     gl_FragColor=vec4(col*al,al);}`;
@@ -481,63 +655,6 @@ addEventListener("pointermove", (e) => { pointer.x = e.clientX / innerWidth - .5
   requestAnimationFrame(frame);
 })();
 
-/* ================= 3D particle orb (the agent's "core") ================= */
-const ORB = { burst: -9 };
-(function particleOrb() {
-  const c = $("orb"), ctx = c.getContext("2d");
-  const N = 1100, G = Math.PI * (3 - Math.sqrt(5)), pts = [];
-  for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), ph = i * G; pts.push([Math.cos(ph) * r, y, Math.sin(ph) * r, Math.random()]); }
-  const rings = [];
-  for (const [tx, tz, R] of [[1.2, .3, 1.42], [-.5, 1.1, 1.62], [.2, -.9, 1.28]]) for (let i = 0; i < 120; i++) { const a = i / 120 * Math.PI * 2; rings.push([Math.cos(a) * R, 0, Math.sin(a) * R, tx, tz, i / 120]); }
-  let W = 0, rot = 0, last = performance.now(), t = 0, ox = 0, oy = 0;
-  function size() { const d = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; c.width = W * d; c.height = W * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
-  addEventListener("resize", size); size();
-  const col = (u, v) => { // u: height, v: depth -> violet..cyan, tinted amber when waiting, green on flash
-    const tint = MOTION.tint, fl = MOTION.flash;
-    let r = 167 + (34 - 167) * u, g = 139 + (211 - 139) * u, b = 250 + (238 - 250) * u;
-    r += (251 - r) * tint; g += (191 - g) * tint; b += (36 - b) * tint;
-    r += (52 - r) * fl; g += (211 - g) * fl; b += (153 - b) * fl;
-    return `rgba(${r | 0},${g | 0},${b | 0},${(.18 + .8 * v).toFixed(3)})`;
-  };
-  function frame(now) {
-    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-    if (!$("hero").hidden && W > 0) {
-      const e = MOTION.energy; rot += dt * (.22 + e * 1.5);
-      ox += (pointer.y * .6 - ox) * dt * 3; oy += (pointer.x * .9 - oy) * dt * 3;
-      const ax = .38 + ox, cxs = Math.cos(ax), sxs = Math.sin(ax), ay = rot + oy, cy = Math.cos(ay), sy = Math.sin(ay);
-      ctx.clearRect(0, 0, W, W); const C = W / 2, R = W * .27;
-      const glow = ctx.createRadialGradient(C, C, 0, C, C, R * 1.5);
-      glow.addColorStop(0, light ? "rgba(124,92,255,.22)" : "rgba(139,92,246,.35)"); glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, W);
-      ctx.globalCompositeOperation = light ? "source-over" : "lighter";
-      const bk = t - ORB.burst, burst = bk >= 0 && bk < 2.2 ? (bk < .22 ? bk / .22 : Math.exp(-(bk - .22) * 2.6)) * 1.1 : 0;
-      for (const p of pts) {
-        let [x, y, z, s] = p;
-        const d = 1 + .045 * Math.sin(t * 1.6 + s * 12) + e * .16 * Math.sin(y * 7 + t * 4.2 + x * 3) * Math.cos(z * 5 - t * 2) + burst * (.4 + s);
-        x *= d; y *= d; z *= d;
-        let X = x * cy + z * sy, Z = -x * sy + z * cy, Y = y * cxs - Z * sxs; Z = y * sxs + Z * cxs;
-        const pz = 3.1 / (3.1 - Z), v = (Z + 1.4) / 2.8;
-        const sz = Math.max(.5, (.75 + 1.25 * v) * pz);
-        ctx.fillStyle = col((y / d + 1) / 2, Math.max(0, Math.min(1, v)));
-        ctx.fillRect(C + X * R * pz - sz / 2, C + Y * R * pz - sz / 2, sz, sz);
-      }
-      for (const q of rings) {
-        const [x0, , z0, tx, tz, u] = q, a = t * (.5 + e * 1.4) + u * Math.PI * 2;
-        const R0 = Math.hypot(x0, z0); let x = Math.cos(a) * R0, y = 0, z = Math.sin(a) * R0;
-        let y1 = y * Math.cos(tx) - z * Math.sin(tx), z1 = y * Math.sin(tx) + z * Math.cos(tx);
-        let x2 = x * Math.cos(tz) - y1 * Math.sin(tz), y2 = x * Math.sin(tz) + y1 * Math.cos(tz);
-        let X = x2 * cy + z1 * sy, Z = -x2 * sy + z1 * cy, Y = y2 * cxs - Z * sxs; Z = y2 * sxs + Z * cxs;
-        const pz = 3.1 / (3.1 - Z), v = Math.max(0, Math.min(1, (Z + 1.6) / 3.2));
-        ctx.fillStyle = `rgba(${light ? "8,145,178" : "34,211,238"},${(.15 + .7 * v) * (.6 + .4 * Math.sin(u * 40 + t * 6))})`;
-        const sz = (1 + 1.4 * v) * pz; ctx.fillRect(C + X * R * pz - sz / 2, C + Y * R * pz - sz / 2, sz, sz);
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-    if (!reduceMotion) requestAnimationFrame(frame); else if (t < .1) requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-})();
-
 /* ================= particle bursts (verified, applied) ================= */
 const FX = (function () {
   const c = $("fx"), ctx = c.getContext("2d"); let parts = [], running = false, last = 0;
@@ -554,7 +671,7 @@ const FX = (function () {
     if (parts.length) requestAnimationFrame(loop); else running = false;
   }
   return {
-    burst(x, y, palette = ["52,211,153", "34,211,238", "167,139,250", "244,114,182"], n = 110, power = 520) {
+    burst(x, y, palette = ["52,211,153", "45,226,230", "255,210,63", "255,138,61"], n = 110, power = 520) {
       if (reduceMotion) return;
       for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = power * (.25 + Math.random() * .75);
         parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.2 + Math.random() * 2.6, c: palette[i % palette.length], life: .9 + Math.random() * .8, max: 1.7 }); }
@@ -574,8 +691,9 @@ function tilt(node, max = 7) {
 }
 function magnet(node, k = .25) {
   if (!finePointer) return;
-  node.addEventListener("pointermove", (e) => { const r = node.getBoundingClientRect(); node.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * k}px, ${(e.clientY - r.top - r.height / 2) * k}px) scale(1.06)`; });
-  node.addEventListener("pointerleave", () => { node.style.transform = ""; });
+  const go = M.follower((x, y) => { node.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`; });
+  node.addEventListener("pointermove", (e) => { const r = node.getBoundingClientRect(); node.style.scale = "1.05"; go((e.clientX - r.left - r.width / 2) * k, (e.clientY - r.top - r.height / 2) * k); });
+  node.addEventListener("pointerleave", () => { node.style.scale = ""; go(0, 0); });
 }
 
 /* ================= api ================= */
@@ -609,10 +727,31 @@ function renderDiff(text, showFiles = true) {
 /* ================= transcript ================= */
 const thread = $("thread");
 let lastTestWasVerify = false;
+function enter(node) {
+  if (!APP.live || node.dataset.custom) return;   // reopened sessions render instantly; the result card has its own timeline
+  if (node.classList.contains("msg")) {
+    const user = node.classList.contains("user");
+    M.to(node.lastChild, [{ opacity: 0, transform: `translate(${user ? 28 : -20}px, 12px) scale(.9)`, filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [190, 18] });
+    if (!user) M.to(node.firstChild, [{ transform: "scale(0) rotate(-140deg)" }, { transform: "none" }], { spring: [260, 14] });
+  } else if (node.classList.contains("step")) {
+    M.to(node, [{ opacity: 0, transform: "translateX(-12px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { dur: 560, ease: "expo" });
+    M.to(node.querySelector(".ico"), [{ opacity: 0, transform: "scale(.2) rotate(-60deg)" }, { opacity: 1, transform: "none" }], { spring: [420, 15], delay: 40 });
+    const res = node.querySelector(".res"); if (res) M.to(res, [{ opacity: 0, transform: "translateX(10px)" }, { opacity: 1, transform: "none" }], { dur: 600, ease: "expo", delay: 150 });
+  } else {
+    M.to(node, [{ opacity: 0, transform: "translateY(28px) rotateX(-12deg) scale(.97)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [150, 17] });
+    [...node.querySelectorAll(".diff .ln")].slice(0, 48).forEach((row, i) => {
+      M.to(row, [{ opacity: 0, transform: "translateX(-10px)" }, { opacity: 1, transform: "none" }], { dur: 460, ease: "expo", delay: 140 + i * 13 });
+      if (row.classList.contains("add") || row.classList.contains("del")) {
+        const c = row.classList.contains("add") ? "52,211,153" : "251,113,133";
+        M.to(row, [{ boxShadow: `inset 3px 0 0 rgb(${c}), inset 0 0 0 999px rgba(${c},.3)` }, { boxShadow: `inset 0 0 0 rgba(${c},0), inset 0 0 0 999px rgba(${c},0)` }], { dur: 1300, delay: 260 + i * 13 });
+      }
+    });
+  }
+}
 function add(node) {
-  $("hero").hidden = true; node.classList.add("anim");
+  $("hero").hidden = true;
   const sc = $("scroll"), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 180;
-  thread.appendChild(node);
+  thread.appendChild(node); enter(node);
   if (near || node.classList.contains("msg")) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
   return node;
 }
@@ -630,7 +769,10 @@ function cardHead(icon, label, code, chipText = "Proposed", chipCls = "muted") {
 }
 const TOOL = { search_text: ["search", "Search"], read_file: ["file", "Read"], list_files: ["folder", "List files"], show_diff: ["diff", "Show diff"] };
 const findCard = (key) => [...thread.querySelectorAll("[data-key]")].reverse().find((c) => c.dataset.key === key && !c.dataset.done) || null;
-function setChip(card, text, cls) { if (!card) return; const ch = card.querySelector(".card-h .chip"); ch.className = "chip " + cls; ch.textContent = text; }
+function setChip(card, text, cls) {
+  if (!card) return; const ch = card.querySelector(".card-h .chip"); if (ch.textContent === text && ch.className === "chip " + cls) return;
+  ch.className = "chip " + cls; ch.textContent = text; if (APP.live) M.to(ch, [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { spring: [520, 19] });
+}
 const MODE_LABEL = { ask: "", auto: "Auto-accept", plan: "Plan mode" };
 
 function renderEvent(ev) {
@@ -679,7 +821,7 @@ function renderEvent(ev) {
       else { setChip(card, decision.startsWith("quit") ? "Stopped" : "Rejected", "fail"); card.dataset.done = "1"; }
       clearPerm(card); break;
     }
-    case "apply": { const card = findCard("edit:" + ev.text.split(" ")[0]); setChip(card, "Applied", "pass"); if (card) { card.dataset.done = "1"; burstAt(card.querySelector(".chip"), ["52,211,153", "34,211,238"], 26, 170); } break; }
+    case "apply": { const card = findCard("edit:" + ev.text.split(" ")[0]); setChip(card, "Applied", "pass"); if (card) { card.dataset.done = "1"; burstAt(card.querySelector(".chip"), ["52,211,153", "45,226,230"], 26, 170); } break; }
     case "patch": step("warn", "Edit didn't match the file", "", "the model will retry", "warn").title = ev.text; break;
     case "model": step("warn", "Reply wasn't a valid action", "", "asked the model to retry", "warn").title = ev.text; break;
     case "verify": lastTestWasVerify = true; step("shield", "Verifying", "your full test suite", "controller check"); break;
@@ -689,7 +831,7 @@ function renderEvent(ev) {
       step(lastTestWasVerify ? "shield" : "flask", lastTestWasVerify ? "Full suite" : "Run tests", target, el("span", "chip " + (ok ? "pass" : "fail"), m ? (ok ? `passed · ${m[3]}s` : `${m[2].toLowerCase()} · ${m[3]}s`) : ""));
       lastTestWasVerify = false; break;
     }
-    case "assistant": { const m = el("div", "msg bot"); const av = el("div", "orb xs"); av.innerHTML = '<div class="ring r1"></div><div class="ring r2"></div><div class="core"></div>'; m.append(av, el("div", "bubble", ev.text)); add(m); break; }
+    case "assistant": { const m = el("div", "msg bot"); const av = el("div", "av"); m.append(av, el("div", "bubble", ev.text)); add(m); break; }
     case "result": renderResult(ev.outcome); break;
     case "undo": {
       if (ev.restored.length) step("undo", "Undid changes", ev.restored.join(", "), "files restored");
@@ -710,10 +852,10 @@ function renderResult(o) {
   const top = el("div", "r-top"); const ic = el("div", "r-icon"); ic.innerHTML = svg(plan ? "map" : good ? "check" : neutral ? "info" : "x", 22, 2.6);
   const tt = el("div"); tt.append(el("div", "r-title", titles[o.status] || o.status), el("div", "r-sub", o.stop_reason)); top.append(ic, tt); card.appendChild(top);
   if (plan) card.appendChild(el("div", "plan-text", o.summary || "(the model gave no plan)"));
-  const c = o.counters, stats = el("div", "r-stats");
-  const cost = c.cost_usd ? `$${c.cost_usd.toFixed(4)}` : (APP.info && APP.info.local ? "$0" : "n/a");
-  for (const [v, l] of [[c.model_calls, "model calls"], [fmt(c.prompt_tokens), "tokens in"], [fmt(c.completion_tokens), "tokens out"], [secs(c.wall_s), "total time"], [cost, APP.info && APP.info.local ? "local model" : "cost"]]) {
-    const s = el("div", "r-stat"); s.append(el("b", "", String(v)), el("span", "", l)); stats.appendChild(s);
+  const c = o.counters, stats = el("div", "r-stats"), counters = [];
+  const cost = c.cost_usd ? `$${c.cost_usd.toFixed(4)}` : (APP.info && APP.info.local ? "$0" : "n/a"), int = (v) => fmt(Math.round(v));
+  for (const [v, l, f] of [[c.model_calls, "model calls", int], [c.prompt_tokens, "tokens in", int], [c.completion_tokens, "tokens out", int], [c.wall_s, "total time", secs], [cost, APP.info && APP.info.local ? "local model" : "cost"]]) {
+    const s = el("div", "r-stat"), b = el("b", "", f ? f(v) : v); s.append(b, el("span", "", l)); stats.appendChild(s); if (f) counters.push([b, v, f]);
   }
   card.appendChild(stats);
   const files = {}; let cur = null;
@@ -748,11 +890,29 @@ function renderResult(o) {
     acts.append(u, cp);
   }
   acts.appendChild(el("span", "hint", plan ? "Or reply with changes to the plan." : "Reply below to keep going in this session."));
-  card.appendChild(acts); add(card); tilt(card, 3.5);
+  card.dataset.custom = "1"; card.appendChild(acts);
+  const stamp = good || plan ? el("div", "stamp" + (plan ? " plan" : ""), plan ? "Planned" : "Verified") : null; if (stamp) top.appendChild(stamp);
+  add(card); tilt(card, 3.5);
+  acts.querySelectorAll(".btn").forEach((b) => magnet(b, .18));
+  if (APP.live) {
+    M.to(card, [{ opacity: 0, transform: "translateY(36px) rotateX(-16deg) scale(.93)", filter: "blur(12px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [140, 16] });
+    M.to(ic, [{ transform: "scale(0) rotate(-130deg)" }, { transform: "none" }], { spring: [360, 13], delay: 150 });
+    ic.querySelectorAll("path, circle, rect").forEach((shape) => { shape.setAttribute("pathLength", "1"); shape.style.strokeDasharray = "1"; M.to(shape, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { dur: 700, delay: 330, ease: "inOut" }); });
+    M.stagger(M.split(tt.firstChild), [{ opacity: 0, transform: "translateY(.6em) rotateX(-60deg)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [210, 19], each: 38, delay: 210 });
+    M.to(tt.lastChild, RISE, { dur: 800, ease: "expo", delay: 420 });
+    M.stagger(stats.children, [{ opacity: 0, transform: "translateY(16px) scale(.88)" }, { opacity: 1, transform: "none" }], { spring: [260, 19], each: 65, delay: 330 });
+    counters.forEach(([b, v, f], i) => M.count(b, v, f, { delay: 380 + i * 65 }));
+    if (stamp) {
+      M.to(stamp, [{ opacity: 0, transform: "rotate(-30deg) scale(3.2)", filter: "blur(6px)" }, { opacity: .92, transform: "rotate(-9deg) scale(1)", filter: "blur(0)" }], { spring: [520, 24], delay: 900 });
+      M.to(card, [{ translate: "0 0" }, { translate: "-3px 2px" }, { translate: "3px -2px" }, { translate: "-2px 1px" }, { translate: "0 0" }], { dur: 260, delay: 1000, fill: "none" });
+      setTimeout(() => burstAt(stamp, ["255,210,63", "255,46,136", "45,226,230"], 40, 260), 1020);
+    }
+    M.stagger(card.querySelectorAll(".plan-text, .r-row, .caveat, .unresolved, details.r-diff, .r-actions > *"), RISE, { dur: 700, ease: "expo", each: 45, delay: 560 });
+  }
   if (APP.live) {
     // wait for the smooth auto-scroll to settle so the burst starts at the icon, not where it was mid-scroll
-    if (good) { MOTION.flash = 1; ORB.burst = performance.now(); setTimeout(() => burstAt(card.querySelector(".r-icon"), undefined, 130, 620), 480); }
-    if (plan) setTimeout(() => burstAt(card.querySelector(".r-icon"), ["167,139,250", "34,211,238"], 60, 360), 480);
+    if (good) { MOTION.flash = 1; setTimeout(() => burstAt(card.querySelector(".r-icon"), undefined, 130, 620), 480); }
+    if (plan) setTimeout(() => burstAt(card.querySelector(".r-icon"), ["255,210,63", "45,226,230"], 60, 360), 480);
   }
 }
 
@@ -769,6 +929,8 @@ function showPerm(p) {
   const yes = mk("go", p.kind === "command" ? "Run" : "Apply", "1", "yes", "check");
   bar.append(yes, mk("", p.kind === "command" ? "Don't run" : "Reject", "2", "no", "x"), mk("stop", "Stop", "Esc", "quit", "stop"));
   card.appendChild(bar);
+  M.to(bar, [{ opacity: 0, transform: "translateY(-10px)", clipPath: "inset(0 0 100% 0)" }, { opacity: 1, transform: "none", clipPath: "inset(0 0 0 0)" }], { spring: [230, 22] });
+  M.stagger(bar.querySelectorAll(".btn"), [{ opacity: 0, transform: "translateY(8px) scale(.9)" }, { opacity: 1, transform: "none" }], { spring: [380, 20], each: 55, delay: 90 });
   requestAnimationFrame(() => { card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" }); yes.focus({ preventScroll: true }); });
 }
 async function decide(decision) {
@@ -788,6 +950,8 @@ function buildDemos() {
     const card = el("button", "sugg"); card.type = "button"; card.style.setProperty("--i", i);
     card.append(el("span", "tag", name), el("b", "", title), el("span", "", APP.info.examples[name])); card.onclick = () => loadDemo(name); $("cards").appendChild(card); tilt(card, 10);
   });
+  if (HERO.introduced) M.stagger($("cards").children, [{ opacity: 0, transform: "translateY(40px) rotateX(24deg) scale(.94)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+    { spring: [130, 15], each: 90, delay: Math.max(0, 820 - (performance.now() - T0)) });
 }
 async function loadDemo(name) {
   showErr("");
@@ -804,12 +968,16 @@ async function loadSkills() {
 }
 async function loadSessions() {
   try {
-    const r = await api(`/api/sessions?repo=${encodeURIComponent($("repo").value.trim())}`); const box = $("sessions"); box.textContent = "";
+    const r = await api(`/api/sessions?repo=${encodeURIComponent($("repo").value.trim())}`); const box = $("sessions");
+    const before = new Map([...box.children].filter((n) => n.dataset.sid).map((n) => [n.dataset.sid, n.getBoundingClientRect().top])); box.textContent = "";
     if (!r.sessions.length) { box.appendChild(el("span", "chip-k", "No sessions for this repository yet")); return; }
     for (const s of r.sessions) {
       const st = el("span", "st " + (s.status === "verified" ? "verified" : s.status === "planned" ? "planned" : ["failed", "budget_exhausted", "repeated_action"].includes(s.status) ? "bad" : ""));
       const item = sideItem("clock", s.title || s.id, `${new Date(s.created * 1000).toLocaleString()} · ${s.status}`, () => openSession(s.id), st);
-      if (s.current) item.classList.add("current"); box.appendChild(item);
+      if (s.current) item.classList.add("current"); item.dataset.sid = s.id; box.appendChild(item);
+      const was = before.get(s.id), dy = was === undefined ? 0 : was - item.getBoundingClientRect().top;   // FLIP: slide from the old slot
+      if (dy) M.to(item, [{ transform: `translateY(${dy}px)` }, { transform: "none" }], { spring: [230, 24] });
+      else if (was === undefined && before.size) M.to(item, [{ opacity: 0, transform: "translateX(-16px) scale(.95)" }, { opacity: 1, transform: "none" }], { spring: [240, 19] });
     }
   } catch { /* optional */ }
 }
@@ -828,7 +996,10 @@ function resetThread() {
 const APP = { info: null, since: 0, status: "idle", polling: false, mode: "ask", newNext: false, sentAt: 0, skills: [], live: true };
 const STATE_TEXT = { INSPECT: "Exploring the repository", MODEL: "Thinking", PROPOSED_EDIT: "Preparing an edit", AWAIT_APPROVAL: "Waiting for your OK", APPLY: "Writing the file", EXECUTE: "Running", VERIFY: "Verifying with your full test suite" };
 const MODES = { ask: ["shield", "Ask before edits"], auto: ["spark", "Auto-accept edits"], plan: ["map", "Plan mode"] };
-function setMode(m) { APP.mode = m; const b = $("mode"); b.className = "mode " + m; b.innerHTML = `${svg(MODES[m][0], 13)}<span>${MODES[m][1]}</span>`; }
+function setMode(m) {
+  const b = $("mode"), changed = APP.mode !== m; APP.mode = m; b.className = "mode " + m; b.innerHTML = `${svg(MODES[m][0], 13)}<span>${MODES[m][1]}</span>`;
+  if (changed) { M.to(b, [{ transform: "scale(.86)" }, { transform: "none" }], { spring: [520, 14] }); M.to(b.firstChild, [{ transform: "rotate(-180deg) scale(.4)" }, { transform: "none" }], { spring: [300, 16] }); M.to(b.lastChild, [{ opacity: 0, transform: "translateY(6px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { dur: 420, ease: "expo" }); }
+}
 function cycleMode() { const order = ["ask", "auto", "plan"]; setMode(order[(order.indexOf(APP.mode) + 1) % 3]); api("/api/mode", { mode: APP.mode }).catch(() => {}); }
 function setBusy(status, live) {
   const busy = status !== "idle";
@@ -837,23 +1008,26 @@ function setBusy(status, live) {
   $("status").hidden = !busy;
   const send = $("send"); send.classList.toggle("stop", busy); send.innerHTML = svg(busy ? "stop" : "up", 17, 2.4); send.setAttribute("aria-label", busy ? "Stop" : "Send");
   if (busy && live) {
-    $("stext").textContent = status === "awaiting_approval" ? "Waiting for your OK" : (STATE_TEXT[live.state] || "Working") + "…";
+    const label = status === "awaiting_approval" ? "Waiting for your OK" : (STATE_TEXT[live.state] || "Working") + "…";
+    if ($("stext").dataset.t !== label) { $("stext").dataset.t = label; M.scramble($("stext"), label); }
     const parts = [secs(live.elapsed || 0)];
     if (live.calls) parts.push(`${fmt(live.tokens_in)} in · ${fmt(live.tokens_out)} out`, `${live.calls} model call${live.calls === 1 ? "" : "s"}`); else parts.push("waiting for the model's first reply");
     if (live.cost) parts.push(`$${live.cost.toFixed(4)}`);
     $("smeta").textContent = parts.join(" · ");
   }
-  const pill = $("pill");
-  if (status === "running") { pill.className = "pill working"; pill.textContent = "Working"; } else if (status === "awaiting_approval") { pill.className = "pill await"; pill.textContent = "Needs your OK"; }
+  if (status === "running") setPill("pill working", "Working"); else if (status === "awaiting_approval") setPill("pill await", "Needs your OK");
+}
+function setPill(cls, text) {
+  const pill = $("pill"); if (pill.className === cls && pill.textContent === text) return;
+  pill.className = cls; pill.textContent = text; M.to(pill, [{ opacity: .3, transform: "scale(.82)" }, { opacity: 1, transform: "none" }], { spring: [420, 17] });
 }
 let lastOutcome = null;
 function setOutcomePill(o) {
-  const pill = $("pill");
-  if (!o) { pill.className = "pill"; pill.textContent = "Ready"; return; }
-  if (o.status === "verified") { pill.className = "pill ok"; pill.textContent = "Verified"; }
-  else if (o.status === "planned") { pill.className = "pill plan"; pill.textContent = "Plan ready"; }
-  else if (["no_change", "cancelled"].includes(o.status)) { pill.className = "pill"; pill.textContent = o.status === "cancelled" ? "Stopped" : "Ready"; }
-  else { pill.className = "pill bad"; pill.textContent = "Not verified"; }
+  if (!o) return setPill("pill", "Ready");
+  if (o.status === "verified") setPill("pill ok", "Verified");
+  else if (o.status === "planned") setPill("pill plan", "Plan ready");
+  else if (["no_change", "cancelled"].includes(o.status)) setPill("pill", o.status === "cancelled" ? "Stopped" : "Ready");
+  else setPill("pill bad", "Not verified");
 }
 function renderInfo(i) {
   if (APP.info) return; APP.info = i;
@@ -884,22 +1058,30 @@ async function health() { try { const h = await api("/api/health"); $("hdot").cl
 
 /* ================= command palette: "/" skills + commands, "@" files ================= */
 const BUILTIN_CMDS = [["help", "help", "Shortcuts and commands"], ["new", "plus", "Start a fresh session"], ["diff", "diff", "Show everything changed in this session"],
-  ["undo", "undo", "Put changed files back as they were"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"]];
+  ["undo", "undo", "Put changed files back as they were"], ["plan", "map", "Switch to plan mode (read-only)"], ["ask", "shield", "Ask before every edit"], ["auto", "spark", "Auto-accept edits"], ["wrapped", "spark", "Your BrouCode Wrapped: a recap and a mixtape cover"]];
 const PAL = { open: false, items: [], idx: 0, kind: null, start: 0, timer: null };
 function palClose() { PAL.open = false; $("palette").hidden = true; }
 function palRender(groups) {
-  const box = $("palette"); box.textContent = ""; PAL.items = [];
+  const box = $("palette"), wasOpen = PAL.open; box.textContent = ""; PAL.items = []; box.appendChild(el("div", "pal-hl"));
   for (const [title, items] of groups) {
     if (!items.length) continue; box.appendChild(el("div", "pal-h", title));
     for (const it of items) {
       const b = el("button", "pal-item"); b.type = "button"; b.setAttribute("role", "option");
       const i = el("span", "pico"); i.innerHTML = svg(it.icon, 14); b.append(i, el("code", "", it.label), el("span", "", it.desc || ""));
+      b.onmouseenter = () => { PAL.idx = PAL.items.indexOf(it); palMark(); };
       b.onmousedown = (e) => { e.preventDefault(); PAL.idx = PAL.items.indexOf(it); palPick(); }; it.node = b; PAL.items.push(it); box.appendChild(b);
     }
   }
-  PAL.idx = 0; PAL.open = PAL.items.length > 0; box.hidden = !PAL.open; palMark();
+  PAL.idx = 0; PAL.open = PAL.items.length > 0; box.hidden = !PAL.open; palMark(true);
+  if (PAL.open && !wasOpen) M.stagger(PAL.items.slice(0, 10).map((it) => it.node), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { dur: 380, ease: "expo", each: 18 });
 }
-function palMark() { PAL.items.forEach((it, i) => it.node.classList.toggle("on", i === PAL.idx)); const on = PAL.items[PAL.idx]; if (on) on.node.scrollIntoView({ block: "nearest" }); }
+function palMark(jump) {
+  PAL.items.forEach((it, i) => it.node.classList.toggle("on", i === PAL.idx)); const on = PAL.items[PAL.idx], hl = $("palette").querySelector(".pal-hl"); if (!on) return;
+  if (jump) hl.style.transition = "none";
+  hl.style.transform = `translateY(${on.node.offsetTop}px)`; hl.style.height = on.node.offsetHeight + "px";
+  if (jump) { hl.getBoundingClientRect(); hl.style.transition = ""; }
+  on.node.scrollIntoView({ block: "nearest" });
+}
 function palUpdate() {
   const v = input.value, caret = input.selectionStart;
   const slash = /^\/([\w-]*)$/.exec(v.slice(0, caret));
@@ -932,6 +1114,7 @@ function palPick() {
 async function runBuiltin(name) {
   showErr("");
   if (name === "help") return showHelp();
+  if (name === "wrapped") return openWrapped();
   if (name === "new") return $("new").click();
   if (["plan", "ask", "auto"].includes(name)) { setMode(name); api("/api/mode", { mode: name }).catch(() => {}); return; }
   if (name === "undo") { try { await api("/api/undo", {}); poll(); } catch (e) { showErr(e.message); } return; }
@@ -985,6 +1168,10 @@ $("new").onclick = async () => {
 };
 $("menu").onclick = () => $("app").classList.add("open"); $("scrim").onclick = () => $("app").classList.remove("open");
 document.addEventListener("keydown", (e) => {
+  if (!$("wrapped").hidden) {
+    if (e.key === "Escape") { e.preventDefault(); closeWrapped(); } else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); wGo(WR.i + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); wGo(WR.i - 1); }
+    return;
+  }
   if (e.key === "Tab" && e.shiftKey && document.activeElement === input && !PAL.open) { e.preventDefault(); cycleMode(); return; }
   if (e.key === "Escape" && !PAL.open) { if (pendingId) decide("quit"); else if (APP.status !== "idle") stop(); else $("app").classList.remove("open"); return; }
   // approval keys work from anywhere except while typing text (an empty composer counts as "not typing")
@@ -994,9 +1181,234 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "2" || e.key === "n") { e.preventDefault(); decide("no"); }
 });
 
-/* hero title: words rise in one after another */
-(function () { const h = $("hero-title"); const words = h.textContent.split(" "); h.textContent = ""; words.forEach((w, i) => { const s = el("span", "w", w); s.style.setProperty("--i", i); h.append(s, document.createTextNode(i < words.length - 1 ? " " : "")); }); })();
-magnet($("send"), .22);
+/* ================= BrouCode Wrapped: a story recap of every session, ending in a mixtape cover ================= */
+const WR = { i: -1, slides: [], bar: null, data: null, pressed: 0 };
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+function persona(w) {
+  const rate = w.sessions ? w.verified / w.sessions : 0, peak = w.hours.indexOf(Math.max(...w.hours)), per = w.edits ? (w.lines_added + w.lines_removed) / w.edits : 0;
+  if (w.sessions >= 3 && rate >= .8) return ["The Closer", `Your own tests signed off on ${Math.round(rate * 100)}% of your sessions.`];
+  if (w.planned >= 2) return ["The Architect", "You plan first, then build. The diffs show it."];
+  if (w.edits >= 3 && per <= 6) return ["The Surgeon", `Small, precise edits: ${per.toFixed(1)} lines each, on average.`];
+  if (w.lines_added >= 300) return ["The Builder", `${w.lines_added.toLocaleString()} new lines. You came here to build.`];
+  if (w.sessions && (peak >= 22 || peak <= 4)) return ["The Night Coder", `Your busiest hour was ${peak}:00. The tests don't sleep either.`];
+  return ["The Explorer", "You read, poke and try things. Good code usually starts that way."];
+}
+function wFace() { const d = el("div", "w-rec"); d.innerHTML = '<div class="disc"><div class="label"></div></div>'; return d; }
+function slide(hue, ...kids) { const n = el("div", "w-slide"); n.dataset.hue = hue.join(","); n.append(...kids); return n; }
+function bigCount(v, f, cls = "w-big", tag = "div") { const b = el(tag, cls, f(v)); b.dataset.v = v; b._f = f; return b; }
+function wrappedSlides(w) {
+  const model = (w.model || "an open model").replace(/-Instruct.*$/i, ""), [pname, pdesc] = persona(w), peak = w.hours.indexOf(Math.max(...w.hours));
+  const hrs = (s) => (s >= 3600 ? (s / 3600).toFixed(1) + "h" : Math.round(s / 60) + "m");
+  if (!w.sessions) {
+    const go = el("button", "btn violet"); go.type = "button"; go.innerHTML = svg("spark", 15) + "<span>Try the demo</span>"; go.onclick = () => { closeWrapped(); loadDemo("shop"); };
+    return [() => slide(["#7c3aed", "#0e7490"], el("div", "w-kicker", "BrouCode Wrapped"), el("div", "w-title", "Nothing to wrap yet."), el("div", "w-text", "Run your first task, then come back for your recap and your mixtape cover."), go)];
+  }
+  const hist = el("div", "w-hist"), max = Math.max(1, ...w.hours);
+  w.hours.forEach((h, i) => { const b = el("i"); b.style.height = `${Math.max(3, (h / max) * 100)}%`; if (i === peak && h) b.classList.add("peak"); hist.appendChild(b); });
+  const hl = el("div", "w-hist-l"); ["0h", "6h", "12h", "18h", "23h"].forEach((t) => hl.appendChild(el("span", "", t)));
+  const rate = pct(w.verified, w.sessions), ring = el("div", "w-ring");
+  ring.innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle class="arc" cx="60" cy="60" r="52" fill="none" stroke="url(#wg)" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - rate}"/><defs><linearGradient id="wg"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>`;
+  ring.appendChild(bigCount(rate, (v) => Math.round(v) + "%", "", "b"));
+  const files = el("div", "w-files"), fmax = Math.max(1, ...w.top_files.map((f) => f[1]));
+  for (const [f, n] of w.top_files) { const r = el("div", "w-file"); const bar = el("i"); bar.style.width = `${(n / fmax) * 100}%`; r.append(el("span", "", f), el("b", "", `${n} edit${n === 1 ? "" : "s"}`), bar); files.appendChild(r); }
+  const tiles = el("div", "w-tiles");
+  for (const [v, l, f] of [[w.tokens, "tokens", (x) => fmt(Math.round(x))], [w.model_calls, "model calls", (x) => fmt(Math.round(x))], [w.edits, "edits applied", (x) => fmt(Math.round(x))]]) { const t = el("div", "w-tile"); t.append(bigCount(v, f, "", "b"), el("span", "", l)); tiles.appendChild(t); }
+  const chips = el("div", "w-chips"); w.top_skills.forEach(([n]) => chips.appendChild(el("span", "w-chip", "/" + n)));
+  const local = APP.info && APP.info.local, costLine = w.cost_usd ? `$${w.cost_usd.toFixed(2)} spent on hosted inference.` : local ? "$0. Every token ran on your own machine." : "No inference cost was reported.";
+  const cover = el("canvas", "w-cover"), save = el("button", "btn go"), again = el("button", "btn");
+  save.type = again.type = "button"; save.innerHTML = svg("up", 15) + "<span>Save image</span>"; again.innerHTML = svg("undo", 15) + "<span>Replay</span>";
+  save.onclick = () => cover.toBlob((b) => { const a = el("a"); a.href = URL.createObjectURL(b); a.download = "broucode-wrapped.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, "image/png");
+  again.onclick = () => wGo(0);
+  const acts = el("div", "w-acts"); acts.append(save, again);
+  drawCover(cover, w, pname, model);
+  return [
+    () => slide(["#7c3aed", "#0e7490"], wFace(), el("div", "w-kicker", `BrouCode Wrapped · ${new Date().getFullYear()}`), bigCount(w.sessions, (v) => Math.round(v)), el("div", "w-title", `session${w.sessions === 1 ? "" : "s"} with ${model}.`), el("div", "w-text", "Here's what you built, fixed and proved.")),
+    () => slide(["#0e7490", "#1e3a8a"], el("div", "w-kicker", "Time together"), bigCount(w.wall_s, hrs), el("div", "w-title", "of pair programming."), hist, hl, el("div", "w-text", `Peak hour: ${peak}:00.`)),
+    () => slide(["#065f46", "#0e7490"], el("div", "w-kicker", "Proof, not promises"), ring, el("div", "w-title", `${w.verified} of ${w.sessions} sessions verified by your own tests.`), el("div", "w-text", `${w.tests_passed} of ${w.tests_run} test runs passed.`)),
+    () => { const row = el("div", "w-row"); row.append(bigCount(w.lines_added, (v) => "+" + Math.round(v), "w-big sm w-add"), bigCount(w.lines_removed, (v) => "−" + Math.round(v), "w-big sm w-del"));
+            return slide(["#9d174d", "#7c2d12"], el("div", "w-kicker", "Lines changed"), row, el("div", "w-text", w.top_files.length ? "Where your edits landed:" : "No edits applied yet."), files); },
+    () => slide(["#3730a3", "#86198f"], el("div", "w-kicker", "Under the hood"), el("div", "w-title", "The model did the typing. You did the deciding."), tiles, el("div", "w-text", costLine), chips),
+    () => { const p = el("div", "w-persona", pname); return slide(["#b45309", "#7c3aed"], el("div", "w-kicker", "Your coding persona"), p, el("div", "w-text", pdesc)); },
+    () => slide(["#1f1147", "#4c1d95"], el("div", "w-kicker", "Your mixtape"), cover, acts),
+  ];
+}
+function enterSlide(node) {
+  const kids = [...node.children];
+  M.stagger(kids, [{ opacity: 0, transform: "translateY(26px) scale(.97)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [150, 18], each: 90, delay: 120 });
+  node.querySelectorAll("[data-v]").forEach((b, i) => M.count(b, +b.dataset.v, b._f, { delay: 260 + i * 120, dur: 1500 }));
+  M.stagger(node.querySelectorAll(".w-hist i"), [{ transform: "scaleY(0)" }, { transform: "none" }], { spring: [200, 16], each: 22, delay: 380 });
+  M.stagger(node.querySelectorAll(".w-file i"), [{ transform: "scaleX(0)" }, { transform: "none" }], { dur: 1100, ease: "expo", each: 110, delay: 560 });
+  M.stagger(node.querySelectorAll(".w-chip, .w-tile"), [{ opacity: 0, transform: "translateY(14px) scale(.85)" }, { opacity: 1, transform: "none" }], { spring: [300, 18], each: 70, delay: 520 });
+  const arc = node.querySelector(".arc"); if (arc) M.to(arc, [{ strokeDashoffset: 100 }, { strokeDashoffset: arc.getAttribute("stroke-dashoffset") }], { dur: 1700, ease: "expo", delay: 300 });
+  const p = node.querySelector(".w-persona"); if (p) M.stagger((() => { const chars = M.split(p, "char"); p.after(p.querySelector(".sr")); return chars; })(), [{ opacity: 0, transform: "translateY(.4em) rotateY(-90deg) scale(.6)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [180, 13], each: 45, delay: 380 });
+  const cv = node.querySelector(".w-cover"); if (cv) { M.to(cv, [{ transform: "rotateY(-35deg) rotateX(12deg) scale(.8)", filter: "blur(10px) brightness(2)" }, { transform: "none", filter: "none" }], { spring: [90, 13], delay: 160 }); setTimeout(() => FX.burst(innerWidth / 2, innerHeight / 2, ["253,230,138", "255,138,61", "255,210,63", "45,226,230"], 140, 700), 520); }
+}
+function wGo(i) {
+  if (i < 0 || i >= WR.slides.length || i === WR.i) return;
+  const stage = $("w-stage"), old = stage.firstElementChild, back = i < WR.i; WR.i = i;
+  const node = WR.slides[i](); const [a, b] = node.dataset.hue.split(","); $("w-card").style.setProperty("--wa", a); $("w-card").style.setProperty("--wb", b);
+  if (old) { const out = M.to(old, [{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: `translateX(${back ? 9 : -9}%) scale(.92)`, filter: "blur(10px)" }], { dur: 420, ease: "inOut", fill: "forwards" }); if (out) out.onfinish = () => old.remove(); else old.remove(); }
+  stage.appendChild(node);
+  M.to(node, [{ opacity: 0, transform: `translateX(${back ? -12 : 12}%) scale(1.05)`, filter: "blur(12px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [140, 19], delay: 80 });
+  enterSlide(node);
+  if (WR.bar) WR.bar.cancel();
+  [...$("w-bars").children].forEach((bar, j) => { bar.firstChild.style.transform = `scaleX(${j < i || (j === i && (reduceMotion || i === WR.slides.length - 1)) ? 1 : 0})`; });
+  if (!reduceMotion && i < WR.slides.length - 1) { WR.bar = $("w-bars").children[i].firstChild.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 6500, fill: "forwards" }); WR.bar.onfinish = () => wGo(i + 1); }
+}
+async function openWrapped() {
+  showErr("");
+  try { WR.data = await api("/api/wrapped"); } catch (e) { return showErr(e.message); }
+  WR.slides = wrappedSlides(WR.data); WR.i = -1; $("w-stage").textContent = ""; $("w-bars").textContent = "";
+  WR.slides.forEach(() => { const b = el("span", "w-bar"); b.appendChild(el("i")); $("w-bars").appendChild(b); });
+  $("wrapped").hidden = false; MOTION.target = .6;
+  M.to($("wrapped"), [{ opacity: 0 }, { opacity: 1 }], { dur: 450 });
+  M.to($("w-card"), [{ opacity: 0, transform: "translateY(60px) rotateX(24deg) scale(.82)", filter: "blur(16px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [110, 15] });
+  wGo(0); $("w-close").focus();
+}
+function closeWrapped() {
+  if (WR.bar) WR.bar.cancel(); WR.bar = null; MOTION.target = APP.status === "running" ? 1 : 0;
+  const a = M.to($("w-card"), [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(40px) scale(.9)", filter: "blur(10px)" }], { dur: 320, ease: "inOut", fill: "forwards" });
+  const done = () => { $("wrapped").hidden = true; $("w-stage").textContent = ""; if (a) a.cancel(); input.focus(); };
+  if (a) a.onfinish = done; else done();
+}
+$("w-close").onclick = closeWrapped;
+$("wrapped").addEventListener("pointerdown", (e) => { if (e.target === $("wrapped")) return closeWrapped(); if (!$("w-stage").contains(e.target) || e.target.closest("button")) return; WR.pressed = performance.now(); if (WR.bar) WR.bar.pause(); });
+$("wrapped").addEventListener("pointerup", (e) => {
+  if (!WR.pressed) return; const held = performance.now() - WR.pressed; WR.pressed = 0;
+  if (held > 260) { if (WR.bar) WR.bar.play(); return; }    // press and hold pauses, like a story
+  const r = $("w-card").getBoundingClientRect(); wGo(e.clientX - r.left < r.width * .35 ? WR.i - 1 : WR.i + 1);
+});
+
+/* the mixtape cover: drawn on a canvas (1080x1350), seeded by your stats so it is yours and stable */
+function drawCover(cv, w, pname, model) {
+  const W = 1080, H = 1350, A = 1080, g = cv.getContext("2d"); cv.width = W; cv.height = H;
+  let seed = ((w.sessions * 7919) ^ (w.lines_added * 104729) ^ (w.tokens >>> 3)) >>> 0 || 7;
+  const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const sans = '"Inter Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif', heavy = '"Arial Black", "Inter Display", Impact, system-ui, sans-serif';
+  const mono = '"JetBrains Mono", "Cascadia Code", Consolas, monospace';
+  // art: deep space with a nebula wash
+  g.fillStyle = "#06050c"; g.fillRect(0, 0, W, H);
+  for (const [x, y, r, c] of [[.25, .2, .8, "rgba(124,58,237,.55)"], [.9, .55, .7, "rgba(219,39,119,.35)"], [.1, .85, .6, "rgba(14,116,144,.5)"]]) {
+    const n = g.createRadialGradient(A * x, A * y, 0, A * x, A * y, A * r); n.addColorStop(0, c); n.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = n; g.fillRect(0, 0, W, A);
+  }
+  for (let i = 0; i < 420; i++) { const r = rnd() ** 3 * 2.4 + .3; g.fillStyle = `rgba(255,255,255,${(.15 + rnd() * .7).toFixed(2)})`; g.beginPath(); g.arc(rnd() * W, rnd() * A, r, 0, 7); g.fill(); }
+  // retro sun with stripes cut out, a neon grid floor, then the portrait in front
+  const sun = document.createElement("canvas"), SR = A * .31; sun.width = sun.height = Math.ceil(SR * 2); const sg = sun.getContext("2d");
+  const grad = sg.createLinearGradient(0, 0, 0, SR * 2); [[0, "#ffe66d"], [.38, "#ffb347"], [.66, "#ff5e7e"], [1, "#c21c8d"]].forEach(([o, c]) => grad.addColorStop(o, c));
+  sg.fillStyle = grad; sg.beginPath(); sg.arc(SR, SR, SR, 0, 7); sg.fill(); sg.globalCompositeOperation = "destination-out";
+  for (let k = 0; k < 7; k++) { const y = SR * (1.02 + k * .14), h = 4 + k * 4.5; sg.fillRect(0, y, SR * 2, h); }
+  const horizon = A * .72;
+  g.save(); g.shadowColor = "rgba(255,94,126,.9)"; g.shadowBlur = 90; g.drawImage(sun, W / 2 - SR, horizon - SR * 1.55); g.restore();
+  g.fillStyle = "rgba(10,3,18,.92)"; g.fillRect(0, horizon, W, A - horizon);
+  g.strokeStyle = "rgba(255,46,136,.75)"; g.lineWidth = 2.5; g.shadowColor = "rgba(255,46,136,.9)"; g.shadowBlur = 12;
+  for (let k = 1; k < 14; k++) { const y = horizon + (A - horizon) * Math.pow(k / 13, 2.1); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  for (let k = -12; k <= 12; k++) { g.beginPath(); g.moveTo(W / 2 + k * 18, horizon); g.lineTo(W / 2 + k * 150, A); g.stroke(); }
+  g.shadowBlur = 0;
+  if (BROU_IMG.complete && BROU_IMG.naturalWidth) { const P = A * .8; g.drawImage(BROU_IMG, W / 2 - P / 2 + 30, A - P + 8, P, P); }
+  for (let k = 0; k < Math.min(40, w.verified); k++) {   // one sparkle per verified session
+    const x = rnd() * W, y = rnd() * A * .55, r = 10 + rnd() * 16; g.fillStyle = "rgba(255,246,200,.95)"; g.beginPath();
+    g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * .35, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * .35, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+  }
+  // chrome title with a chromatic split, tilted like a mixtape
+  const fit = (text, font, size, max) => { do { g.font = `900 ${size}px ${font}`; size -= 4; } while (g.measureText(text).width > max && size > 20); return size + 4; };
+  g.save(); g.translate(W / 2, A * .17); g.rotate(-.06); g.textAlign = "center"; g.textBaseline = "middle";
+  const ts = fit("BROUCODE", heavy, 200, W * .88); g.font = `900 ${ts}px ${heavy}`;
+  g.globalCompositeOperation = "screen"; g.fillStyle = "rgba(255,0,110,.75)"; g.fillText("BROUCODE", -7, 3); g.fillStyle = "rgba(0,229,255,.75)"; g.fillText("BROUCODE", 7, -3); g.globalCompositeOperation = "source-over";
+  const chrome = g.createLinearGradient(0, -ts / 2, 0, ts / 2);
+  [[0, "#ffffff"], [.38, "#d9d6f2"], [.5, "#3d3858"], [.53, "#f8f6ff"], [.75, "#a8a3cf"], [1, "#ffffff"]].forEach(([o, c]) => chrome.addColorStop(o, c));
+  g.lineJoin = "round"; g.lineWidth = 10; g.strokeStyle = "#0b0912"; g.strokeText("BROUCODE", 0, 0); g.shadowColor = "rgba(255,210,63,.9)"; g.shadowBlur = 40; g.fillStyle = chrome; g.fillText("BROUCODE", 0, 0); g.shadowBlur = 0;
+  g.font = `800 34px ${sans}`; g.fillStyle = "#fff"; g.letterSpacing = "14px"; g.fillText("THE VERIFIED MIXTAPE", 0, ts * .62); g.letterSpacing = "0px";
+  g.restore();
+  g.save(); g.translate(W * .06, A * .9); g.rotate(-.08); g.font = `italic 800 44px ${sans}`; g.lineWidth = 8; g.strokeStyle = "#12051f"; g.strokeText(`feat. ${model}`, 0, 0); g.fillStyle = "#ffd23f"; g.fillText(`feat. ${model}`, 0, 0); g.restore();
+  g.font = `900 64px ${heavy}`; g.fillStyle = "rgba(255,255,255,.9)"; g.textAlign = "right"; g.fillText(`VOL. ${w.verified}`, W - 64, A * .37); g.textAlign = "left";
+  // our own sticker: tests decide what ships
+  const bx = W - 330, by = A - 190; g.fillStyle = "#000"; g.fillRect(bx, by, 270, 140); g.strokeStyle = "#fff"; g.lineWidth = 6; g.strokeRect(bx + 10, by + 10, 250, 120);
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.font = `900 22px ${sans}`; g.fillText("TESTS DECIDE", bx + 135, by + 46); g.font = `900 46px ${heavy}`; g.fillText("VERIFIED", bx + 135, by + 96); g.font = `800 16px ${sans}`; g.fillText("CONTENT", bx + 135, by + 122); g.textAlign = "left";
+  // back side: tracklist + stats
+  g.fillStyle = "#0a0912"; g.fillRect(0, A, W, H - A); g.fillStyle = "rgba(255,210,63,.5)"; g.fillRect(0, A, W, 3);
+  g.font = `800 26px ${sans}`; g.fillStyle = "rgba(255,255,255,.55)"; g.letterSpacing = "6px"; g.fillText("TRACKLIST", 60, A + 52); g.letterSpacing = "0px";
+  g.textAlign = "right"; g.fillStyle = "#fde68a"; g.font = `900 30px ${sans}`; g.fillText(pname.toUpperCase(), W - 60, A + 54); g.textAlign = "left";
+  const clip = (t, max) => { if (g.measureText(t).width <= max) return t; while (t && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+  w.tracks.slice(0, 4).forEach((t, i) => {
+    const y = A + 98 + i * 36; g.font = `600 24px ${mono}`; g.fillStyle = "rgba(255,255,255,.45)"; g.fillText(String(i + 1).padStart(2, "0"), 60, y);
+    g.fillStyle = "#fff"; g.font = `600 25px ${sans}`; g.fillText(clip(t.title || "untitled", 700), 118, y);
+    g.textAlign = "right"; g.font = `600 24px ${mono}`; g.fillStyle = t.status === "verified" ? "#6ee7b7" : "rgba(255,255,255,.45)"; g.fillText(`${clock(t.wall_s)} ${t.status === "verified" ? "✓" : "·"}`, W - 60, y); g.textAlign = "left";
+  });
+  g.font = `700 22px ${mono}`; g.fillStyle = "rgba(255,255,255,.6)";
+  g.fillText(`+${w.lines_added} −${w.lines_removed} lines · ${pct(w.verified, w.sessions)}% verified · ${fmt(w.tokens)} tokens · broucode`, 60, H - 24);
+  // grain + vignette
+  const tile = document.createElement("canvas"); tile.width = tile.height = 256; const tc = tile.getContext("2d"), nd = tc.createImageData(256, 256);
+  for (let i = 0; i < nd.data.length; i += 4) { nd.data[i] = nd.data[i + 1] = nd.data[i + 2] = (rnd() * 255) | 0; nd.data[i + 3] = 26; }
+  tc.putImageData(nd, 0, 0); g.globalCompositeOperation = "overlay"; g.fillStyle = g.createPattern(tile, "repeat"); g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over";
+  const vg = g.createRadialGradient(W / 2, A / 2, A * .35, W / 2, A / 2, A * .78); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = vg; g.fillRect(0, 0, W, A);
+}
+
+/* hero title: words flip up in sequence, then the verb rolls like a slot machine */
+let T0 = performance.now();
+const HERO = { words: [] };
+(function hero() {
+  const h = $("hero-title"), full = h.textContent; h.textContent = ""; h.appendChild(el("span", "sr", full));
+  const vis = el("span"); vis.setAttribute("aria-hidden", "true"); h.appendChild(vis);
+  const words = full.replace(/\s*\S+\?$/, "").split(" ").map((w, i) => { const s = el("span", "w", w); s.style.setProperty("--i", i); vis.append(s, " "); return s; });
+  const roll = el("span", "roller"); let cur = el("span", "w", "build"); roll.appendChild(cur); const q = el("span", "w", "?"); vis.append(roll, q);
+  HERO.words = [...words, cur, q];
+  if (reduceMotion) return;
+  const verbs = ["build", "fix", "test", "refactor", "ship"]; let k = 0;
+  setInterval(() => {
+    if ($("hero").hidden || document.hidden) return;
+    k = (k + 1) % verbs.length; const next = el("span", "w", verbs[k]), w0 = roll.offsetWidth;
+    next.style.cssText = "position:absolute;left:.04em;top:0"; roll.appendChild(next); const w1 = next.offsetWidth + roll.offsetWidth - cur.offsetWidth;
+    roll.style.width = w0 + "px";
+    const wa = M.to(roll, [{ width: w0 + "px" }, { width: w1 + "px" }], { spring: [170, 21], fill: "forwards" });
+    M.to(cur, [{ transform: "none", opacity: 1 }, { transform: "translateY(-105%) rotateX(70deg)", opacity: 0 }], { dur: 520, ease: "inOut", fill: "forwards" });
+    M.to(next, [{ transform: "translateY(105%) rotateX(-70deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { spring: [180, 16], delay: 120 });
+    const old = cur; cur = next;
+    setTimeout(() => { old.remove(); next.style.cssText = ""; if (wa) wa.cancel(); roll.style.width = ""; }, 1300);
+  }, 3200);
+})();
+function intro() {
+  T0 = performance.now(); HERO.introduced = true;
+  M.stagger(HERO.words, [{ opacity: 0, transform: "translateY(.7em) rotateX(-80deg)" }, { opacity: 1, transform: "none" }], { spring: [120, 13], each: 85, delay: 180 });
+  M.stagger($("cards").children, [{ opacity: 0, transform: "translateY(40px) rotateX(24deg) scale(.94)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [130, 15], each: 90, delay: 820 });
+  M.stagger($("side").children, [{ opacity: 0, transform: "translateX(-26px)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [170, 20], each: 60, delay: 60 });
+  M.to($("deck"), [{ opacity: 0, transform: "translateY(40px) scale(.9)" }, { opacity: 1, transform: "none" }], { spring: [110, 15] });
+  M.to(document.querySelector(".hero p"), RISE, { dur: 1000, ease: "expo", delay: 560 });
+  M.stagger(document.querySelectorAll(".chips .chip-k"), [{ opacity: 0, transform: "translateY(12px) scale(.9)" }, { opacity: 1, transform: "none" }], { spring: [280, 20], each: 55, delay: 680 });
+  M.to($("composer"), [{ opacity: 0, transform: "translateY(46px) scale(.95)", filter: "blur(12px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [120, 16], delay: 360 });
+  M.stagger([$("crumb"), $("pill")], [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }], { dur: 800, ease: "expo", each: 90, delay: 240 });
+}
+/* the deck follows the pointer in 3D with a spring */
+const deckTilt = M.follower((x, y) => { $("vinyl").style.setProperty("--vy", x.toFixed(2) + "deg"); $("vinyl").style.setProperty("--vx", y.toFixed(2) + "deg"); }, 120, 13);
+if (finePointer) addEventListener("pointermove", (e) => { if (!$("hero").hidden) deckTilt((e.clientX / innerWidth - .5) * 34, (.5 - e.clientY / innerHeight) * 26); });
+/* boot: the record drops in and spins up while the first state loads, then flies onto the deck (FLIP) */
+(function boot() {
+  const b = $("boot"), rec = b.querySelector(".boot-rec"); let done = false, pct = 0;
+  if (reduceMotion) { b.remove(); intro(); return; }
+  M.to(rec, [{ transform: "translateY(-70vh) rotate(-260deg) scale(.5)" }, { transform: "none" }], { spring: [130, 13] });
+  M.stagger([b.querySelector(".boot-t"), b.querySelector(".boot-bar"), $("boot-s")], [{ opacity: 0, transform: "translateY(24px)", filter: "blur(10px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { spring: [170, 18], each: 110, delay: 260 });
+  const t0 = performance.now(); let last = t0;
+  const tick = (now) => {     // time-based, so a slow or busy machine does not stretch the boot
+    if (done) return;
+    const ready = !!APP.info, el2 = now - t0, dt = (now - last) / 1000; last = now;
+    pct += ((ready ? 100 : Math.min(90, el2 / 14)) - pct) * (1 - Math.exp(-dt * 7));
+    $("boot-fill").style.width = pct.toFixed(1) + "%"; $("boot-s").textContent = `LOADING ${Math.round(pct)}%`;
+    if ((ready && el2 > 1100) || el2 > 4000) { $("boot-fill").style.width = "100%"; $("boot-s").textContent = "LOADING 100%"; finish(); } else requestAnimationFrame(tick);
+  };
+  function finish() {
+    if (done) return; done = true;
+    const target = (!$("hero").hidden ? $("vinyl") : document.querySelector(".brand .badge")).getBoundingClientRect(), from = rec.getBoundingClientRect();
+    const dx = target.left + target.width / 2 - (from.left + from.width / 2), dy = target.top + target.height / 2 - (from.top + from.height / 2);
+    M.to(rec, [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${target.width / from.width})` }], { dur: 760, ease: "inOut", fill: "forwards" });
+    M.stagger([b.querySelector(".boot-t"), b.querySelector(".boot-bar"), $("boot-s")], [{ opacity: 1 }, { opacity: 0, transform: "translateY(-16px)", filter: "blur(8px)" }], { dur: 380, each: 50, fill: "forwards" });
+    const fade = M.to(b, [{ opacity: 1 }, { opacity: 0 }], { dur: 520, delay: 520, fill: "forwards" });
+    setTimeout(intro, 380); fade.onfinish = () => b.remove();
+  }
+  b.addEventListener("click", finish); addEventListener("keydown", finish, { once: true });
+  requestAnimationFrame(tick);
+})();
+magnet($("send"), .22); magnet($("new"), .08); magnet($("wrapped-open"), .08);
+$("wrapped-open").onclick = () => { $("app").classList.remove("open"); openWrapped(); };
 setMode("ask"); setBusy("idle");
 poll(true); health(); setInterval(health, 20000);
 input.focus();

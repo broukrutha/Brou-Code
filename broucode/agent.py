@@ -47,6 +47,7 @@ class CommandRequest:
 
 
 # Read-only commands that never need approval; destructive or network commands are always refused.
+REGRESSION_ASK = re.compile(r"\bregression tests?\b|\bfailing tests?\b|\btests? that fails?\b", re.I)
 ALLOW_COMMANDS = ["git status*", "git diff*", "git log*", "git show*", "git branch", "git branch --list*", "git rev-parse*"]
 DENY_COMMANDS = ["git push*", "git reset --hard*", "git clean*", "git checkout -- *", "git restore*", "rm -r*", "rm -f*",
                  "rmdir *", "del *", "rd /s*", "format *", "shutdown*", "sudo *", "curl *", "wget *", "ssh *", "scp *",
@@ -750,6 +751,8 @@ class Agent:
             return Stop(("planned", "plan ready: reply to carry it out (switch off plan mode)"))
         if c["patches_applied"] == 0:
             d["final_summary"] = summary
+            if d["ws_version"]:   # commands or MCP tools wrote files; nothing went through a reviewed edit
+                return Stop(("no_change", "no reviewed edits; files were changed only by approved commands or MCP tools"))
             return Stop(("no_change", "model finished without changing any file"))
         if self.opts.check_requested_tests and not d.get("test_reminder_sent"):
             import re
@@ -760,13 +763,16 @@ class Agent:
                 self._tool_result("finish", "Not finished: the task asks for a test, but no test file was changed. "
                                             "Add a test that fails without your fix, run it, then finish.")
                 return None
-        if self.opts.prove_fix and d.get("prove_attempts", 0) < 2:
+        # a regression test must fail on the old code: enforce it when the user asked for one (or prove_fix is on)
+        if self.opts.prove_fix or REGRESSION_ASK.search(d["task"]):
             problem = self._fail_to_pass()
-            if problem:
+            if problem and d.get("prove_attempts", 0) < 2:
                 d["prove_attempts"] = d.get("prove_attempts", 0) + 1
                 self.ui(f"[verify] fix not proven: {problem}")
                 self._tool_result("finish", f"Not finished: {problem}")
                 return None
+            if problem and not any(u.startswith("fix not proven") for u in d["unresolved"]):
+                d["unresolved"].append(f"fix not proven by a failing test: {problem}")
         if d["last_full_pass_version"] != d["ws_version"]:
             self.ui("[verify] controller runs the full test suite")
             result = self._tool_run_tests({"target": ""}, controller=True)

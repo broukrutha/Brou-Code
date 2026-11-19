@@ -20,6 +20,9 @@ from .skills import load_project_notes, load_skills
 from .workspace import Patch, Workspace
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# an installed wheel carries the demo repositories inside the package; a source checkout has them at the root
+FIXTURES_DIR = next((d for d in (Path(__file__).resolve().parent / "fixtures", PROJECT_ROOT / "fixtures") if d.is_dir()),
+                    PROJECT_ROOT / "fixtures")
 
 
 PROGRESS = {"stream": None}  # set to sys.stderr by `run --json` so stdout carries only the JSON document
@@ -252,9 +255,9 @@ def cmd_sessions(args) -> int:
 
 
 def cmd_fixture(args) -> int:
-    src = PROJECT_ROOT / "fixtures" / args.name
-    if not src.is_dir():
-        _out(f"unknown fixture '{args.name}'. Available: {', '.join(p.name for p in (PROJECT_ROOT / 'fixtures').iterdir())}")
+    src = FIXTURES_DIR / args.name
+    if not (src / "tests").is_dir():
+        _out(f"unknown fixture '{args.name}'. Available: {', '.join(sorted(p.name for p in FIXTURES_DIR.iterdir() if (p / 'tests').is_dir()))}")
         return 2
     dest = Path(args.dest).resolve()
     if dest.exists() and any(dest.iterdir()):

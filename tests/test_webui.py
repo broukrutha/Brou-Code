@@ -64,6 +64,7 @@ def test_page_is_self_contained_and_carries_token(ui):
     code, html = call(ui, "GET", "/")
     assert code == 200 and ui.app.token in html and "__TOKEN__" not in html and "<title>BrouCode</title>" in html
     assert "http://" not in html.replace("http://www.w3.org/2000/svg", "") and "https://" not in html
+    assert '"data:image/webp;base64,' in html and "__BROU__" not in html          # the symbol is inlined, not fetched
 
 
 def test_conversation_review_apply_verify_then_follow_up(ui, shop):
@@ -154,3 +155,13 @@ def test_build_endpoint_runs_milestones(tmp_path, shop):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_wrapped_totals_every_session(ui, shop):
+    call(ui, "POST", "/api/send", {"text": "/fix-bug zero discount", "repo": str(shop), "auto_approve": True})
+    wait_for(ui, lambda s: s["status"] == "idle" and results(s))
+    code, w = call(ui, "GET", "/api/wrapped")
+    assert code == 200 and w["sessions"] == 1 and w["verified"] == 1 and w["edits"] == 1
+    assert w["lines_added"] == 2 and w["lines_removed"] == 1 and w["tests_run"] >= 1 and w["tests_passed"] == w["tests_run"]
+    assert w["top_files"] == [["shop/pricing.py", 1]] and w["top_skills"] == [["fix-bug", 1]] and w["top_repos"] == [["shop", 1]]
+    assert sum(w["hours"]) == 1 and w["tracks"][0]["title"].startswith("/fix-bug") and w["tracks"][0]["status"] == "verified"

@@ -20,7 +20,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .agent import Agent, Budgets, Options
-from .cli import PROJECT_ROOT, git_init
+from .cli import FIXTURES_DIR, PROJECT_ROOT, git_init
 from .config import load_config, resolve_profile
 from .providers import ProviderError, ScriptedProvider, provider_from_profile
 from .runner import Runner
@@ -28,7 +28,7 @@ from .session import Session
 from .workspace import Workspace
 
 TASKS_DIR = PROJECT_ROOT / "bench" / "tasks"
-FIXTURES = PROJECT_ROOT / "fixtures"
+FIXTURES = FIXTURES_DIR
 TEST_CMD = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"]
 
 # One switch per variant, so each change is evaluated individually against the baseline.
@@ -266,6 +266,9 @@ def select_tasks(args) -> list[dict]:
 
 
 def cmd_bench(args) -> int:
+    if not TASKS_DIR.is_dir():
+        print("bench needs a source checkout (git clone the repository, then py -m pip install -e .)")
+        return 2
     tasks = select_tasks(args)
     print(f"{len(tasks)} tasks", flush=True)
     out = Path(args.out)

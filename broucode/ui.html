@@ -90,7 +90,9 @@ svg { flex: none; }
 .crumb b { color: var(--ink-2); font-weight: 600; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 24px 28px; }
 .thread { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; perspective: 1400px; }
-.dock { padding: 0 24px 18px; }
+.dock { position: relative; padding: 0 24px 18px; }
+.jump { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px; border-radius: 999px; border: 1px solid var(--stroke-hi); background: var(--solid); color: var(--ink); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow); }
 .dock-inner { max-width: 880px; margin: 0 auto; }
 
 /* ---------- the BrouCode symbol: portrait on a record ---------- */
@@ -539,6 +541,13 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+@media (max-height: 620px) {
+  .top { min-height: 0; padding-top: 8px; padding-bottom: 8px; }
+  .status { margin-bottom: 4px; } .stream { margin-bottom: 6px; padding: 4px 10px 5px; } .stream-h { display: none; }
+  .stream-b { height: 1.55em; }   /* one line, newest */
+  .composer { padding: 8px 10px 7px 14px; } .cbar { margin-top: 2px; } .cbar .hint { display: none; }
+  .dock { padding-bottom: 10px; }
+}
 /* ================= general agent: research answers, preview, start cards, catalog ================= */
 .top-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass); color: var(--ink-2); font-size: 12.5px; font-weight: 600; margin-left: auto; transition: color .2s, border-color .2s, background .2s; }
 .top-btn:hover, .top-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--stroke-hi); background: var(--glass-lo); }
@@ -650,6 +659,7 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
       </div>
     </div>
     <div class="dock">
+      <button class="jump" id="jump" type="button" hidden>↓ Latest</button>
       <div class="dock-inner">
         <div class="status" id="status" hidden><span class="spin" aria-hidden="true"></span><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
         <div class="stream" id="stream" hidden aria-live="off"><span class="stream-h">Model output, live</span><div class="stream-b"><pre id="stream-text"></pre></div></div>
@@ -1028,13 +1038,24 @@ function enter(node) {
   }
 }
 const FOLLOW = { on: true };   // follow new output only while the reader is at the bottom; scrolling up stops it, scrolling back down resumes it
-$("scroll").addEventListener("scroll", () => { const sc = $("scroll"); FOLLOW.on = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80; }, { passive: true });
+FOLLOW.top = 0;   // stop following only when the view moved UP away from the bottom (you scrolled); our own jumps and animations never do that
+$("scroll").addEventListener("scroll", () => {
+  const sc = $("scroll"), atBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 24;
+  FOLLOW.on = atBottom || (FOLLOW.on && sc.scrollTop >= FOLLOW.top - 2); FOLLOW.top = sc.scrollTop;
+  if (FOLLOW.on) $("jump").hidden = true;
+}, { passive: true });
+$("jump").onclick = () => { FOLLOW.on = true; $("jump").hidden = true; const sc = $("scroll"); sc.scrollTop = sc.scrollHeight; };
+if ("ResizeObserver" in window) {   // the live-output panel opening, a diff expanding, the window shrinking: stay at the bottom
+  const pin = new ResizeObserver(() => { if (FOLLOW.on) { const sc = $("scroll"); sc.scrollTop = sc.scrollHeight; } });
+  pin.observe($("scroll")); pin.observe(thread);
+}
 function add(node) {
   $("hero").hidden = true;
   const sc = $("scroll");
   thread.appendChild(node); enter(node);
   if (node.classList.contains("msg") && node.classList.contains("user")) FOLLOW.on = true;   // you just sent something: show it
-  if (FOLLOW.on) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; });
+  if (FOLLOW.on) requestAnimationFrame(() => { if (FOLLOW.on) sc.scrollTop = sc.scrollHeight; });   // re-check: you may have scrolled up meanwhile
+  else $("jump").hidden = false;   // you are reading above: say there is something new below
   return node;
 }
 function step(icon, verb, arg, res, cls = "") {
@@ -1361,7 +1382,7 @@ async function openSession(id) {
 function setCrumb(repo) { const c = $("crumb"); c.textContent = ""; const parts = repo.split(/[\\/]/); const last = parts.pop(); c.append(document.createTextNode(parts.join("/") + "/"), el("b", "", last)); c.title = repo; }
 function resetThread() {
   thread.querySelectorAll(":scope > :not(#hero)").forEach((n) => n.remove()); $("hero").hidden = false;
-  APP.since = 0; lastOutcome = null; setOutcomePill(null); pendingId = null; FOLLOW.on = true;
+  APP.since = 0; lastOutcome = null; setOutcomePill(null); pendingId = null; FOLLOW.on = true; $("jump").hidden = true;
 }
 
 /* ================= state + polling ================= */
@@ -1566,7 +1587,9 @@ async function send() {
   showErr("");
   try {
     APP.sentAt = Date.now(); APP.live = true;
+    const fresh = APP.newNext;   // a demo, a project or a changed folder: the server starts a new conversation
     await api("/api/send", { text, repo: $("repo").value.trim(), mode: APP.mode, new: APP.newNext });
+    if (fresh) resetThread();   // a new conversation numbers its events from 0: clear the old one and read from the start
     APP.newNext = false; input.value = ""; autosize(); setCrumb($("repo").value.trim()); palClose(); poll();
   } catch (e) { showErr(e.message); }
 }

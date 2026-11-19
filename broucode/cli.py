@@ -14,6 +14,7 @@ from .agent import Agent, Budgets, Options, Outcome
 from .config import load_config, resolve_profile, resolve_runner_mode
 from .mascot import banner
 from .mcp import start_servers
+from .plugins import all_connectors
 from .providers import ProviderError, is_loopback_url, provider_from_profile
 from .runner import Runner
 from .session import Session, sessions_dir
@@ -88,7 +89,7 @@ def build_agent(cfg: dict, args, session: Session, approver=None, ui=_out) -> Ag
     notes = load_project_notes(ws.root)
     ui(f"[config] profile={profile['name']} model={provider.model} runner={runner.mode} session={session.id} "
        f"skills={len(skills)}{' project-notes=yes' if notes else ''}")
-    mcp = start_servers(cfg.get("mcp", {}).get("servers", {}), str(ws.root), ui)
+    mcp = start_servers(all_connectors(cfg), str(ws.root), ui)
     return Agent(ws, provider, runner, session, approver or make_approver(auto), budgets, opts, ui=ui,
                  skills=skills, project_notes=notes, permissions=cfg.get("permissions", {}), mcp=mcp,
                  hooks=cfg.get("hooks", {}))
@@ -212,6 +213,76 @@ def cmd_run(args) -> int:
     return report(outcome)
 
 
+def cmd_review(args) -> int:
+    """Review this branch's changes, or a GitHub pull request, read-only."""
+    from .review import ReviewError, change_to_review, review_request, short_label
+    if args.json:
+        PROGRESS["stream"] = sys.stderr
+    cfg = load_config(args.config)
+    args.repo = os.path.abspath(args.repo)
+    try:
+        label, diff = change_to_review(args.repo, args.base, args.pr)
+        task = review_request(label, diff)
+        agent = build_agent(cfg, args, Session.create(args.repo, short_label(label, diff)))
+    except (ReviewError, ProviderError, RuntimeError, KeyError) as exc:
+        _out(f"error: {exc}")
+        return 2
+    _out(f"[review] {label}")
+    agent.session.data["review_diff"] = diff
+    outcome = agent.run(task, plan=True)
+    review = outcome.summary or f"(no review: {outcome.stop_reason})"
+    if args.post and args.pr and outcome.status == "planned":
+        r = subprocess.run(["gh", "pr", "comment", str(args.pr), "--body-file", "-"], cwd=args.repo, text=True, capture_output=True,
+                           input=f"{review}\n\n_Reviewed by BrouCode with {agent.provider.model}, an open model running locally._")
+        _out(f"[review] posted to pull request #{args.pr}" if r.returncode == 0 else f"[review] could not post: {r.stderr.strip()[:300]}")
+    if args.json:
+        print(json.dumps({"reviewed": label, "status": outcome.status, "stop_reason": outcome.stop_reason, "review": review,
+                          "counters": outcome.counters}, indent=1))
+    else:
+        _out("\n" + "=" * 70 + f"\nREVIEW of {label}\n" + "=" * 70 + f"\n{review}")
+    return 0 if outcome.status == "planned" else 1
+
+
+def cmd_plugin(args) -> int:
+    from .plugins import PluginError, install, installed, remove
+    try:
+        if args.action == "add":
+            p = install(args.source)
+            _out(f"installed {p['name']} {p['version']}: {len(p['skills'])} skills, {len(p['commands'])} commands, "
+                 f"{len(p['connectors'])} connectors. Plugins run on your computer: install only ones you trust.")
+        elif args.action == "remove":
+            remove(args.source)
+            _out(f"removed {args.source}")
+        else:
+            for p in installed() or []:
+                _out(f"{p['name']:<20} {p['version']:<8} skills: {', '.join(p['skills']) or '-'} | commands: "
+                     f"{', '.join(p['commands']) or '-'} | connectors: {', '.join(p['connectors']) or '-'}")
+            if not installed():
+                _out("no plugins installed. Add one: broucode plugin add <folder or git URL>")
+        return 0
+    except PluginError as exc:
+        _out(f"error: {exc}")
+        return 2
+
+
+def cmd_connector(args) -> int:
+    from .plugins import PluginError, add_connector, all_connectors, remove_connector
+    try:
+        if args.action == "add":
+            add_connector(args.name, args.command, args.allow or [])
+            _out(f"added {args.name}. Check it with: broucode doctor")
+        elif args.action == "remove":
+            remove_connector(args.name)
+            _out(f"removed {args.name}")
+        else:
+            for name, spec in all_connectors(load_config(args.config)).items():
+                _out(f"{name:<20} [{spec['source']}] {' '.join(spec['command'])}")
+        return 0
+    except PluginError as exc:
+        _out(f"error: {exc}")
+        return 2
+
+
 def cmd_build(args) -> int:
     """Project mode: plan milestones, then build and verify them one at a time."""
     from .project import run_project
@@ -319,7 +390,27 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-milestones", type=int, default=12)
     p.set_defaults(fn=cmd_build)
 
-    p = sub.add_parser("skills", help="list available skills (built-in, ~/.broucode/skills, repo .broucode/skills)")
+    p = sub.add_parser("review", help="review this branch's changes (or a GitHub pull request) read-only")
+    common(p)
+    p.add_argument("--base", help="branch to compare with (default: origin's default branch, main or master)")
+    p.add_argument("--pr", type=int, help="review this GitHub pull request (needs the gh CLI, logged in)")
+    p.add_argument("--post", action="store_true", help="with --pr: post the review as a comment on the pull request")
+    p.add_argument("--json", action="store_true", help="print the review as JSON")
+    p.set_defaults(fn=cmd_review)
+
+    p = sub.add_parser("plugin", help="install, list or remove plugins (Claude Code plugin folders work)")
+    p.add_argument("action", choices=["add", "list", "remove"])
+    p.add_argument("source", nargs="?", default="", help="add: a folder or git URL; remove: the plugin's name")
+    p.set_defaults(fn=cmd_plugin)
+
+    p = sub.add_parser("connector", help="add, list or remove connectors (MCP servers)")
+    p.add_argument("action", choices=["add", "list", "remove"])
+    p.add_argument("name", nargs="?", default="")
+    p.add_argument("command", nargs="*", help="add: the command that starts the server (put it after --)")
+    p.add_argument("--allow", action="append", help="a tool that may run without asking (repeatable)")
+    p.set_defaults(fn=cmd_connector)
+
+    p = sub.add_parser("skills", help="list available skills (built-in, ~/.broucode/skills, plugins, repo .broucode/skills)")
     p.add_argument("--repo", default=".")
     p.set_defaults(fn=cmd_skills)
 

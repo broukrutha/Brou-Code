@@ -186,6 +186,17 @@ flowchart LR
     V2 -->|no| X
 ```
 
+**Review a change or a pull request:** type `/review` (or `/review 42` for GitHub pull request #42) in the web app, or run
+`broucode review` (`--pr 42`, and `--post` to comment on it; pull requests need the GitHub CLI, `gh`, logged in). BrouCode
+reads the change and the code around it without editing anything, then lists findings by severity with file and line.
+**Fix these issues** turns the review into a normal, approved fix.
+
+**Plugins & connectors:** open **Plugins & connectors** in the sidebar (or `/plugins`). Install a plugin from a folder or a
+git URL; Claude Code plugin folders work as they are (their skills, commands and MCP servers). Add a connector by name
+and the command that starts it, then press **Test** to see its tools. From a terminal: `broucode plugin add|list|remove`
+and `broucode connector add <name> -- <command>`. Both live in your BrouCode folder, never in a repository, and run on
+your computer, so add only ones you trust.
+
 **MCP servers:** add `[mcp.servers.<name>]` with a `command` to `~/.broucode/config.toml` (example in
 `examples/config.example.toml`). The model sees each server's tools and calls them with `mcp_call`. Every call asks you
 first unless you list the tool in `allow_tools`. `broucode doctor` checks each server starts. A repository can never add

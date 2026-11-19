@@ -56,7 +56,9 @@ secret-looking variables removed, but they are not sandboxed.
 | Resume sessions | `--resume`, `/resume` | `broucode resume`, and sessions in the web sidebar |
 | Headless / CI | `claude -p --output-format json`, `codex exec` | `broucode run "..." --json` (stdout is pure JSON) |
 | Models | provider models (Codex/OpenCode can use others) | **open models only**: Ollama, llama.cpp, vLLM, OpenRouter |
-| MCP servers | stdio MCP servers | `[mcp.servers.<name>]` in your user config; each call asks first unless allow-listed; `doctor` checks them |
+| Connectors (MCP) | MCP servers / connectors | **Plugins & connectors** panel in the web app, `broucode connector add <name> -- <command>`, or `[mcp.servers]` in your config. Each tool call asks first unless allowed; **Test** starts the server and lists its tools; `doctor` checks them all |
+| Plugins | Claude Code plugins, marketplaces | `broucode plugin add <folder or git URL>` or the web panel. **Claude Code plugin folders install as they are**: their skills, commands and stdio MCP servers (checked with a real plugin, ponytail 5.3.3) |
+| Code review / PRs | `/review`, PR review bots | `broucode review` reviews this branch against its base (or `--pr 42` via the GitHub CLI, `--post` to comment on the PR); `/review` in the web app ends in **Review ready** with **Fix these issues**. Read-only: a review can't edit |
 | Editor | VS Code / JetBrains extensions | VS Code integrated terminal + Simple Browser (see [docs/GUIDE.md](docs/GUIDE.md#vs-code)); no extension |
 | Hooks | run formatters/linters after edits | `[hooks] after_edit = [...]`: formatter rewrites become part of the edit; linter failures go back to the model |
 | Finding the code | repo maps (Aider), code search | a **repo map** of the definitions most related to your request (line numbers included) in the first message, plus search that spreads hits across files |
@@ -84,6 +86,8 @@ secret-looking variables removed, but they are not sandboxed.
 | Light theme | Phone width |
 |---|---|
 | ![Light theme](docs/img/light.jpg) | <img src="docs/img/phone.jpg" width="260" alt="Phone layout"> |
+| **Plugins & connectors** (Claude Code plugins install as they are) | |
+| ![Plugins and connectors](docs/img/plugins.jpg) | |
 | **Optional Mixtape theme** (Appearance → Mixtape) | **Wrapped: your sessions as a story, ending in a mixtape cover** |
 | ![Mixtape theme](docs/img/mixtape-home.jpg) | ![Wrapped](docs/img/wrapped.jpg) |
 
@@ -138,7 +142,7 @@ broucode ui --profile openrouter --allow-remote
 
 | Stage | What ran | Result |
 |---|---|---|
-| dev | the automated suite (scripted model) | **140 pass** |
+| dev | the automated suite (scripted model) | **150 pass** |
 | test | all 1,114 BrouCode-1K tasks replayed through the real controller | **1,114 / 1,114** |
 | pre-prod | `pip wheel`, clean venv install, `broucode doctor` with the real 4B model | all 6 doctor checks pass (tool call 12 s, throwaway edit verified in 70 s). **Bug found and fixed:** the wheel shipped without the demo repositories, so `broucode fixture` and the web app's demo buttons crashed on a normal (non-editable) install |
 | prod: MCP | real 4B model, *"use the notes MCP server's write_note tool…"* | correct on the first try: 2 model calls, one `mcp_call`, file written |
@@ -155,7 +159,7 @@ broucode ui --profile openrouter --allow-remote
 | `/fix-bug` skill, real model (1 run each, anecdote) | hidden acceptance checks on the discount task: 2–3 of 5 without the skill, then 0/5 (the skill's search advice confused the model), then **4 of 5** after fixing the skill and adding two controller hints (phrase search falls back to words; an edit sent to the wrong file names the right one). Still misses the cart bug. |
 | `broucode doctor` | all checks pass: tool call 8 s; throwaway edit verified in 45 s |
 | Benchmark (13 tasks, 7 held out, 1 trial each) | **6/13 pass** with `edit_format = "blocks"` (held-out 4/7) vs 2/13 for the JSON-edit baseline (held-out 1/7). [Details](docs/benchmark.md) |
-| Automated tests | 140 (scripted model; no inference needed) |
+| Automated tests | 150 (scripted model; no inference needed) |
 | BrouCode-1K | 1,114 tasks; **1,114/1,114 pass end to end with the reference fixes** (proves every task is valid) |
 | BrouCode-1K, real 4B model on CPU | re-run 2026-11-19: **5/18 accepted** (28%, 95% CI 12–51%), and wrong fixes reported as "verified" fell from 7 to 1. First run (11-18): **2/18 accepted** (95% CI 3–33%). The main failure: 7/18 runs were "verified" (visible suite green) but the hidden tests still failed. That motivated the new `prove_fix` option (fail-to-pass). [details](docs/benchmark-1k.md) |
 | Not tested here | Windows itself, Ollama, the Podman runner, remote and OpenRouter profiles (unreachable from the build sandbox) |

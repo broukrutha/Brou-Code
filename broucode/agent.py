@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable
 
-from .providers import ModelReply, Provider, ProviderError
+from .providers import ModelReply, Provider, ProviderError, ToolCall
 from .runner import Runner, TestResult, excerpt_structured, excerpt_tail
 from .session import Session
 from .skills import Skill, expand_invocation, skills_prompt
@@ -399,6 +399,9 @@ class Agent:
         self._add_assistant(reply)
         call = reply.tool_call
         err = reply.parse_error
+        if err and self.plan and "no JSON object" in err and len((reply.text or "").strip()) >= 200:
+            # read-only (plan or review): a long plain-prose reply is the answer itself; nothing can be edited
+            call, err = ToolCall("finish", {"summary": reply.text.strip()}), None
         args = {}
         if self.opts.edit_format == "blocks":
             call, err, pending_reply = self._blocks_protocol(reply, call, err)
@@ -605,6 +608,8 @@ class Agent:
 
     def _tool_show_diff(self, args: dict):
         diff = session_diff(self.ws, self._originals())
+        if not diff and self.session.data.get("review_diff"):   # a review: the change under review is "the diff"
+            return self._tool_result("show_diff", "The change under review:\n" + self.session.data["review_diff"][:24000])
         return self._tool_result("show_diff", diff or "(no changes yet)")
 
     def _tool_propose_patch(self, args: dict):

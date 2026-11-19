@@ -11,6 +11,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import tempfile
 import threading
@@ -161,9 +162,11 @@ class App:
         mode = body.get("mode") or ("auto" if body.get("auto_approve") else "ask")
         conv.auto, conv.cancel = mode == "auto", False
         first = conv.agent.session.data["state"] == "INSPECT"
-        conv.emit("user", text=text, mode=mode, turn=0 if first else len(conv.agent.session.data.get("checkpoints") or [0]))
+        conv.emit("user", text=body.get("display") or text, mode=mode,
+                  turn=0 if first else len(conv.agent.session.data.get("checkpoints") or [0]))
         conv.status, conv.turn_started = "running", time.time()
-        plan = mode == "plan"
+        plan = mode in ("plan", "review")   # a review is read-only, like a plan
+        conv.agent.session.data["review_diff"] = body.get("review_diff") or ""
 
         def work():
             try:
@@ -264,6 +267,57 @@ class App:
                                                                             and self.conv.agent.session.id == d["id"])})
         rows.sort(key=lambda r: -r["created"])
         return {"sessions": rows[:20]}
+
+    def review(self, body: dict) -> tuple[int, dict]:
+        """Start a read-only review of this branch's changes (or GitHub PR `pr`) in the current session."""
+        from .review import ReviewError, change_to_review, review_request, short_label
+        if self.busy():
+            return 409, {"error": "BrouCode is still working on the last message."}
+        repo = self.repo(body)
+        try:
+            pr = int(body["pr"]) if body.get("pr") else None
+            label, diff = change_to_review(repo, body.get("base") or None, pr)
+        except (ReviewError, ValueError) as exc:
+            return 400, {"error": str(exc)}
+        return self.send({"text": review_request(label, diff), "display": short_label(label, diff), "repo": repo, "mode": "review",
+                          "review_diff": diff})
+
+    def plugins(self, query: dict) -> dict:
+        from .plugins import all_connectors, installed
+        return {"plugins": installed(), "connectors": [{"name": n, "source": s["source"], "command": " ".join(s["command"])}
+                                                       for n, s in all_connectors(self.cfg).items()]}
+
+    def plugin_change(self, body: dict) -> tuple[int, dict]:
+        """Install or remove a plugin. Plugins run on this computer; the page warns before you add one."""
+        from .plugins import PluginError, install, remove
+        try:
+            if body.get("action") == "remove":
+                remove(str(body.get("name", "")))
+                return 200, self.plugins({})
+            added = install(str(body.get("source", "")).strip())
+            return 200, {**self.plugins({}), "installed": added}
+        except PluginError as exc:
+            return 400, {"error": str(exc)}
+
+    def connector_change(self, body: dict) -> tuple[int, dict]:
+        from .mcp import start_servers
+        from .plugins import PluginError, add_connector, all_connectors, remove_connector
+        name = str(body.get("name", ""))
+        try:
+            if body.get("action") == "remove":
+                remove_connector(name)
+            elif body.get("action") == "test":
+                spec = all_connectors(self.cfg).get(name)
+                if not spec:
+                    return 400, {"error": f"no connector named {name}"}
+                notes = []
+                srv = start_servers({name: spec}, self.repo(body), notes.append).get(name)
+                return 200, {"ok": bool(srv), "tools": [t["name"] for t in srv.tools] if srv else [], "detail": notes[0] if notes else ""}
+            else:
+                add_connector(name, shlex.split(str(body.get("command", "")), posix=os.name != "nt"))
+            return 200, self.plugins({})
+        except (PluginError, ValueError) as exc:
+            return 400, {"error": str(exc)}
 
     def wrapped(self, query: dict) -> dict:
         """Totals over every saved session, for the Wrapped recap. Read-only."""
@@ -456,7 +510,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.app.health())
         params = {k: urllib.parse.unquote_plus(v) for k, v in (p.split("=", 1) for p in query.split("&") if "=" in p)}
         browse = {"/api/skills": self.app.skills, "/api/files": self.app.files, "/api/sessions": self.app.sessions,
-                  "/api/wrapped": self.app.wrapped,
+                  "/api/wrapped": self.app.wrapped, "/api/plugins": self.app.plugins,
                   "/api/diff": self.app.diff}
         if path in browse:
             return self._send(200, browse[path](params))
@@ -472,7 +526,8 @@ class Handler(BaseHTTPRequestHandler):
         a = self.app
         routes = {"/api/send": a.send, "/api/approve": a.decide, "/api/cancel": a.cancel, "/api/mode": a.mode,
                   "/api/undo": a.undo, "/api/new": a.new, "/api/fixture": a.fixture, "/api/open": a.open,
-                  "/api/build": a.build}
+                  "/api/build": a.build, "/api/review": a.review, "/api/plugins": a.plugin_change,
+                  "/api/connectors": a.connector_change}
         if self.path not in routes:
             return self._send(404, {"error": "not found"})
         code, out = routes[self.path](body if isinstance(body, dict) else {})

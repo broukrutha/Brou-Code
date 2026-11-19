@@ -152,7 +152,9 @@ def parse_tool_text(text: str) -> ToolCall:
         try:
             args = json.loads(args)
         except json.JSONDecodeError:
-            raise ValueError("'args' must be a JSON object") from None
+            if name != "finish":
+                raise ValueError("'args' must be a JSON object") from None
+            args = {"summary": args}   # {"tool": "finish", "args": "<the summary>"}: the intent is clear
     if not isinstance(name, str):
         raise ValueError(f"missing string field 'tool' in {blob[:80]!r}; expected {{\"tool\": <name>, \"args\": {{...}}}}")
     return ToolCall(name=name, args=args if isinstance(args, dict) else {})

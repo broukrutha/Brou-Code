@@ -20,6 +20,7 @@ from .providers import OpenAICompatProvider, ProviderError, provider_from_profil
 from .runner import Runner
 from .session import Session
 from .mcp import start_servers
+from .plugins import all_connectors
 from .tools import ToolValidationError, prompt_tool_list, validate_call
 from .workspace import Workspace
 
@@ -100,7 +101,7 @@ def cmd_doctor(args) -> int:
         mode = "local"
 
     # 3b. MCP servers from the user's config: they start and list tools
-    for name, spec in cfg.get("mcp", {}).get("servers", {}).items():
+    for name, spec in all_connectors(cfg).items():
         msgs = []
         srv = start_servers({name: spec}, os.getcwd(), msgs.append).get(name)
         results.append(_row(srv is not None, f"mcp {name}", f"{len(srv.tools)} tools: {', '.join(t['name'] for t in srv.tools[:8])}"

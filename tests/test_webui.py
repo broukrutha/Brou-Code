@@ -1,5 +1,6 @@
 """`broucode ui` over real HTTP, with a scripted model (no inference)."""
 import http.client
+import sys
 import json
 import threading
 import time
@@ -166,3 +167,30 @@ def test_wrapped_totals_every_session(ui, shop):
     assert w["lines_added"] == 2 and w["lines_removed"] == 1 and w["tests_run"] >= 1 and w["tests_passed"] == w["tests_run"]
     assert w["top_files"] == [["shop/pricing.py", 1]] and w["top_skills"] == [["fix-bug", 1]] and w["top_repos"] == [["shop", 1]]
     assert sum(w["hours"]) == 1 and w["tracks"][0]["title"].startswith("/fix-bug") and w["tracks"][0]["status"] == "verified"
+
+
+def test_plugins_and_connectors_endpoints(ui, shop, tmp_path):
+    from tests.test_plugins_review import FAKE, make_plugin
+    code, out = call(ui, "POST", "/api/plugins", {"action": "add", "source": str(make_plugin(tmp_path))})
+    assert code == 200 and out["installed"]["name"] == "acme" and [p["name"] for p in out["plugins"]] == ["acme"]
+    assert any(s["name"] == "greet" for s in call(ui, "GET", f"/api/skills?repo={shop}")[1]["skills"])
+    assert call(ui, "POST", "/api/plugins", {"action": "add", "source": "nope"})[0] == 400
+    code, out = call(ui, "POST", "/api/connectors", {"action": "add", "name": "mynotes", "command": f'"{sys.executable}" "{FAKE}"'})
+    assert code == 200 and {"name": "mynotes", "source": "you"}.items() <= next(c for c in out["connectors"] if c["name"] == "mynotes").items()
+    code, out = call(ui, "POST", "/api/connectors", {"action": "test", "name": "mynotes", "repo": str(shop)})
+    assert code == 200 and out["ok"] and out["tools"] == ["echo", "write_note"]
+    assert call(ui, "POST", "/api/connectors", {"action": "remove", "name": "mynotes"})[0] == 200
+    assert call(ui, "POST", "/api/plugins", {"action": "remove", "name": "acme"})[1]["plugins"] == []
+    assert call(ui, "POST", "/api/plugins", {"action": "add", "source": "x"}, token=False)[0] == 403   # still needs the token
+
+
+def test_review_endpoint_starts_a_read_only_turn(ui, shop):
+    import subprocess
+    assert call(ui, "POST", "/api/review", {"repo": str(shop)})[0] == 400          # nothing changed yet
+    (shop / "shop" / "pricing.py").write_text((shop / "shop" / "pricing.py").read_text() + "\nDEBUG = True\n")
+    subprocess.run(["git", "branch", "-M", "main"], cwd=shop, check=True)
+    assert call(ui, "POST", "/api/review", {"repo": str(shop)})[0] == 200
+    s = wait_for(ui, lambda s: s["status"] == "idle" and results(s))
+    user = next(e for e in s["events"] if e["kind"] == "user")
+    assert user["mode"] == "review" and user["text"] == "Review uncommitted changes (1 file)"
+    assert results(s)[-1]["status"] == "planned"                                    # read-only, like a plan

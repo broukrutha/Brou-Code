@@ -6,6 +6,7 @@ test sandbox, and every call the user has not allow-listed is approved first, li
 from __future__ import annotations
 
 import atexit
+import os
 import collections
 import json
 import queue
@@ -22,13 +23,13 @@ class MCPError(Exception):
 
 
 class MCPServer:
-    def __init__(self, name: str, command: list[str], cwd: str, allow_tools=(), timeout_s: float = 30):
+    def __init__(self, name: str, command: list[str], cwd: str, allow_tools=(), timeout_s: float = 30, env: dict | None = None):
         if not command or not all(isinstance(a, str) for a in command):
             raise MCPError(f"[mcp.servers.{name}] command must be a list of strings")
         self.name, self.allow_tools, self.timeout_s = name, set(allow_tools), float(timeout_s)
         exe = shutil.which(command[0]) or command[0]  # Windows: finds npx.cmd / uvx.exe
         self.proc = subprocess.Popen([exe, *command[1:]], cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.PIPE)
+                                     stderr=subprocess.PIPE, env={**os.environ, **env} if env else None)
         self._lines: queue.Queue = queue.Queue()
         self._stderr: collections.deque = collections.deque(maxlen=5)  # shown when the server dies
         threading.Thread(target=self._read, daemon=True).start()
@@ -130,7 +131,7 @@ def start_servers(servers: dict, cwd: str, ui=print) -> dict[str, MCPServer]:
         if srv is None or srv.proc.poll() is not None:
             try:
                 srv = MCPServer(name, spec.get("command") or [], str(cwd), spec.get("allow_tools", ()),
-                                spec.get("timeout_s", 30))
+                                spec.get("timeout_s", 30), spec.get("env"))
             except (MCPError, OSError) as exc:
                 ui(f"[mcp] {name}: not started: {exc}")
                 continue

@@ -4,7 +4,7 @@ A skill is a folder with a SKILL.md: a small frontmatter block (name, descriptio
 instructions. The model sees only names + descriptions until it loads one with `use_skill`
 (progressive disclosure); a user can also invoke one directly as `/name ...`.
 
-Search order (later wins on name clashes): built-in -> ~/.broucode/skills -> repo .claude/skills
+Search order (later wins on name clashes): built-in -> ~/.broucode/skills -> installed plugins -> repo .claude/skills
 -> repo .broucode/skills. The SKILL.md format is the one Claude Code uses, so existing skills work.
 
 Repository-provided skills and instruction files are written by the repository owner; they guide
@@ -58,11 +58,13 @@ def parse_skill(path: Path, source: str) -> Skill | None:
 
 
 def load_skills(repo_root: str | Path | None = None) -> dict[str, Skill]:
-    roots: list[tuple[Path, str]] = [(BUILTIN_DIR, "builtin"), (broucode_home() / "skills", "user")]
-    if repo_root:
-        roots += [(Path(repo_root) / ".claude" / "skills", "project"), (Path(repo_root) / ".broucode" / "skills", "project")]
+    from .plugins import plugin_skills
+    project = [(Path(repo_root) / ".claude" / "skills", "project"), (Path(repo_root) / ".broucode" / "skills", "project")] if repo_root else []
     skills: dict[str, Skill] = {}
-    for root, source in roots:
+    for root, source in [(BUILTIN_DIR, "builtin"), (broucode_home() / "skills", "user"), (None, "plugins"), *project]:
+        if source == "plugins":
+            skills.update(plugin_skills())
+            continue
         if not root.is_dir():
             continue
         for skill_md in sorted(root.glob("*/SKILL.md")):

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-codeagent-cli"
+version = "0.1.0"
+requires-python = ">=3.11"
+description = "Review and verify repository edits using an open model"
+license = {text = "MIT"}
+
+[project.scripts]
+codeagent = "codeagent.cli:main"
+
+[tool.setuptools]
+packages = ["codeagent"]
+
+[tool.setuptools.package-data]
+codeagent = ["builtins/*/SKILL.md", "builtins/*/LICENSE.txt", "builtins/routing.json"]

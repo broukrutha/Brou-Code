@@ -1,0 +1,98 @@
+{
+  "source_revision": "8cd882b8ec89b20ade0267f1064c07ae97d03393",
+  "source_sha256": "1fb75262e43b68ef2779bd69e068ac79f8a4f7f3fe0a5e825edeff0e491e6727",
+  "profile": "local",
+  "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+  "before": {
+    "command": [
+      "unittest",
+      "acceptance"
+    ],
+    "exit": 1,
+    "output": "EEE..EE\n======================================================================\nERROR: test_cancelled_booking_stays_cancelled (operator_checks.BookingContract.test_cancelled_booking_stays_cancelled)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 45, in test_cancelled_booking_stays_cancelled\n    self.assertEqual(self.book(\"uid-3\"), first)\n                     ~~~~~~~~~^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_changed_payload_preserves_first_write (operator_checks.BookingContract.test_changed_payload_preserves_first_write)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 39, in test_changed_payload_preserves_first_write\n    self.assertEqual(self.book(\"uid-2\", attendee_name=\"Later\"), first)\n                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_concurrent_delivery (operator_checks.BookingContract.test_concurrent_delivery)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 68, in test_concurrent_delivery\n    receipts = list(pool.map(deliver, range(6)))\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 619, in result_iterator\n    yield _result_or_cancel(fs.pop())\n          ~~~~~~~~~~~~~~~~~^^^^^^^^^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 317, in _result_or_cancel\n    return fut.result(timeout)\n           ~~~~~~~~~~^^^^^^^^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 456, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/work/.codeagent-check.py\", line 64, in deliver\n    return self.book(\"same-delivery\")\n           ~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_retry_after_reopening_database (operator_checks.BookingContract.test_retry_after_reopening_database)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 56, in test_retry_after_reopening_database\n    self.assertEqual(self.book(\"persistent\"), first)\n                     ~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_sequential_redelivery_returns_original_receipt (operator_checks.BookingContract.test_sequential_redelivery_returns_original_receipt)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 33, in test_sequential_redelivery_returns_original_receipt\n    self.assertEqual(self.book(\"uid-1\"), first)\n                     ~~~~~~~~~^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n----------------------------------------------------------------------\nRan 7 tests in 0.032s\n\nFAILED (errors=5)\n",
+    "seconds": 0.115
+  },
+  "synthetic_records": true,
+  "exported_patch": null,
+  "passed": false,
+  "reason": "Repeated ineffective action",
+  "calls": 4,
+  "checks": [
+    {
+      "command": [
+        "unittest",
+        "test*.py"
+      ],
+      "exit": 1,
+      "output": "F\n======================================================================\nFAIL: test_first_booking_is_persisted (test_booking_smoke.Smoke.test_first_booking_is_persisted)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/test_booking_smoke.py\", line 32, in test_first_booking_is_persisted\n    self.assertEqual(self.book(\"first\")[\"id\"], self.rows()[0][\"id\"])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 100 != 1\n\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nFAILED (failures=1)\n",
+      "seconds": 0.0647,
+      "scope": "repository"
+    }
+  ],
+  "usage": [
+    {
+      "completion_tokens": 94,
+      "prompt_tokens": 1162,
+      "total_tokens": 1256,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    {
+      "completion_tokens": 94,
+      "prompt_tokens": 1402,
+      "total_tokens": 1496,
+      "prompt_tokens_details": {
+        "cached_tokens": 1154
+      }
+    },
+    {
+      "completion_tokens": 94,
+      "prompt_tokens": 1495,
+      "total_tokens": 1589,
+      "prompt_tokens_details": {
+        "cached_tokens": 1395
+      }
+    },
+    {
+      "completion_tokens": 94,
+      "prompt_tokens": 1588,
+      "total_tokens": 1682,
+      "prompt_tokens_details": {
+        "cached_tokens": 1488
+      }
+    }
+  ],
+  "final_diff": "",
+  "review_summary": {
+    "format_version": 1,
+    "base_commit": "475f89e37d5e7af3bcf747684eb0ddb7dd740da9",
+    "branch": "master",
+    "profile": "local",
+    "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+    "phase": "completion",
+    "passed": false,
+    "operator_suite_sha256": "0ac34bfe19187a664bd9d93772ea52fafc6b677a95b3774f93a0805bad22a750",
+    "file_hashes": {
+      "voice_agent/booking/store.py": "3321c6bd8b261178f4da2018f72f12b25fe7947b3687d35a4548018b5648d89f"
+    },
+    "approvals": 1,
+    "model_calls": 4,
+    "tokens": 6023,
+    "checks": [
+      {
+        "scope": "repository",
+        "exit": 1,
+        "seconds": 0.0647
+      }
+    ]
+  },
+  "elapsed_seconds": 43.278,
+  "tool_format": "json",
+  "actions": [
+    "propose",
+    "propose",
+    "propose",
+    "propose"
+  ]
+}

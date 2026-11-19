@@ -1,0 +1,105 @@
+{
+  "source_revision": "8cd882b8ec89b20ade0267f1064c07ae97d03393",
+  "source_sha256": "1fb75262e43b68ef2779bd69e068ac79f8a4f7f3fe0a5e825edeff0e491e6727",
+  "profile": "local",
+  "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+  "before": {
+    "command": [
+      "unittest",
+      "acceptance"
+    ],
+    "exit": 1,
+    "output": "EEE..EE\n======================================================================\nERROR: test_cancelled_booking_stays_cancelled (operator_checks.BookingContract.test_cancelled_booking_stays_cancelled)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 45, in test_cancelled_booking_stays_cancelled\n    self.assertEqual(self.book(\"uid-3\"), first)\n                     ~~~~~~~~~^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_changed_payload_preserves_first_write (operator_checks.BookingContract.test_changed_payload_preserves_first_write)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 39, in test_changed_payload_preserves_first_write\n    self.assertEqual(self.book(\"uid-2\", attendee_name=\"Later\"), first)\n                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_concurrent_delivery (operator_checks.BookingContract.test_concurrent_delivery)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 68, in test_concurrent_delivery\n    receipts = list(pool.map(deliver, range(6)))\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 619, in result_iterator\n    yield _result_or_cancel(fs.pop())\n          ~~~~~~~~~~~~~~~~~^^^^^^^^^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 317, in _result_or_cancel\n    return fut.result(timeout)\n           ~~~~~~~~~~^^^^^^^^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 456, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/work/.codeagent-check.py\", line 64, in deliver\n    return self.book(\"same-delivery\")\n           ~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_retry_after_reopening_database (operator_checks.BookingContract.test_retry_after_reopening_database)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 56, in test_retry_after_reopening_database\n    self.assertEqual(self.book(\"persistent\"), first)\n                     ~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_sequential_redelivery_returns_original_receipt (operator_checks.BookingContract.test_sequential_redelivery_returns_original_receipt)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 33, in test_sequential_redelivery_returns_original_receipt\n    self.assertEqual(self.book(\"uid-1\"), first)\n                     ~~~~~~~~~^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n----------------------------------------------------------------------\nRan 7 tests in 0.025s\n\nFAILED (errors=5)\n",
+    "seconds": 0.1147
+  },
+  "synthetic_records": true,
+  "passed": false,
+  "reason": "Repeated ineffective action",
+  "calls": 6,
+  "checks": [
+    {
+      "command": [
+        "unittest",
+        "test*.py"
+      ],
+      "exit": 1,
+      "output": "E\n======================================================================\nERROR: test_booking_smoke (unittest.loader._FailedTest.test_booking_smoke)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_booking_smoke\nTraceback (most recent call last):\n  File \"/usr/lib/python3.13/unittest/loader.py\", line 396, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/lib/python3.13/unittest/loader.py\", line 339, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/test_booking_smoke.py\", line 7, in <module>\n    from voice_agent.booking import store\n  File \"/work/voice_agent/booking/store.py\", line 231\n    with _get_conn() as conn:\n                             ^\nIndentationError: unindent does not match any outer indentation level\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+      "seconds": 0.0647,
+      "scope": "repository"
+    }
+  ],
+  "usage": [
+    {
+      "completion_tokens": 30,
+      "prompt_tokens": 444,
+      "total_tokens": 474,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    {
+      "completion_tokens": 51,
+      "prompt_tokens": 696,
+      "total_tokens": 747,
+      "prompt_tokens_details": {
+        "cached_tokens": 147
+      }
+    },
+    {
+      "completion_tokens": 170,
+      "prompt_tokens": 1940,
+      "total_tokens": 2110,
+      "prompt_tokens_details": {
+        "cached_tokens": 147
+      }
+    },
+    {
+      "completion_tokens": 170,
+      "prompt_tokens": 2341,
+      "total_tokens": 2511,
+      "prompt_tokens_details": {
+        "cached_tokens": 1933
+      }
+    },
+    {
+      "completion_tokens": 170,
+      "prompt_tokens": 2509,
+      "total_tokens": 2679,
+      "prompt_tokens_details": {
+        "cached_tokens": 2334
+      }
+    },
+    {
+      "completion_tokens": 170,
+      "prompt_tokens": 2673,
+      "total_tokens": 2843,
+      "prompt_tokens_details": {
+        "cached_tokens": 666
+      }
+    }
+  ],
+  "final_diff": "diff --git a/voice_agent/booking/store.py b/voice_agent/booking/store.py\nindex c2392fd..400ebba 100644\n--- a/voice_agent/booking/store.py\n+++ b/voice_agent/booking/store.py\n@@ -220,6 +220,14 @@ def get_bookings(\n \n \n def get_booking_by_uid(cal_booking_uid: str) -> dict[str, Any] | None:\n+        with _get_conn() as conn:\n+            row = conn.execute(\n+                \"SELECT * FROM bookings WHERE cal_booking_uid = ?\", (cal_booking_uid,)\n+            ).fetchone()\n+            if row:\n+                return dict(row)\n+            else:\n+                return None\n     with _get_conn() as conn:\n         row = conn.execute(\n             \"SELECT * FROM bookings WHERE cal_booking_uid = ?\", (cal_booking_uid,)\n",
+  "review_summary": {
+    "format_version": 1,
+    "base_commit": "14fdfdf68d10cfea1d27415f77e69c517cd5c533",
+    "branch": "master",
+    "profile": "local",
+    "model": "qwen2.5-coder:7b-instruct-q4_K_M",
+    "phase": "completion",
+    "passed": false,
+    "operator_suite_sha256": "0ac34bfe19187a664bd9d93772ea52fafc6b677a95b3774f93a0805bad22a750",
+    "file_hashes": {
+      "voice_agent/booking/store.py": "f8391f3499c3e7bf98d7c66cef227bc30da5dde13c10b21e00301d75c06e811c"
+    },
+    "approvals": 1,
+    "model_calls": 6,
+    "tokens": 11364,
+    "checks": [
+      {
+        "scope": "repository",
+        "exit": 1,
+        "seconds": 0.0647
+      }
+    ]
+  }
+}

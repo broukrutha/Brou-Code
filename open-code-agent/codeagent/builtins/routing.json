@@ -1,0 +1,11 @@
+{
+  "trace-bug": "bug error failure traceback crash failing debug",
+  "test-contract": "tests regression edge cases unittest pytest contract",
+  "review-diff": "review diff regression audit patch",
+  "plan-change": "plan design architecture scope migration",
+  "safe-retries": "retry retries idempotent duplicate concurrency sqlite transaction",
+  "build-interface": "ui interface frontend animation motion mobile responsive",
+  "verification-before-completion": "verify verification completion evidence",
+  "frontend-design": "frontend styling typography polish visual",
+  "visual-review": "taste screenshot screenshots viewport critique polish hierarchy redesign"
+}

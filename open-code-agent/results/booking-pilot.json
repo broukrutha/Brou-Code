@@ -1,0 +1,116 @@
+{
+  "source_revision": "8cd882b8ec89b20ade0267f1064c07ae97d03393",
+  "source_sha256": "1fb75262e43b68ef2779bd69e068ac79f8a4f7f3fe0a5e825edeff0e491e6727",
+  "profile": "fixture",
+  "model": "deterministic-script-v1",
+  "before": {
+    "command": [
+      "unittest",
+      "acceptance"
+    ],
+    "exit": 1,
+    "output": "EEE..EE\n======================================================================\nERROR: test_cancelled_booking_stays_cancelled (operator_checks.BookingContract.test_cancelled_booking_stays_cancelled)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 45, in test_cancelled_booking_stays_cancelled\n    self.assertEqual(self.book(\"uid-3\"), first)\n                     ~~~~~~~~~^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_changed_payload_preserves_first_write (operator_checks.BookingContract.test_changed_payload_preserves_first_write)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 39, in test_changed_payload_preserves_first_write\n    self.assertEqual(self.book(\"uid-2\", attendee_name=\"Later\"), first)\n                     ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_concurrent_delivery (operator_checks.BookingContract.test_concurrent_delivery)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 68, in test_concurrent_delivery\n    receipts = list(pool.map(deliver, range(6)))\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 619, in result_iterator\n    yield _result_or_cancel(fs.pop())\n          ~~~~~~~~~~~~~~~~~^^^^^^^^^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 317, in _result_or_cancel\n    return fut.result(timeout)\n           ~~~~~~~~~~^^^^^^^^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 456, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.13/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.13/concurrent/futures/thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/work/.codeagent-check.py\", line 64, in deliver\n    return self.book(\"same-delivery\")\n           ~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_retry_after_reopening_database (operator_checks.BookingContract.test_retry_after_reopening_database)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 56, in test_retry_after_reopening_database\n    self.assertEqual(self.book(\"persistent\"), first)\n                     ~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n======================================================================\nERROR: test_sequential_redelivery_returns_original_receipt (operator_checks.BookingContract.test_sequential_redelivery_returns_original_receipt)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 33, in test_sequential_redelivery_returns_original_receipt\n    self.assertEqual(self.book(\"uid-1\"), first)\n                     ~~~~~~~~~^^^^^^^^^\n  File \"/work/.codeagent-check.py\", line 24, in book\n    return store.save_booking(**{**payload, **overrides})\n           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/voice_agent/booking/store.py\", line 158, in save_booking\n    cursor = conn.execute(\n        \"\"\"\n    ...<8 lines>...\n        ),\n    )\nsqlite3.IntegrityError: UNIQUE constraint failed: bookings.cal_booking_uid\n\n----------------------------------------------------------------------\nRan 7 tests in 0.031s\n\nFAILED (errors=5)\n",
+    "seconds": 0.1151
+  },
+  "synthetic_records": true,
+  "passed": true,
+  "reason": "Verified by test runner",
+  "calls": 5,
+  "checks": [
+    {
+      "command": [
+        "unittest",
+        "test*.py"
+      ],
+      "exit": 0,
+      "output": ".\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nOK\n",
+      "seconds": 0.1152,
+      "scope": "repository"
+    },
+    {
+      "command": [
+        "unittest",
+        "acceptance"
+      ],
+      "exit": 1,
+      "output": "FFF..FF\n======================================================================\nFAIL: test_cancelled_booking_stays_cancelled (operator_checks.BookingContract.test_cancelled_booking_stays_cancelled)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 45, in test_cancelled_booking_stays_cancelled\n    self.assertEqual(self.book(\"uid-3\"), first)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'id': 1, 'ref_code': ''} != {'id': 1, 'ref_code': '221651'}\n- {'id': 1, 'ref_code': ''}\n+ {'id': 1, 'ref_code': '221651'}\n?                        ++++++\n\n\n======================================================================\nFAIL: test_changed_payload_preserves_first_write (operator_checks.BookingContract.test_changed_payload_preserves_first_write)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 39, in test_changed_payload_preserves_first_write\n    self.assertEqual(self.book(\"uid-2\", attendee_name=\"Later\"), first)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'id': 1, 'ref_code': ''} != {'id': 1, 'ref_code': '607601'}\n- {'id': 1, 'ref_code': ''}\n+ {'id': 1, 'ref_code': '607601'}\n?                        ++++++\n\n\n======================================================================\nFAIL: test_concurrent_delivery (operator_checks.BookingContract.test_concurrent_delivery)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 69, in test_concurrent_delivery\n    self.assertEqual(len({(r[\"id\"], r[\"ref_code\"]) for r in receipts}), 1)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 2 != 1\n\n======================================================================\nFAIL: test_retry_after_reopening_database (operator_checks.BookingContract.test_retry_after_reopening_database)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 56, in test_retry_after_reopening_database\n    self.assertEqual(self.book(\"persistent\"), first)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'id': 1, 'ref_code': ''} != {'id': 1, 'ref_code': '908016'}\n- {'id': 1, 'ref_code': ''}\n+ {'id': 1, 'ref_code': '908016'}\n?                        ++++++\n\n\n======================================================================\nFAIL: test_sequential_redelivery_returns_original_receipt (operator_checks.BookingContract.test_sequential_redelivery_returns_original_receipt)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/.codeagent-check.py\", line 33, in test_sequential_redelivery_returns_original_receipt\n    self.assertEqual(self.book(\"uid-1\"), first)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'id': 1, 'ref_code': ''} != {'id': 1, 'ref_code': '235118'}\n- {'id': 1, 'ref_code': ''}\n+ {'id': 1, 'ref_code': '235118'}\n?                        ++++++\n\n\n----------------------------------------------------------------------\nRan 7 tests in 0.026s\n\nFAILED (failures=5)\n",
+      "seconds": 0.1153,
+      "scope": "operator"
+    },
+    {
+      "command": [
+        "unittest",
+        "test*.py"
+      ],
+      "exit": 0,
+      "output": ".\n----------------------------------------------------------------------\nRan 1 test in 0.002s\n\nOK\n",
+      "seconds": 0.1149,
+      "scope": "repository"
+    },
+    {
+      "command": [
+        "unittest",
+        "acceptance"
+      ],
+      "exit": 0,
+      "output": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.023s\n\nOK\n",
+      "seconds": 0.1151,
+      "scope": "operator"
+    }
+  ],
+  "usage": [
+    {},
+    {},
+    {},
+    {},
+    {}
+  ],
+  "final_diff": "diff --git a/voice_agent/booking/store.py b/voice_agent/booking/store.py\nindex c2392fd..f693b3c 100644\n--- a/voice_agent/booking/store.py\n+++ b/voice_agent/booking/store.py\n@@ -154,6 +154,12 @@ def save_booking(\n ) -> dict[str, Any]:\n     \"\"\"Persist a new booking. Returns ``{\"id\": ..., \"ref_code\": ...}``.\"\"\"\n     with _get_conn() as conn:\n+        conn.execute(\"BEGIN IMMEDIATE\")\n+        existing = conn.execute(\n+            \"SELECT id, ref_code FROM bookings WHERE cal_booking_uid = ?\", (cal_booking_uid,)\n+        ).fetchone()\n+        if existing:\n+            return {\"id\": existing[\"id\"], \"ref_code\": existing[\"ref_code\"]}\n         ref_code = _new_ref_code(conn)\n         cursor = conn.execute(\n             \"\"\"\n",
+  "review_summary": {
+    "format_version": 1,
+    "base_commit": "a4ed2869d9f4856507c57428f15527f0c6c15a13",
+    "branch": "master",
+    "profile": "fixture",
+    "model": "deterministic-script-v1",
+    "phase": "completion",
+    "passed": true,
+    "operator_suite_sha256": "0ac34bfe19187a664bd9d93772ea52fafc6b677a95b3774f93a0805bad22a750",
+    "file_hashes": {
+      "voice_agent/booking/store.py": "c11a91a50df0e71356ed4f2f043c5ce1763e625e6987df6ce7ebe8146ab6a0cd"
+    },
+    "approvals": 2,
+    "model_calls": 5,
+    "tokens": null,
+    "checks": [
+      {
+        "scope": "repository",
+        "exit": 0,
+        "seconds": 0.1152
+      },
+      {
+        "scope": "operator",
+        "exit": 1,
+        "seconds": 0.1153
+      },
+      {
+        "scope": "repository",
+        "exit": 0,
+        "seconds": 0.1149
+      },
+      {
+        "scope": "operator",
+        "exit": 0,
+        "seconds": 0.1151
+      }
+    ]
+  },
+  "elapsed_seconds": 0.565,
+  "tool_format": "script",
+  "actions": [
+    "search",
+    "read",
+    "propose",
+    "read",
+    "propose"
+  ]
+}

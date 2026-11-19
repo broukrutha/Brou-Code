@@ -1,0 +1,93 @@
+{
+  "profile": "local",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "model": "qwen2.5-coder:1.5b",
+  "revision": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "peak_model_memory_bytes": null,
+  "summary": {
+    "optimized": {
+      "passed": 2,
+      "attempts": 4,
+      "held_out_passes": 2,
+      "median_verified_seconds": 12.49795,
+      "timeouts": 0,
+      "tokens_per_success": 4735.0,
+      "estimated_remote_usd": null
+    }
+  },
+  "rows": [
+    {
+      "task": "roundup",
+      "held": true,
+      "trial": 1,
+      "variant": "optimized",
+      "tree": "a79eb8a7bcb2669f219e70748e49861cefb28f7e",
+      "passed": true,
+      "seconds": 13.4899,
+      "tools": 3,
+      "repairs": 0,
+      "repeated_reads": 0,
+      "test_seconds": 0.1156,
+      "test_runs": 1,
+      "timed_out": false,
+      "reason": "Verified by test runner",
+      "input_tokens": 1562,
+      "output_tokens": 152
+    },
+    {
+      "task": "join",
+      "held": true,
+      "trial": 1,
+      "variant": "optimized",
+      "tree": "4fbf8a8c8b08e70527944aea5b9e9f28ea8881b7",
+      "passed": false,
+      "seconds": 13.0215,
+      "tools": 6,
+      "repairs": 0,
+      "repeated_reads": 0,
+      "test_seconds": 0.0648,
+      "test_runs": 1,
+      "timed_out": false,
+      "reason": "Repeated ineffective action",
+      "input_tokens": 4788,
+      "output_tokens": 194
+    },
+    {
+      "task": "empty-test",
+      "held": true,
+      "trial": 1,
+      "variant": "optimized",
+      "tree": "38b6fba0e41d5760f39e7a529af8bf2bf843452d",
+      "passed": false,
+      "seconds": 10.045,
+      "tools": 3,
+      "repairs": 0,
+      "repeated_reads": 0,
+      "test_seconds": 0.1146,
+      "test_runs": 1,
+      "timed_out": false,
+      "reason": "Verified by test runner",
+      "input_tokens": 1551,
+      "output_tokens": 162
+    },
+    {
+      "task": "location",
+      "held": true,
+      "trial": 1,
+      "variant": "optimized",
+      "tree": "e8b7c12d1964657b45545b8121bca7706905f7d3",
+      "passed": true,
+      "seconds": 11.506,
+      "tools": 3,
+      "repairs": 0,
+      "repeated_reads": 1,
+      "test_seconds": 0,
+      "test_runs": 0,
+      "timed_out": false,
+      "reason": "Answer: The file 'inventory_reserve.py' implements the inventory reserve function.",
+      "input_tokens": 941,
+      "output_tokens": 120
+    }
+  ]
+}

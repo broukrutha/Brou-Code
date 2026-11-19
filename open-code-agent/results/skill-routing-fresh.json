@@ -1,0 +1,26 @@
+[
+  {
+    "task": "Where is the parcel weight computed?",
+    "expected": "logistics.py",
+    "answer": "The parcel weight is computed by adding 2 to the value passed to the `parcel_weight` function in the `logistics.py` file.",
+    "reason": "Answer: The parcel weight is computed by adding 2 to the value passed to the `parcel_weight` function in the `logistics.py` file.",
+    "calls": 2,
+    "passed": true
+  },
+  {
+    "task": "Which file defines the invoice due date function?",
+    "expected": "billing.py",
+    "answer": "The file that defines the invoice due date function is `billing.py`.",
+    "reason": "Answer: The file that defines the invoice due date function is `billing.py`.",
+    "calls": 2,
+    "passed": true
+  },
+  {
+    "task": "Where is the stock threshold implemented?",
+    "expected": "supplies.py",
+    "answer": "The stock threshold is implemented in the `supplies.py` file, specifically in the `stock_threshold` function.",
+    "reason": "Answer: The stock threshold is implemented in the `supplies.py` file, specifically in the `stock_threshold` function.",
+    "calls": 3,
+    "passed": true
+  }
+]

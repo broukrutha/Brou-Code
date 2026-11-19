@@ -1,0 +1,33 @@
+[
+ {
+  "path": "marketlane/giftcards.py",
+  "create": true,
+  "edits": [
+   {
+    "old": "",
+    "new": "\"\"\"Gift cards.\"\"\"\n\n\nclass GiftCard:\n    def __init__(self, code, balance):\n        if balance < 0:\n            raise ValueError(\"balance cannot be negative\")\n        self.code = code\n        self.balance = balance\n\n    def charge(self, amount):\n        paid = min(self.balance, amount)\n        self.balance -= paid\n        return paid\n"
+   }
+  ]
+ },
+ {
+  "path": "marketlane/orders.py",
+  "edits": [
+   {
+    "old": "    status: str = \"placed\"\n",
+    "new": "    status: str = \"placed\"\n    gift_card_paid: int = 0\n    amount_due: int = 0\n    gift_card: object = None\n"
+   },
+   {
+    "old": "    def checkout(self, cart, today, speed=\"standard\", coupon=None, prime=False):",
+    "new": "    def checkout(self, cart, today, speed=\"standard\", coupon=None, prime=False, gift_card=None):"
+   },
+   {
+    "old": "        for sku, qty in cart.items.items():\n            p = self.catalog.get(sku)\n            p.stock -= qty",
+    "new": "        order.amount_due = order.total\n        if gift_card is not None:\n            order.gift_card_paid = gift_card.charge(order.total)\n            order.amount_due = order.total - order.gift_card_paid\n            order.gift_card = gift_card\n        for sku, qty in cart.items.items():\n            p = self.catalog.get(sku)\n            p.stock -= qty"
+   },
+   {
+    "old": "        order.history.append(order.status)\n        order.status = \"cancelled\"",
+    "new": "        if order.gift_card is not None:\n            order.gift_card.balance += order.gift_card_paid\n        order.history.append(order.status)\n        order.status = \"cancelled\""
+   }
+  ]
+ }
+]

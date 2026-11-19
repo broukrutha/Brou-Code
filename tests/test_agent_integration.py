@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from codeagent.agent import Agent, Budgets, Options
-from codeagent.providers import ScriptedProvider
-from codeagent.runner import Runner
-from codeagent.session import Session
-from codeagent.workspace import Workspace
+from broucode.agent import Agent, Budgets, Options
+from broucode.providers import ScriptedProvider
+from broucode.runner import Runner
+from broucode.session import Session
+from broucode.workspace import Workspace
 
 TEST_CMD = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"]
 TASK = "Fix the discount calculation so a zero-percent discount preserves the original price. Add a regression test."

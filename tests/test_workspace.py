@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from codeagent.workspace import PatchError, PathError, StalePatchError, Workspace, sha256_bytes
+from broucode.workspace import PatchError, PathError, StalePatchError, Workspace, sha256_bytes
 
 
 def test_rejects_paths_outside_workspace(shop, tmp_path):
@@ -93,7 +93,7 @@ def test_search_and_read_ranges(shop):
 
 
 def test_lenient_match_tolerates_collapsed_blank_lines(tmp_path):
-    from codeagent.workspace import lenient_replace
+    from broucode.workspace import lenient_replace
     src = 'import re\n\n\ndef a():\n    """A."""\n    return 1\n\n\ndef b():\n    return 2\n'
     old = 'import re\n\ndef a():\n    """A."""\n    return 1\n\ndef b():\n    return 2'
     new = old + '\n\ndef c(x):\n    """C."""\n    return x\n'
@@ -114,3 +114,66 @@ def test_copied_line_number_prefixes_are_stripped(shop):
     p = ws.build_patch("p1", "shop/pricing.py", [{"old": " 6| def discounted_price(price, percent=None):",
                                                   "new": " 6| def discounted_price(price, percent=None):  # noqa"}])
     assert "+def discounted_price(price, percent=None):  # noqa" in p.diff
+
+
+def test_line_range_edits_replace_insert_and_refuse_bad_ranges(shop):
+    ws = Workspace(shop)
+    fix = "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n"
+    p = ws.build_patch("p1", "shop/pricing.py", [{"start_line": 11, "end_line": 11, "new": fix},
+                                                 {"start_line": 3, "end_line": 2, "new": "# promo"}])   # insert before line 3
+    text = p.new_bytes.decode()
+    assert "    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n    if not 0" in text
+    assert text.splitlines()[2] == "# promo" and "percent or DEFAULT" not in text
+    end = ws.build_patch("p2", "shop/pricing.py", [{"start_line": 20, "end_line": 19, "new": "X = 1"}]).new_bytes.decode()
+    assert end.endswith("round(amount * rate, 2)\nX = 1\n")                                            # append at the end
+    for bad in ([{"start_line": 0, "end_line": 1, "new": "x"}], [{"start_line": 19, "end_line": 25, "new": "x"}],
+                [{"start_line": 11, "end_line": 12, "new": "a"}, {"start_line": 12, "end_line": 13, "new": "b"}]):
+        with pytest.raises(PatchError):
+            ws.build_patch("p3", "shop/pricing.py", bad)
+
+
+def test_line_edits_at_the_end_of_a_file_without_final_newline():
+    from broucode.workspace import _apply_line_edits
+    assert _apply_line_edits("a\nb", [{"start_line": 3, "end_line": 2, "new": "c"}], "\n", "x") == "a\nb\nc"
+    assert _apply_line_edits("a\nb", [{"start_line": 2, "end_line": 2, "new": "c"}], "\n", "x") == "a\nc"
+    assert _apply_line_edits("a\r\nb", [{"start_line": 3, "end_line": 2, "new": "c\nd"}], "\r\n", "x") == "a\r\nb\r\nc\r\nd"
+
+
+def test_not_found_hint_names_the_concrete_mistake(shop):
+    ws = Workspace(shop)
+    remembered = ("    def test_explicit_discount():\n        assert discounted_price(200, 25) == 150\n\n"
+                  "    def test_no_discount():\n        assert discounted_price(100) == 90\n")
+    with pytest.raises(PatchError) as exc:
+        ws.build_patch("p1", "tests/test_pricing.py", [{"old": remembered, "new": remembered + "x = 1\n"}])
+    msg = str(exc.value)
+    assert "Closest line is 4: 'def test_explicit_discount():'" in msg
+    assert "indented 4 spaces; that line has 0" in msg and "not in the file at all: 'def test_no_discount():'" in msg
+    assert "quote only 1-3 lines" in msg
+
+
+def test_search_spreads_hits_across_files(shop):
+    (shop / "aaa_noise.py").write_text("".join(f"discount_{i} = {i}\n" for i in range(100)))   # sorts first, matches a lot
+    hits = Workspace(shop).search("discount", max_results=20)
+    files = {h.split(":")[0] for h in hits}
+    assert len(hits) == 20 and "shop/pricing.py" in files and "shop/cart.py" in files and len(files) >= 4
+
+
+def test_reindent_repairs_a_uniformly_misindented_quote(shop):
+    from broucode.workspace import reindent_replace
+    content = "def f(x):\n    if x:\n        return 1\n    return 2\n"
+    fixed = reindent_replace(content, "        if x:\n            return 1\n", "        if x is not None:\n            return 1\n")
+    assert fixed == "def f(x):\n    if x is not None:\n        return 1\n    return 2\n"           # shifted back by 4, structure kept
+    assert reindent_replace("a:\n  x = 1\nb:\n  x = 1\n", "x = 1\n", "x = 2\n") is None          # ambiguous: refuse
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "shop/pricing.py", [{"old": "        percent = percent or DEFAULT_PROMO_PERCENT\n",
+                                                  "new": "        if percent is None:\n            percent = DEFAULT_PROMO_PERCENT\n"}])
+    assert "\n    if percent is None:\n        percent = DEFAULT_PROMO_PERCENT\n" in p.new_bytes.decode()
+
+
+def test_empty_old_appends_to_an_existing_file(shop):
+    ws = Workspace(shop)
+    p = ws.build_patch("p1", "tests/test_pricing.py", [{"old": "", "new": "\n\ndef test_zero():\n    assert discounted_price(100, 0) == 100"}])
+    text = p.new_bytes.decode()
+    assert text.endswith("assert compute_tax(100, 0.2) == 20\n\n\ndef test_zero():\n    assert discounted_price(100, 0) == 100\n")
+    with pytest.raises(PatchError, match="empty SEARCH"):
+        ws.build_patch("p2", "tests/test_pricing.py", [{"old": "", "new": "x = 1\n"}], create=True)

@@ -1,6 +1,6 @@
 import os, sys
-sys.path.insert(0, os.environ["CODEAGENT_REPO"])
-REPO = os.environ["CODEAGENT_REPO"]
+sys.path.insert(0, os.environ["BROUCODE_REPO"])
+REPO = os.environ["BROUCODE_REPO"]
 
 from datetime import date
 from todo.models import Task

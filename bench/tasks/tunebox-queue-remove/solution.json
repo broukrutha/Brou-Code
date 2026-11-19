@@ -1,0 +1,11 @@
+[
+ {
+  "path": "tunebox/queue.py",
+  "edits": [
+   {
+    "old": "    def add_to_end(self, track_id):",
+    "new": "    def remove(self, track_id):\n        \"\"\"Remove the next occurrence after the current track, or the current track itself.\"\"\"\n        if len(self.order) == 1 and self.order[0] == track_id:\n            raise ValueError(\"the queue cannot be empty\")\n        upcoming = self.order[self.pos + 1:]\n        if track_id in upcoming:\n            idx = self.pos + 1 + upcoming.index(track_id)\n        elif self.current == track_id:\n            idx = self.pos\n        else:\n            raise KeyError(track_id)\n        del self.order[idx]\n        if track_id in self._original:\n            self._original.remove(track_id)\n        if idx == self.pos and self.pos >= len(self.order):\n            self.pos = len(self.order) - 1\n\n    def add_to_end(self, track_id):"
+   }
+  ]
+ }
+]

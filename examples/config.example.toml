@@ -1,4 +1,4 @@
-# Copy to %USERPROFILE%\.codeagent\config.toml (Windows) or ~/.codeagent/config.toml.
+# Copy to %USERPROFILE%\.broucode\config.toml (Windows) or ~/.broucode/config.toml.
 # This file lives OUTSIDE your repositories. Never put API keys here; use api_key_env.
 
 default_profile = "local"
@@ -23,20 +23,32 @@ tool_mode = "json"
 edit_format = "blocks"
 json_response_format = false
 
+[profiles.openrouter]                 # hosted open models (e.g. DeepSeek); code LEAVES your PC: needs --allow-remote
+kind = "openai"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"    # set the key in your environment, never in this file
+model = ""                            # REQUIRED: copy the exact id from openrouter.ai/models
+tool_mode = "json"
+edit_format = "blocks"
+json_response_format = false
+max_tokens = 2048
+extra_body = { usage = { include = true } }   # OpenRouter then reports the real cost of each call
+# price_input_per_mtok = 0.0          # or set prices yourself (USD per million tokens) for any endpoint
+
 [profiles.remote]                     # your GPU box / hosted endpoint serving an open model
 kind = "openai"
-base_url_env = "CODEAGENT_REMOTE_BASE_URL" # e.g. https://my-gpu-host:8000/v1, set in the environment
-api_key_env = "CODEAGENT_REMOTE_API_KEY"
+base_url_env = "BROUCODE_REMOTE_BASE_URL" # e.g. https://my-gpu-host:8000/v1, set in the environment
+api_key_env = "BROUCODE_REMOTE_API_KEY"
 model = "Qwen/Qwen3-Coder-30B-A3B-Instruct"
 tool_mode = "native"                  # vLLM: --enable-auto-tool-choice --tool-call-parser qwen3_coder
 max_tokens = 2048
 
 [runner]
 mode = "podman"                       # podman | docker | local (local = no isolation, explicit opt-in)
-image = "localhost/codeagent-runner:py312"
+image = "localhost/broucode-runner:py312"
 test_command = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "{target}"]
 # Java/Maven example (target = a test file path inside the repo):
-# image = "localhost/codeagent-runner:jdk21"
+# image = "localhost/broucode-runner:jdk21"
 # test_command = ["mvn", "-q", "-o", "test", "-Dsurefire.failIfNoSpecifiedTests=false", "-Dtest={target_class}"]
 # ({target_class} turns src/test/java/com/acme/FooTest.java into com.acme.FooTest; omitted for the full suite)
 timeout_s = 120
@@ -51,7 +63,42 @@ max_repairs = 4
 dedup_reads = false
 failure_excerpt = "tail"              # "structured": assertion + repo frames only (useful for long Maven logs)
 impact_hints = false
-check_requested_tests = false
+check_requested_tests = false         # reject the first "finish" if you asked for a test and none changed
+prove_fix = false                     # fail-to-pass: new tests must FAIL on the original code before "done" (recommended for bug fixes)
+line_edits = false                    # blocks mode: tell the model it may replace lines by number instead of retyping them
+
+[permissions]                         # the run_command tool (shell-free, runs in the repo on this machine)
+# Commands matching allow_commands run without asking; everything else asks you each time.
+allow_commands = ["git status*", "git diff*", "git log*", "git show*", "git branch", "git rev-parse*"]
+# Always refused, on top of the built-in list (push, reset --hard, rm -r, curl, shells, ...):
+deny_commands = []
 
 [approval]
 edits = "ask"                         # ask | auto
+
+# Hooks: commands that run after every edit BrouCode applies ({path} = the edited file), from this user config only.
+# A formatter's rewrite becomes part of the edit (undo still works); a failing command's output goes back to the model.
+# [hooks]
+# after_edit = ["python -m black -q {path}", "python -m ruff check {path}"]
+
+# MCP servers (stdio). They run on this machine, outside the test sandbox, started in the repo folder.
+# Only this user config can add them; a repository cannot. Each call asks you first unless the tool is in allow_tools.
+# `broucode doctor` checks that each one starts and lists its tools.
+# [mcp.servers.files]
+# command = ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."]
+# allow_tools = ["read_text_file", "list_directory"]
+# timeout_s = 30
+#
+# A remote MCP server (Streamable HTTP). ${NAME} is filled from your secrets (`broucode connector secret <server> NAME`)
+# or your environment; the token itself never goes in this file. For OAuth servers use auth = "oauth" and sign in with
+# `broucode connector login <server>`. The catalog (`broucode connector catalog`) sets these up for you.
+# [mcp.servers.tracker]
+# url = "https://tracker.example.com/mcp"
+# headers = { Authorization = "Bearer ${TRACKER_TOKEN}" }
+
+# Web research (Research mode, `broucode research`, `--web`). Only the search queries and the pages BrouCode opens go
+# to the internet. Default engine: DuckDuckGo's HTML page. Better: your own SearXNG, or Brave with an API key.
+# [web]
+# searxng_url = "http://127.0.0.1:8888"
+# engine = "brave"          # key in BRAVE_API_KEY or `broucode connector secret web BRAVE_API_KEY`
+# enabled = true            # web tools in every mode, not only Research

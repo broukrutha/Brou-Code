@@ -26,5 +26,7 @@ def shop(tmp_path) -> Path:
 
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("CODEAGENT_HOME", str(tmp_path / "home"))
-    monkeypatch.delenv("CODEAGENT_CONFIG", raising=False)
+    monkeypatch.setenv("BROUCODE_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("BROUCODE_CONFIG", raising=False)
+    from broucode import cli
+    monkeypatch.setitem(cli.PROGRESS, "stream", None)   # `--json` commands point it at stderr, which pytest closes

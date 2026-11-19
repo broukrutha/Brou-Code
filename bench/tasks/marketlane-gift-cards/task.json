@@ -1,0 +1,7 @@
+{
+ "id": "marketlane-gift-cards",
+ "repo": "marketlane",
+ "split": "feature",
+ "category": "feature-multifile",
+ "prompt": "Add gift cards to the store. Create marketlane/giftcards.py with a GiftCard(code, balance) class (balance in cents, negative balance is a ValueError) and let Orders.checkout accept gift_card=None: the card pays as much of the order total as its balance allows, its balance goes down by that amount, and the order records gift_card_paid and amount_due (total minus what the card paid). Cancelling the order puts the gift card amount back on the card. Add tests."
+}

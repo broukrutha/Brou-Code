@@ -131,7 +131,7 @@ flip greedy choices. One trial per cell is therefore noisy, so repeat runs befor
 
 ```powershell
 # server: llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -c 16384 -t 4 --port 8080   (or llama-cpp-python)
-codeagent bench --profile llamacpp --variant baseline,blocks --trials 1 --out benchesults
+broucode bench --profile llamacpp --variant baseline,blocks --trials 1 --out benchesults
 py benchnalyze.py benchesultsesults-*.jsonl
 ```
 Raw results: `bench/results/ab-20261118.jsonl` (with diffs and acceptance output per run) and

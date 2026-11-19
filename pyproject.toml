@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "codeagent"
+name = "broucode"
 version = "0.1.0"
 description = "Terminal coding assistant for open models: search, patch, approve, test, verify."
 requires-python = ">=3.11"
@@ -14,10 +14,18 @@ dependencies = []
 dev = ["pytest>=7"]
 
 [project.scripts]
-codeagent = "codeagent.cli:main"
+broucode = "broucode.cli:main"
 
 [tool.setuptools]
-packages = ["codeagent"]
+packages = ["broucode", "broucode.fixtures"]
+package-dir = {"broucode.fixtures" = "fixtures"}   # the demo repositories ship inside the wheel
+
+[tool.setuptools.package-data]
+broucode = ["ui.html", "builtin_skills/*/SKILL.md", "assets/*"]
+"broucode.fixtures" = ["**/*"]
+
+[tool.setuptools.exclude-package-data]
+"broucode.fixtures" = ["**/__pycache__/*", "**/*.pyc", "**/.pytest_cache/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

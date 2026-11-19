@@ -1362,7 +1362,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && AP
 async function send() {
   if (APP.status !== "idle") return stop();
   const text = input.value.trim(); if (!text) { input.focus(); return; }
-  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});   // asked once, on a click
+  try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {}); } catch { /* not allowed in this frame */ }   // asked once, on a click
   const b = /^\/(\w+)$/.exec(text); if (b && BUILTIN_CMDS.some(([n]) => n === b[1])) { input.value = ""; autosize(); return runBuiltin(b[1]); }
   showErr("");
   try {

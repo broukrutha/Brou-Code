@@ -298,3 +298,14 @@ def test_local_models_get_a_longer_timeout_and_reply_budget():
     remote = provider_from_profile({"name": "r", "base_url": "https://api.example.com/v1", "model": "m"}, allow_remote=True)
     assert (local.timeout_s, remote.timeout_s, local.max_tokens) == (900, 300, 2048)
     assert provider_from_profile({"name": "x", "base_url": "http://127.0.0.1:1/v1", "model": "m", "timeout_s": 42}).timeout_s == 42
+
+
+def test_built_in_local_profiles_use_the_slow_model_limits(tmp_path):
+    # the defaults above never reached real users: the built-in profiles hard-coded 1024 tokens and 300 s
+    from broucode.config import load_config, resolve_profile
+    from broucode.providers import provider_from_profile
+    cfg = tmp_path / "c.toml"
+    cfg.write_text('default_profile = "local"\n[profiles.local]\nmodel = "qwen3:4b-instruct-2507-q4_K_M"\n')   # like a user's config
+    for name in ("local", "llamacpp"):
+        p = provider_from_profile(resolve_profile(load_config(str(cfg)), name))
+        assert (p.max_tokens, p.timeout_s) == (2048, 900), name

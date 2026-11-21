@@ -23,15 +23,16 @@ from .session import broucode_home
 DEFAULTS: dict = {
     "default_profile": "local",
     "profiles": {
+        # local CPU models write ~3 tokens/s: 2048-token replies (a whole file) and a 15-minute wait per reply
         # Ollama on Windows/Linux/macOS: `ollama pull qwen3:4b-instruct-2507-q4_K_M`
         # edit_format "blocks" + no JSON grammar: measured 6/13 vs 2/13 tasks for Qwen3-4B (docs/benchmark.md)
         "local": {"kind": "openai", "base_url": "http://127.0.0.1:11434/v1",
                   "model": "qwen3:4b-instruct-2507-q4_K_M", "tool_mode": "json", "edit_format": "blocks",
-                  "json_response_format": False, "temperature": 0.0, "max_tokens": 1024, "timeout_s": 300},
+                  "json_response_format": False, "temperature": 0.0, "max_tokens": 2048, "timeout_s": 900},
         # llama.cpp `llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --port 8080 -c 16384 --jinja`
         "llamacpp": {"kind": "openai", "base_url": "http://127.0.0.1:8080/v1",
                      "model": "Qwen3-4B-Instruct-2507-Q4_K_M", "tool_mode": "json", "edit_format": "blocks",
-                     "json_response_format": False, "temperature": 0.0, "max_tokens": 1024, "timeout_s": 300},
+                     "json_response_format": False, "temperature": 0.0, "max_tokens": 2048, "timeout_s": 900},
         # OpenRouter: one key, many hosted open models (e.g. DeepSeek). Content LEAVES your machine:
         # needs --allow-remote, OPENROUTER_API_KEY, and a model id copied from openrouter.ai/models.
         "openrouter": {"kind": "openai", "base_url": "https://openrouter.ai/api/v1", "api_key_env": "OPENROUTER_API_KEY",

@@ -406,3 +406,16 @@ def test_a_second_divider_in_a_block_is_named_not_reported_as_a_syntax_error(tmp
     blocks = parse_edit_blocks(reply)
     with pytest.raises(PatchError, match="line '=======' at line 3: a SEARCH/REPLACE block has exactly one ======= line"):
         Workspace(tmp_path).build_patch("p1", "m.py", blocks, True)
+
+
+def test_a_plan_written_as_prose_with_braces_is_accepted(shop):
+    # the real 4B model's plan said "PUT /todos/{id}"; the braces made it "invalid JSON" three times, and the build died
+    from tests.test_agent_integration import make_agent
+    plan = ("1. Create the store and its tests in app/store.py and tests/test_store.py.\n"
+            "2. Add the JSON API in app/server.py: GET /todos, POST /todos, PUT /todos/{id}, DELETE /todos/{id}.\n"
+            "3. Add web/index.html, web/app.js and web/style.css that call the API.\n"
+            "4. Add a Dockerfile, docker-compose.yml and .github/workflows/ci.yml running the tests.")
+    out = make_agent(shop, [plan]).run("plan a to-do app", plan=True)
+    assert out.status == "planned" and out.summary == plan
+    out = make_agent(shop, ['{"tool": "search_text", "args": {"pattern": ' + "x" * 220]).run("plan", plan=True)
+    assert out.counters["format_errors"] == 1 and out.summary == "script exhausted"   # a broken tool call ("{...") is still an error

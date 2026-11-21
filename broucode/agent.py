@@ -413,7 +413,9 @@ class Agent:
         self._add_assistant(reply)
         call = reply.tool_call
         err = reply.parse_error
-        if err and self.plan and "no JSON object" in err and len((reply.text or "").strip()) >= 200:
+        prose = (reply.text or "").strip()
+        if err and self.plan and len(prose) >= 200 and not prose.startswith(("{", "```")):
+            # a long reply that is not a tool call is the answer, even when it mentions {id} or a dict somewhere
             # read-only (plan or review): a long plain-prose reply is the answer itself; nothing can be edited
             call, err = ToolCall("finish", {"summary": reply.text.strip()}), None
         args = {}

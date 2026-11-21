@@ -237,7 +237,7 @@ class Workspace:
             if exists:
                 raise PatchError(f"{relp} already exists; edit it instead of create=true "
                                  "(an edit with an empty SEARCH/'old' adds the new code at the end of the file)")
-            if len(edits) != 1 or edits[0].get("old", ""):
+            if len(edits) != 1 or str(edits[0].get("old") or "").strip():   # a blank line left in SEARCH still means "empty"
                 raise PatchError("create=true needs exactly one edit with old=\"\" and new=<file content>")
             old_bytes = b""
             text = ""

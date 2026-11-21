@@ -419,3 +419,15 @@ def test_a_plan_written_as_prose_with_braces_is_accepted(shop):
     assert out.status == "planned" and out.summary == plan
     out = make_agent(shop, ['{"tool": "search_text", "args": {"pattern": ' + "x" * 220]).run("plan", plan=True)
     assert out.counters["format_errors"] == 1 and out.summary == "script exhausted"   # a broken tool call ("{...") is still an error
+
+
+def test_creating_a_file_tolerates_a_blank_line_left_in_search(tmp_path):
+    # the real 4B model wrote "<<<<<<< SEARCH\n\n=======" for a new file three times and was stopped for repeating itself
+    from broucode.providers import parse_edit_blocks
+    blocks = parse_edit_blocks("<<<<<<< SEARCH\n\n=======\nclass Todo:\n    pass\n>>>>>>> REPLACE\n")
+    assert blocks[0]["old"].strip() == ""
+    ws = Workspace(tmp_path)
+    ws.apply_patch(ws.build_patch("p1", "app/store.py", blocks, True))
+    assert (tmp_path / "app" / "store.py").read_text() == "class Todo:\n    pass\n"
+    with pytest.raises(PatchError, match="exactly one edit"):        # real old text on a new file is still refused
+        ws.build_patch("p2", "app/other.py", [{"old": "x = 1", "new": "y"}], True)

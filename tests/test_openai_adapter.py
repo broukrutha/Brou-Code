@@ -275,3 +275,26 @@ def test_doctor_matches_gemini_style_names_and_lists_close_ones(server_factory, 
     assert "[FAIL] model identity" in out and "available: gemini-9-flash, gemini-9-pro" in out and "embedding" not in out.split("available:")[1]
     main(["--config", _write_cfg(tmp_path, srv.url, model="gemini-9-flash"), "doctor"])
     assert "[PASS] model identity" in capsys.readouterr().out
+
+
+def test_a_reply_cut_off_at_max_tokens_is_reported_as_such(server_factory):
+    # the real 4B model wrote 1023 of 1024 tokens of a new server.py; the half-written block surfaced as a parse error
+    srv = server_factory([])
+    srv.replies = ['{"tool": "propose_patch", "args": {"path": "app/server.py", "create": true}}\n<<<<<<< SEARCH\n=======\nimport json\ndef handler(']
+    original = srv.httpd.RequestHandlerClass._send
+
+    def cut_send(self, code, obj):
+        if isinstance(obj, dict) and obj.get("choices"):
+            obj["choices"][0]["finish_reason"] = "length"
+        original(self, code, obj)
+    srv.httpd.RequestHandlerClass._send = cut_send
+    r = OpenAICompatProvider(srv.url, "fake-model", max_tokens=64).complete([{"role": "user", "content": "hi"}])
+    assert r.tool_call is None and "cut off at the length limit (64 tokens)" in r.parse_error and "append" in r.parse_error
+
+
+def test_local_models_get_a_longer_timeout_and_reply_budget():
+    from broucode.providers import provider_from_profile
+    local = provider_from_profile({"name": "l", "base_url": "http://127.0.0.1:11434/v1", "model": "m"})
+    remote = provider_from_profile({"name": "r", "base_url": "https://api.example.com/v1", "model": "m"}, allow_remote=True)
+    assert (local.timeout_s, remote.timeout_s, local.max_tokens) == (900, 300, 2048)
+    assert provider_from_profile({"name": "x", "base_url": "http://127.0.0.1:1/v1", "model": "m", "timeout_s": 42}).timeout_s == 42

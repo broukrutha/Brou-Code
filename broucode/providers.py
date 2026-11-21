@@ -167,7 +167,7 @@ def estimate_tokens(text: str) -> int:
 # ------------------------------------------------------------------ providers
 def _read_stream(resp, on_text: Callable[[str], None], model: str) -> dict:
     """Server-sent events -> the same shape as a non-streamed response; on_text gets the text so far."""
-    text, calls, usage, finished = "", {}, None, False
+    text, calls, usage, finished, reason = "", {}, None, False, None
     for raw in resp:
         line = raw.decode("utf-8", "replace").strip()
         if not line.startswith("data:"):
@@ -182,6 +182,7 @@ def _read_stream(resp, on_text: Callable[[str], None], model: str) -> dict:
         usage, model = chunk.get("usage") or usage, chunk.get("model") or model
         for choice in chunk.get("choices") or []:
             finished = finished or bool(choice.get("finish_reason"))
+            reason = choice.get("finish_reason") or reason
             delta = choice.get("delta") or {}
             if delta.get("content"):
                 text += delta["content"]
@@ -195,7 +196,7 @@ def _read_stream(resp, on_text: Callable[[str], None], model: str) -> dict:
     msg = {"role": "assistant", "content": text}
     if calls:
         msg["tool_calls"] = [calls[i] for i in sorted(calls)]
-    return {"model": model, "choices": [{"message": msg}], "usage": usage or {}, "_finished": finished}
+    return {"model": model, "choices": [{"message": msg, "finish_reason": reason}], "usage": usage or {}, "_finished": finished}
 
 
 class Provider:
@@ -310,6 +311,7 @@ class OpenAICompatProvider(Provider):
         except (KeyError, IndexError, TypeError):
             raise ProviderError(f"malformed completion response: {str(d)[:300]}") from None
         text = msg.get("content") or ""
+        cut = (d["choices"][0] or {}).get("finish_reason") == "length"   # hit max_tokens: the reply is incomplete
         usage = d.get("usage") or {}
         pt, ct = usage.get("prompt_tokens"), usage.get("completion_tokens")
         estimated = pt is None or ct is None
@@ -331,6 +333,10 @@ class OpenAICompatProvider(Provider):
                 call = parse_tool_text(text)
             except ValueError as exc:
                 err = str(exc)
+        if cut and not (call and call.name == "finish"):   # an incomplete edit is never usable, even if its start parses
+            call, err = None, (f"your reply was cut off at the length limit ({self.max_tokens} tokens). Take smaller steps: one "
+                               "file per edit, and write a long new file in parts (create it with the first part, then add the "
+                               "rest with edits whose SEARCH part is empty: they append)")
         cost = usage.get("cost") if isinstance(usage.get("cost"), (int, float)) else None
         if cost is None and None not in self.prices:
             cost = (pt * self.prices[0] + ct * self.prices[1]) / 1e6
@@ -385,8 +391,9 @@ def provider_from_profile(profile: dict, allow_remote: bool = False) -> Provider
     api_key = os.environ.get(profile["api_key_env"]) if profile.get("api_key_env") else None
     return OpenAICompatProvider(base_url, profile["model"], api_key=api_key, tool_mode=profile.get("tool_mode", "json"),
                                 temperature=float(profile.get("temperature", 0.0)),
-                                max_tokens=int(profile.get("max_tokens", 1024)),
-                                timeout_s=float(profile.get("timeout_s", 300)),
+                                max_tokens=int(profile.get("max_tokens", 2048)),
+                                # a local CPU model writes ~3 tokens/s: a long, healthy reply can take 10 minutes
+                                timeout_s=float(profile.get("timeout_s", 900 if is_loopback_url(base_url) else 300)),
                                 json_response_format=bool(profile.get("json_response_format", True)),
                                 seed=profile.get("seed", 0), extra_body=profile.get("extra_body"),
                                 price_input_per_mtok=profile.get("price_input_per_mtok"),

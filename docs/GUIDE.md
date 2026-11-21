@@ -280,6 +280,12 @@ Your laptop (i7-1255U, 16 GB): the 4B model needs about 5–6 GB with a 16k cont
 > but missed the same bug in `cart.py`. The tests still passed because none covered it.
 > **Read the diff.** If something is missing, just reply: *"also fix the cart"*.
 
+After the tests pass, BrouCode also checks what tests rarely cover, in the files the session wrote: every link,
+stylesheet, script and image in its web pages exists; JSON files parse; YAML files (docker-compose, CI workflows) use no
+tabs (and parse, when PyYAML is installed); a Dockerfile starts with `FROM` and only `COPY`s files that exist. A problem
+goes back to the model to fix before it may say done. A project with no tests at all ends as **Done, not verified**,
+unless it is a website, where the link check is the verification.
+
 ---
 
 ## 9. When something goes wrong

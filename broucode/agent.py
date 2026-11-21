@@ -158,6 +158,9 @@ To replace whole lines without retyping them, put the line numbers from your lat
 SEARCH empty: {"tool": "propose_patch", "args": {"path": "pkg/mod.py", "start_line": 12, "end_line": 13}} then one block
 with an empty SEARCH part and the new lines as REPLACE."""
 
+NEW_PROJECT = ("\n\nThis folder is empty: it is a new project, so there is no code to find. Do not search or list files; "
+               "create each file with propose_patch (create=true), add tests for it, and run them.")
+
 Approver = Callable[[Patch], str]      # returns "yes" | "no" | "quit"
 
 
@@ -363,6 +366,7 @@ class Agent:
         status = self.ws.git_status()
         files = self.ws.list_files(limit=150)
         d["initial_git_status"] = status
+        d["new_project"] = not files   # started empty: missing code is to be written, not found
         d["fingerprint"] = self.ws.fingerprint()
         test_cmd = " ".join(self.runner.test_command).replace("{target}", "<target>")
         dirty = "\n".join(status) if status else "(clean)"
@@ -380,6 +384,7 @@ class Agent:
         d["messages"] = [{"role": "system", "content": system},
                          {"role": "user", "content":
                           f"Task: {self._prepare(task)}{notes}\n\nRepository files ({len(files)} shown):\n" + "\n".join(files)
+                          + (NEW_PROJECT if not files else "")
                           + (f"\n\nRepository map (definitions in the files most related to the task, first; "
                              f"L = line number for read_file):\n{rmap}" if rmap else "")
                           + f"\n\nGit status (pre-existing user changes; do not revert them):\n{dirty}"
@@ -483,6 +488,8 @@ class Agent:
     def _tool_list_files(self, args: dict):
         files = self.ws.list_files(args.get("glob"), limit=300)
         self.ui(f"[tool] list_files {args.get('glob') or ''} -> {len(files)}")
+        if not files and not self.ws.list_files(limit=1):
+            return self._tool_result("list_files", "(none) This project has no files yet: create them with propose_patch (create=true).")
         return self._tool_result("list_files", "\n".join(files) or "(no files match)")
 
     def _tool_search_text(self, args: dict):
@@ -508,8 +515,14 @@ class Agent:
         if found:
             return self._tool_result("search_text", f"No exact matches for {pattern!r}. Matches for its individual words "
                                                     f"({', '.join(words[:4])}):\n" + "\n".join(found[:30]))
+        project = self.ws.list_files(limit=41)
+        if self.session.data.get("new_project"):   # a project this session is building: missing code is not written yet
+            return self._tool_result("search_text", "(no matches) " + (
+                f"The whole project is: {', '.join(project)}. Read one of these, or if" if project else "This project has no files yet: if")
+                + " what you need does not exist yet, create it with propose_patch (create=true) instead of searching.")
         return self._tool_result("search_text", "(no matches) Search for one identifier or word that would appear in code "
-                                                "(e.g. a function name), or call list_files and read the likely module.")
+                                                "(e.g. a function name), or call list_files and read the likely module."
+                                 + (f" The whole project is: {', '.join(project)}." if len(project) <= 40 else ""))
 
     def _tool_read_file(self, args: dict):
         d, c = self.session.data, self.session.counters
@@ -847,28 +860,47 @@ class Agent:
                 if c["repairs"] - self._base["repairs"] > self.budgets.max_repairs:
                     return Stop(("failed", "full suite still failing after the repair budget"))
                 return None
+        # the tests pass; now what tests rarely catch, in the files this session wrote: page links, JSON, YAML, Dockerfiles
+        from .web import project_check
+        ok, msg = project_check(self.ws.root, [p for p in d["originals"] if os.path.isfile(os.path.join(self.ws.root, p))])
+        stop = self._checked(ok, msg, summary, "the tests pass, but ")
+        if stop is not False:
+            return stop
         d["final_summary"] = summary
-        return Stop(("verified", "full test suite passed on the final tree"))
+        return Stop(("verified", "full test suite passed on the final tree" + (f"; {msg}" if msg else "")))
 
     def _finish_untested(self, summary: str):
         """No test suite (a new website, a script folder): check what can be checked without one."""
-        from .web import site_check
+        from .web import project_check
         d = self.session.data
         files = self.ws.list_files(limit=5000)
-        if not any(f.lower().endswith((".html", ".htm")) for f in files):
+        pages = [f for f in files if f.lower().endswith((".html", ".htm"))]
+        changed = [p for p in d["originals"] if os.path.isfile(os.path.join(self.ws.root, p)) and p not in pages]
+        ok, msg = project_check(self.ws.root, pages + changed)
+        if not pages or not msg:
+            if not ok:
+                return self._checked(ok, msg, summary, "")
             d["final_summary"] = summary
             return Stop(("unverified", "this project has no tests, so nothing could be verified; try it yourself"))
-        ok, msg = site_check(self.ws.root, files)
-        self.ui(f"[verify] {' '.join(msg.splitlines()[:2])}")   # the verdict and its first problem
-        if not ok:
-            if d.get("site_attempts", 0) >= self.budgets.max_repairs:
-                d["unresolved"].append(msg)
-                return Stop(("failed", "broken links or assets remain"))
-            d["site_attempts"] = d.get("site_attempts", 0) + 1
-            self._tool_result("finish", f"Not finished: {msg}\nCreate the missing files or fix the paths, then finish.")
-            return None
+        stop = self._checked(ok, msg, summary, "")
+        if stop is not False:
+            return stop
         d["final_summary"] = summary
         return Stop(("verified", f"no test suite in this project; {msg}"))
+
+    def _checked(self, ok: bool, msg: str, summary: str, lead: str):
+        """False when the project check passed; otherwise feedback for the model (None) or, after the repair budget, a stop."""
+        d = self.session.data
+        if msg:
+            self.ui(f"[verify] {' '.join(msg.splitlines()[:2])}")   # the verdict and its first problem
+        if ok:
+            return False
+        if d.get("check_attempts", 0) >= self.budgets.max_repairs:
+            d["unresolved"].append(msg)
+            return Stop(("failed", lead + "broken links, assets or config files remain"))
+        d["check_attempts"] = d.get("check_attempts", 0) + 1
+        self._tool_result("finish", f"Not finished: {lead}{msg}\nCreate the missing files or fix them, then finish.")
+        return None
 
     # ================================================================ web (only while the user has web access on)
     def _source(self, url: str, title: str) -> int:

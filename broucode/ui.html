@@ -1201,7 +1201,8 @@ function renderEvent(ev) {
       break;
     }
     case "verify":
-      if (ev.text && ev.text.startsWith("site check")) { step("layout", "Checked the site", ev.text.replace(/^site check (passed|failed): ?/, "").split(";")[0], ev.text.startsWith("site check passed") ? "every link resolves" : "broken links", ev.text.startsWith("site check passed") ? "" : "warn"); break; }
+      if (ev.text && /^(site check|project check) failed/.test(ev.text)) { step("warn", "Check failed", ev.text.replace(/^\w+ check failed: ?/, ""), "sent back to the model", "warn"); break; }
+      if (ev.text && /^(site check passed|\d+ config file)/.test(ev.text)) { step("layout", "Checked the project", ev.text.replace(/^site check passed: ?/, "").replace(/; every local link and asset exists/, ", links and assets OK"), "beyond the tests"); break; }
       if (ev.text && ev.text.startsWith("fix not proven")) { step("flask", "Not proven yet", "needs a test that fails on the old code", "asked the model for one", "warn").title = ev.text; break; }
       lastTestWasVerify = true; step("shield", "Verifying", "your full test suite", "controller check"); break;
     case "test": {
@@ -1256,7 +1257,7 @@ function renderAnswer(text, sources) {
 }
 function renderResult(o) {
   const plan = o.status === "planned", review = plan && APP.lastMode === "review", good = o.status === "verified", neutral = ["no_change", "cancelled", "unverified"].includes(o.status);
-  const sources = o.sources || [], answer = plan && (sources.length > 0 || APP.lastMode === "research"), site = good && /site check/.test(o.stop_reason);
+  const sources = o.sources || [], answer = plan && (sources.length > 0 || APP.lastMode === "research"), site = good && /^no test suite/.test(o.stop_reason);
   const card = el("div", "card result " + (plan ? "plan" : good ? "ok" : neutral ? "neutral" : "bad"));
   const titles = { verified: site ? "Checked: every page's links and assets exist" : "Verified: your full test suite passes", planned: answer ? "Answer" : review ? "Review ready" : "Plan ready", no_change: "Finished without changing files", cancelled: "Stopped",
     unverified: "Done, not verified: this project has no tests", budget_exhausted: "Stopped: budget reached", repeated_action: "Stopped: the model was going in circles", failed: "Couldn't finish" };

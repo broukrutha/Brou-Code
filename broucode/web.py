@@ -244,3 +244,73 @@ def site_check(root: str, files: list[str]) -> tuple[bool, str]:
     if problems:
         return False, "site check failed:\n" + "\n".join(problems[:20])
     return True, f"site check passed: {len(pages)} page(s); every local link and asset exists"
+
+
+# ---------------------------------------------------------------- what tests rarely catch: config files
+def _dockerfile_problems(root: str, f: str, text: str) -> list[str]:
+    out, ctx = [], Path(root, f).parent
+    instr = [l.strip() for l in re.sub(r"\\\s*\n", " ", text).splitlines() if l.strip() and not l.strip().startswith("#")]
+    if not instr or instr[0].split()[0].upper() not in ("FROM", "ARG"):
+        out.append(f"{f}: the first instruction must be FROM")
+    for line in instr:
+        parts = line.split()
+        if parts[0].upper() not in ("COPY", "ADD") or any(a.startswith("--from") for a in parts[1:]):
+            continue
+        args = [a for a in parts[1:] if not a.startswith("--")]
+        if args and args[0].startswith("["):
+            continue  # shortcut: the JSON form of COPY is not checked; rare in practice
+        for src in args[:-1]:
+            if not re.search(r"[*?$]|://", src) and not (ctx / src).exists():
+                out.append(f"{f}: {parts[0].upper()} {src}: no such file or folder next to the Dockerfile")
+    return out
+
+
+def config_problems(root: str, files: list[str]) -> tuple[list[str], int]:
+    """(problems, files checked) for JSON, YAML and Dockerfiles among `files`."""
+    problems, checked = [], 0
+    for f in files:
+        name, low = f.rsplit("/", 1)[-1], f.lower()
+        try:
+            text = Path(root, f).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if low.endswith(".json") and not (name.startswith(("tsconfig", "jsconfig")) or "/.vscode/" in "/" + f or name == "devcontainer.json"):
+            checked += 1   # (tsconfig and editor settings allow comments, so they are not strict JSON)
+            try:
+                json.loads(text)
+            except json.JSONDecodeError as exc:
+                problems.append(f"{f}: invalid JSON at line {exc.lineno}: {exc.msg}")
+        elif low.endswith((".yml", ".yaml")):
+            checked += 1
+            tab = next((i for i, l in enumerate(text.splitlines(), 1) if "\t" in l[:len(l) - len(l.lstrip())]), None)
+            if tab:
+                problems.append(f"{f}: line {tab} is indented with a tab; YAML allows only spaces")
+                continue
+            try:
+                import yaml   # optional: a full parse when PyYAML is installed
+            except ImportError:
+                continue
+            try:
+                list(yaml.safe_load_all(text))
+            except yaml.YAMLError as exc:
+                problems.append(f"{f}: invalid YAML: {' '.join(str(exc).split())[:160]}")
+        elif name == "Dockerfile" or name.startswith("Dockerfile.") or low.endswith(".dockerfile"):
+            checked += 1
+            problems += _dockerfile_problems(root, f, text)
+    return problems, checked
+
+
+def project_check(root: str, files: list[str]) -> tuple[bool, str]:
+    """Page links and assets, and config files, among `files`. (ok, message); the message is "" when nothing applied."""
+    pages = [f for f in files if f.lower().endswith((".html", ".htm"))]
+    problems, done = [], []
+    if pages:
+        ok, msg = site_check(root, pages)
+        (done.append(msg) if ok else problems.extend(msg.splitlines()[1:]))
+    cfg, n = config_problems(root, files)
+    problems += cfg
+    if n:
+        done.append(f"{n} config file(s) well-formed")
+    if problems:
+        return False, "project check failed:\n" + "\n".join(problems[:20])
+    return True, "; ".join(done)

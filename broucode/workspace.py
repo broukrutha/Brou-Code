@@ -295,6 +295,11 @@ class Workspace:
             try:
                 compile(new.removeprefix("\ufeff"), relp, "exec")   # a UTF-8 BOM (Windows editors) is valid Python
             except SyntaxError as exc:
+                bad = new.splitlines()[exc.lineno - 1].strip() if exc.lineno and exc.lineno <= len(new.splitlines()) else ""
+                if bad in ("=======", "<<<<<<< SEARCH", ">>>>>>> REPLACE"):   # a block marker inside the code: say so plainly
+                    raise PatchError(f"patch would leave {relp} with the line {bad!r} at line {exc.lineno}: a SEARCH/REPLACE block "
+                                     "has exactly one ======= line. Send one block: <<<<<<< SEARCH, the old text (empty for a "
+                                     "new file), =======, only the final new text, >>>>>>> REPLACE.") from None
                 raise PatchError(f"patch would leave {relp} with a SyntaxError at line {exc.lineno}: {exc.msg}") from None
         new_bytes = new.encode("utf-8")
         diff = "".join(difflib.unified_diff(

@@ -397,3 +397,12 @@ def test_research_turn_survives_empty_results_and_unreadable_pages(shop, monkeyp
     msgs = "\n".join(m["content"] or "" for m in agent.session.data["messages"])
     assert out.status == "planned" and "No results. Try different words." in msgs and "ERROR: https://docs.example/a answered HTTP 503" in msgs
     assert out.sources == [{"url": "https://docs.example/a", "title": "Docs"}]
+
+
+def test_a_second_divider_in_a_block_is_named_not_reported_as_a_syntax_error(tmp_path):
+    # the real 4B model wrote: SEARCH (empty) / ======= / a draft / ======= / the final file; twice, without learning why
+    from broucode.providers import parse_edit_blocks
+    reply = "<<<<<<< SEARCH\n=======\nclass A:\n    pass\n=======\nclass A:\n    x = 1\n>>>>>>> REPLACE\n"
+    blocks = parse_edit_blocks(reply)
+    with pytest.raises(PatchError, match="line '=======' at line 3: a SEARCH/REPLACE block has exactly one ======= line"):
+        Workspace(tmp_path).build_patch("p1", "m.py", blocks, True)

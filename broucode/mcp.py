@@ -173,7 +173,10 @@ class MCPHttpServer(MCPServer):
                 msgs = self._sse(resp)    # read inside the with: the stream may stay open after our answer
             else:
                 body = resp.read()
-                msgs = [json.loads(body)] if body.strip() else []
+                try:
+                    msgs = [json.loads(body)] if body.strip() else []
+                except ValueError:
+                    raise MCPError(f"MCP server {self.name!r} did not answer with JSON: {body[:120]!r}") from None
             for msg in msgs:
                 if isinstance(msg, dict) and msg.get("id") == rid:
                     if "error" in msg:

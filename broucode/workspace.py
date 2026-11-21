@@ -293,7 +293,7 @@ class Workspace:
             raise PatchError("patch makes no change")
         if relp.endswith(".py"):
             try:
-                compile(new, relp, "exec")
+                compile(new.removeprefix("\ufeff"), relp, "exec")   # a UTF-8 BOM (Windows editors) is valid Python
             except SyntaxError as exc:
                 raise PatchError(f"patch would leave {relp} with a SyntaxError at line {exc.lineno}: {exc.msg}") from None
         new_bytes = new.encode("utf-8")

@@ -228,7 +228,7 @@ body.busy .thread > .step:last-child .ico::after { content: ""; position: absolu
 .pending { box-shadow: 0 0 0 1px rgba(251, 191, 36, .55), 0 18px 50px -18px rgba(251, 191, 36, .45); }
 .diff { font: 12.5px/1.6 var(--mono); background: var(--code); color: var(--code-ink); overflow: auto; max-height: 460px; }
 .diff .ln { display: grid; grid-template-columns: 44px 44px 18px max-content; min-width: 100%; }
-.diff .ln span { padding: 0 6px; white-space: pre; }
+.diff .ln > span { padding: 0 6px; white-space: pre; } .diff .ln > span span { white-space: pre; }
 .diff .no { color: var(--gutter); text-align: right; user-select: none; }
 .diff .sg { color: var(--gutter); user-select: none; text-align: center; padding: 0; }
 .diff .add { background: var(--add-bg); color: var(--add-ink); } .diff .add .sg { color: var(--ok); }
@@ -548,6 +548,32 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
   .composer { padding: 8px 10px 7px 14px; } .cbar { margin-top: 2px; } .cbar .hint { display: none; }
   .dock { padding-bottom: 10px; }
 }
+/* ================= wow, without idle cost: phases, syntax colours, start screen glow ================= */
+:root { --tk-k: #c4b5fd; --tk-s: #86efac; --tk-n: #fdba74; --tk-c: #8b93a7; --tk-t: #7dd3fc; }
+@media (prefers-color-scheme: light) { :root { --tk-k: #6d28d9; --tk-s: #15803d; --tk-n: #c2410c; --tk-c: #6b7280; --tk-t: #0369a1; } }
+.tk-k { color: var(--tk-k); font-weight: 600; } .tk-s { color: var(--tk-s); } .tk-n { color: var(--tk-n); } .tk-c { color: var(--tk-c); font-style: italic; } .tk-t { color: var(--tk-t); }
+.phases { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.phases i { position: relative; font: 600 11px/1 var(--font); font-style: normal; letter-spacing: .02em; color: var(--ink-3); padding: 5px 9px 5px 19px; border-radius: 999px;
+  border: 1px solid var(--stroke); background: var(--glass-lo); transition: color .3s, border-color .3s, background .3s; }
+.phases i::before { content: ""; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: currentColor; opacity: .45; transition: opacity .3s, transform .3s; }
+.phases i.done { color: var(--ok); border-color: rgba(52, 211, 153, .35); } .phases i.done::before { opacity: 1; }
+.phases i.on { color: var(--ink); border-color: var(--violet-2); background: rgba(124, 108, 255, .12); }
+.phases i.on::before { opacity: 1; background: var(--violet-2); animation: phase 1.2s ease-in-out infinite; }
+@keyframes phase { 50% { transform: scale(1.6); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .phases i.on::before { animation: none; } }
+@media (max-width: 760px), (max-height: 620px) { .phases i { padding: 4px 7px 4px 16px; font-size: 10.5px; } .phases i::before { left: 6px; } }
+@media (max-width: 560px) { .phases { display: none; } }
+html:not([data-theme="mixtape"]) .hero { position: relative; isolation: isolate; }
+html:not([data-theme="mixtape"]) .hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 4vh; width: min(900px, 96%); height: 420px; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(38% 46% at 32% 42%, rgba(124, 108, 255, .22), transparent 70%), radial-gradient(34% 42% at 68% 34%, rgba(56, 189, 248, .16), transparent 70%),
+              radial-gradient(30% 36% at 52% 70%, rgba(236, 72, 153, .10), transparent 70%); filter: blur(24px); }
+html:not([data-theme="mixtape"]) .hero h1 .roller .w { background: linear-gradient(100deg, #7c6cff, #38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.start { position: relative; overflow: hidden; }
+.start::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(124, 108, 255, .16), transparent 60%); }
+.start:hover::after { opacity: 1; }
+.start:hover .si { color: #fff; background: linear-gradient(135deg, #7c6cff, #38bdf8); border-color: transparent; }
+.start .si { transition: color .25s, background .25s, border-color .25s; }
 /* ================= general agent: research answers, preview, start cards, catalog ================= */
 .top-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass); color: var(--ink-2); font-size: 12.5px; font-weight: 600; margin-left: auto; transition: color .2s, border-color .2s, background .2s; }
 .top-btn:hover, .top-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--stroke-hi); background: var(--glass-lo); }
@@ -661,7 +687,7 @@ html:not([data-theme="mixtape"]) .btn-plug, html[data-theme="mixtape"] .btn-plug
     <div class="dock">
       <button class="jump" id="jump" type="button" hidden>↓ Latest</button>
       <div class="dock-inner">
-        <div class="status" id="status" hidden><span class="spin" aria-hidden="true"></span><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span></div>
+        <div class="status" id="status" hidden><span class="spin" aria-hidden="true"></span><span class="mini" aria-hidden="true"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="shimmer" id="stext">Thinking</span><span class="meta" id="smeta"></span><span class="phases" id="phases" aria-label="Progress"><i>Explore</i><i>Edit</i><i>Test</i><i>Verify</i></span></div>
         <div class="stream" id="stream" hidden aria-live="off"><span class="stream-h">Model output, live</span><div class="stream-b"><pre id="stream-text"></pre></div></div>
         <form class="composer" id="composer" autocomplete="off">
           <div class="palette" id="palette" role="listbox" hidden></div>
@@ -996,18 +1022,42 @@ const showErr = (m) => { $("err").textContent = m || ""; };
 
 /* ================= diff rendering ================= */
 function diffStats(text) { let a = 0, d = 0; for (const l of (text || "").split("\n")) { if (l.startsWith("+") && !l.startsWith("+++")) a++; else if (l.startsWith("-") && !l.startsWith("---")) d++; } return [a, d]; }
+/* syntax colours for diffs: one regex pass per line, DOM nodes only (no HTML strings) */
+const KW = "def|class|return|if|elif|else|for|while|in|not|and|or|is|import|from|as|with|try|except|finally|raise|yield|lambda|async|await|pass|break|continue|"
+  + "function|const|let|var|new|this|switch|case|default|throw|catch|typeof|instanceof|export|extends|implements|interface|public|private|protected|static|void|package|"
+  + "True|False|None|true|false|null|undefined|self|super|fn|pub|impl|struct|enum|match|mut|use|func|go|defer|type";
+const HL = {};
+function hlRegex(ext) {   // regex literals (not strings), so no backslash is lost on the way
+  const hash = /^(py|pyi|sh|bash|zsh|rb|toml|ya?ml|r|pl|ps1|cfg|ini|conf|mk)$/.test(ext), html = /^(html?|xml|svg|vue)$/.test(ext);
+  if (!hash && !html && !/^(js|mjs|cjs|jsx|ts|tsx|java|kt|c|h|cc|cpp|hpp|cs|go|rs|swift|php|css|scss|json|dart|scala)$/.test(ext)) return null;
+  const comment = hash ? /#.*$/ : html ? /<!--.*?(?:-->|$)/ : /\/\/.*$|\/\*.*?(?:\*\/|$)/;
+  const string = html ? /"[^"]*"?/ : /"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`(?:[^`\\]|\\.)*`?/;
+  const keyword = html ? /(?!)/ : new RegExp(String.raw`\b(?:${KW})\b`), tag = html ? /<\/?[\w-]+|\/?>/ : /(?!)/;
+  return HL[ext] ||= new RegExp([comment, string, /\b\d+(?:\.\d+)?\b/, keyword, tag].map((x) => `(${x.source})`).join("|"), "g");
+}
+function highlight(code, ext) {
+  const rx = hlRegex(ext), out = el("span"); if (!rx) { out.textContent = code || " "; return out; }
+  let at = 0; rx.lastIndex = 0;
+  for (let m; (m = rx.exec(code)) && m[0]; ) {
+    if (m.index > at) out.appendChild(document.createTextNode(code.slice(at, m.index)));
+    out.appendChild(el("span", ["tk-c", "tk-s", "tk-n", "tk-k", "tk-t"][m.slice(1).findIndex((g) => g !== undefined)], m[0])); at = m.index + m[0].length;
+  }
+  if (at < code.length || !code) out.appendChild(document.createTextNode(code.slice(at) || " "));
+  return out;
+}
 function renderDiff(text, showFiles = true) {
   const box = el("div", "diff");
   if (!text || !text.trim()) { box.appendChild(el("div", "ln file", "(no changes)")); return box; }
-  let o = 0, n = 0;
+  let o = 0, n = 0, ext = "";
   for (const line of text.replace(/\n$/, "").split("\n")) {
     const row = el("div", "ln");
+    if (line.startsWith("+++")) ext = (line.match(/\.(\w+)$/) || [, ""])[1].toLowerCase();
     if (line.startsWith("+++") || line.startsWith("---")) { if (line.startsWith("---") || !showFiles) continue; row.className = "ln file"; row.textContent = line.slice(4).replace(/^[ab]\//, ""); box.appendChild(row); continue; }
     const m = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
     if (m) { o = +m[1]; n = +m[2]; row.className = "ln hunk"; row.textContent = line; box.appendChild(row); continue; }
     const sign = line[0] || " ", code = line.slice(1); let on = "", nn = "";
     if (sign === "+") { nn = n++; row.classList.add("add"); } else if (sign === "-") { on = o++; row.classList.add("del"); } else { on = o++; nn = n++; }
-    row.append(el("span", "no", String(on)), el("span", "no", String(nn)), el("span", "sg", sign === " " ? "" : sign), el("span", "", code || " "));
+    row.append(el("span", "no", String(on)), el("span", "no", String(nn)), el("span", "sg", sign === " " ? "" : sign), highlight(code, ext));
     box.appendChild(row);
   }
   return box;
@@ -1081,7 +1131,7 @@ const MODE_LABEL = { ask: "", auto: "Auto-accept", plan: "Plan mode", review: "R
 function renderEvent(ev) {
   switch (ev.kind) {
     case "user": {
-      APP.lastMode = ev.mode;
+      APP.lastMode = ev.mode; APP.phase = 0;
       const m = el("div", "msg user"); const b = el("div", "bubble");
       if (ev.mode && MODE_LABEL[ev.mode]) b.appendChild(el("span", "mode-tag", MODE_LABEL[ev.mode]));
       b.appendChild(document.createTextNode(ev.text)); m.appendChild(b);
@@ -1113,6 +1163,7 @@ function renderEvent(ev) {
     case "attach": step("clip", "Attached", ev.text, "from your @mention"); break;
     case "milestone": { const m = /^(\d+\/\d+): (.*)$/.exec(ev.text); step("todo", m ? "Milestone " + m[1] : "Milestone", m ? m[2] : ev.text, "", ev.text.startsWith("stopped") ? "warn" : ""); break; }
     case "edit": {
+      APP.phase = Math.max(APP.phase || 0, 1);
       const card = el("div", "card edit"); card.dataset.key = "edit:" + ev.path; const [a, d] = diffStats(ev.diff);
       const hd = cardHead("edit", "Edit", ev.path), chip = hd.lastChild;
       hd.insertBefore(el("span", "plus", `+${a}`), chip); hd.insertBefore(el("span", "minus", `−${d}`), chip);
@@ -1154,6 +1205,7 @@ function renderEvent(ev) {
       if (ev.text && ev.text.startsWith("fix not proven")) { step("flask", "Not proven yet", "needs a test that fails on the old code", "asked the model for one", "warn").title = ev.text; break; }
       lastTestWasVerify = true; step("shield", "Verifying", "your full test suite", "controller check"); break;
     case "test": {
+      APP.phase = Math.max(APP.phase || 0, lastTestWasVerify ? 3 : 2);
       const m = /^(.*) -> (PASSED|TIMED OUT|FAILED \(exit -?\d+\)) \(([\d.]+)s\)$/.exec(ev.text);
       const target = m ? (m[1].split(" ").filter((t) => /\.py|\.java|::|\//.test(t)).pop() || "full suite") : ev.text, ok = m && m[2] === "PASSED";
       const none = m && m[2] === "FAILED (exit 5)" && target === "full suite";   // pytest collected nothing: there are no tests, not a failure
@@ -1403,6 +1455,9 @@ function setBusy(status, live) {
   $("status").hidden = !busy;
   const send = $("send"); send.classList.toggle("stop", busy); send.innerHTML = svg(busy ? "stop" : "up", 17, 2.4); send.setAttribute("aria-label", busy ? "Stop" : "Send");
   if (busy && live) {
+    const at = Math.max(APP.phase || 0, { PROPOSED_EDIT: 1, AWAIT_APPROVAL: 1, APPLY: 1, EXECUTE: 2, VERIFY: 3 }[live.state] || 0);
+    $("phases").hidden = ["plan", "review", "research"].includes(APP.lastMode);   // read-only turns don't edit or test
+    [...$("phases").children].forEach((p, i) => { p.className = i < at ? "done" : i === at ? "on" : ""; });
     const label = status === "awaiting_approval" ? "Waiting for your OK" : (live.preview ? "Writing" : STATE_TEXT[live.state] || "Working") + "…";
     if ($("stext").dataset.t !== label) { $("stext").dataset.t = label; if (LOUD()) M.scramble($("stext"), label); else $("stext").textContent = label; }
     const parts = [secs(live.elapsed || 0)];
@@ -1454,7 +1509,10 @@ async function poll(once = false) {
       const s = await api(`/api/state?since=${APP.since}`);
       renderInfo(s.info);
       if (!$("repo").value) { $("repo").value = s.repo; setCrumb(s.repo); loadSkills(); loadSessions(); }
-      for (const ev of s.events) { renderEvent(ev); if (ev.kind === "result") lastOutcome = ev.outcome; if (ev.kind === "user") lastOutcome = null; }
+      for (const ev of s.events) {
+        try { renderEvent(ev); } catch (err) { console.error(err); step("warn", "Couldn't show this step", ev.kind, String(err.message || err).slice(0, 80), "warn"); }   // one bad step never stops the page
+        if (ev.kind === "result") lastOutcome = ev.outcome; if (ev.kind === "user") lastOutcome = null;
+      }
       APP.since = s.next; const wasBusy = APP.status !== "idle"; APP.status = s.status;
       setBusy(s.status, s.live);
       if (s.status === "idle") { setOutcomePill(lastOutcome); if (wasBusy) loadSessions(); }
@@ -2002,7 +2060,7 @@ const STARTS = [["globe", "Research", "Answers from the web, with sources", () =
   ["layout", "Build a website", "New folder, live preview, link check", () => toggleProject(true)],
   ["edit", "Fix or change code", "Diffs you approve, tests that pass", () => { setMode("ask"); input.focus(); }],
   ["check", "Review my branch", "Read-only review, or a GitHub PR", () => reviewChanges()]];
-STARTS.forEach(([icon, title, sub, fn]) => { const b = el("button", "start"); b.type = "button"; const i = el("span", "si"); i.innerHTML = svg(icon, 16); b.append(i, el("b", "", title), el("span", "", sub)); b.onclick = fn; $("starts").appendChild(b); });
+STARTS.forEach(([icon, title, sub, fn]) => { const b = el("button", "start"); b.type = "button"; tilt(b, 0); const i = el("span", "si"); i.innerHTML = svg(icon, 16); b.append(i, el("b", "", title), el("span", "", sub)); b.onclick = fn; $("starts").appendChild(b); });
 setMode("ask"); setBusy("idle");
 poll(true); health(); setInterval(health, 20000);
 input.focus();

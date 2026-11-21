@@ -42,6 +42,7 @@ EXAMPLES = {
                "'hello-world'. Fix it and add a regression test.",
     "todo": "The overdue report lists tasks that are already completed. Completed tasks should never be reported as overdue.",
 }
+MAX_BODY = 4_000_000   # bytes; the largest request the page sends is a review diff
 _TAG = re.compile(r"^\[([\w ]+)\]\s?(.*)$", re.S)
 
 
@@ -144,6 +145,8 @@ class App:
 
     # -- actions ------------------------------------------------------------------------------
     def send(self, body: dict) -> tuple[int, dict]:
+        if not isinstance(body.get("text", ""), str) or not isinstance(body.get("repo") or "", str):
+            return 400, {"error": "text and repo must be strings"}
         text = (body.get("text") or "").strip()
         if not text:
             return 400, {"error": "Describe the change you want."}
@@ -284,8 +287,11 @@ class App:
         repo = self.repo(body)
         try:
             pr = int(body["pr"]) if body.get("pr") else None
+        except (ValueError, TypeError):
+            return 400, {"error": "The pull request must be a number, like /review 42."}
+        try:
             label, diff = change_to_review(repo, body.get("base") or None, pr)
-        except (ReviewError, ValueError) as exc:
+        except ReviewError as exc:
             return 400, {"error": str(exc)}
         return self.send({"text": review_request(label, diff), "display": short_label(label, diff), "repo": repo, "mode": "review",
                           "review_diff": diff})
@@ -583,7 +589,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, html.encode(), "text/html; charset=utf-8")
         if path == "/api/state":
             params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
-            return self._send(200, self.app.state(int(params.get("since", 0) or 0)))
+            since = params.get("since", "0")
+            return self._send(200, self.app.state(max(0, int(since)) if since.isdigit() else 0))
         if path == "/api/health":
             return self._send(200, self.app.health())
         prefix = f"/preview/{self.app.preview_token}/"
@@ -614,9 +621,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._host_ok() or not secrets.compare_digest(self.headers.get("X-BrouCode-Token", ""), self.app.token):
             return self._send(403, {"error": "forbidden"})
+        size = self.headers.get("Content-Length") or "0"
+        if not size.isdigit() or int(size) > MAX_BODY:
+            return self._send(413 if size.isdigit() else 400, {"error": "request body missing or too large"})
         try:
-            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
-        except json.JSONDecodeError:
+            body = json.loads(self.rfile.read(int(size)) or b"{}")
+        except ValueError:   # bad JSON or bad UTF-8
             return self._send(400, {"error": "invalid JSON"})
         a = self.app
         routes = {"/api/send": a.send, "/api/approve": a.decide, "/api/cancel": a.cancel, "/api/mode": a.mode,
@@ -627,6 +637,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found"})
         code, out = routes[self.path](body if isinstance(body, dict) else {})
         self._send(code, out)
+
+    def handle_one_request(self):
+        # any unexpected error answers 500 with the reason, so the page can show it instead of losing contact
+        try:
+            super().handle_one_request()
+        except Exception as exc:   # noqa: BLE001 - the last line of defence for one request
+            try:
+                self._send(500, {"error": f"BrouCode hit an internal error: {type(exc).__name__}: {exc}"})
+            except OSError:
+                pass
 
 
 def make_server(cfg: dict, args, port: int = 0) -> ThreadingHTTPServer:

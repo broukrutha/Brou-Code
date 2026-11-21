@@ -247,7 +247,12 @@ class OpenAICompatProvider(Provider):
                 with opener.open(req, timeout=timeout or self.timeout_s) as resp:
                     if on_text and "text/event-stream" in resp.headers.get("Content-Type", ""):
                         return _read_stream(resp, on_text, self.model)
-                    return json.loads(resp.read().decode("utf-8"))
+                    raw = resp.read()
+                try:
+                    return json.loads(raw.decode("utf-8"))
+                except ValueError:
+                    raise ProviderError(f"{url} did not answer with JSON (is base_url an OpenAI-compatible /v1 address?): "
+                                        f"{raw[:120].decode('utf-8', 'replace')!r}") from None
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")[:500]
                 if exc.code in (429, 503) and attempt < RETRIES:   # rate limit or busy (e.g. a free Gemini key): wait, then ask again
@@ -293,6 +298,8 @@ class OpenAICompatProvider(Provider):
             self.plain = True   # a strict server (e.g. Gemini's OpenAI layer may refuse fields it does not know): retry without them
             body = {k: v for k, v in body.items() if k not in OPTIONAL_FIELDS}
             d = self._request("POST", "/chat/completions", body)
+        if not isinstance(d, dict):
+            raise ProviderError(f"malformed completion response: {str(d)[:300]}")
         if d.get("_finished") is False:  # the stream was cut off (e.g. another client's request): ask again, plainly
             self.on_text("")
             body = {k: v for k, v in body.items() if k not in ("stream", "stream_options")}

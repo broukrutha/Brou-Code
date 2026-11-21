@@ -224,7 +224,7 @@ on vLLM, or a 24 GB GPU with the Q4_K_M GGUF and ≤32k context). Cap the Podman
 
 ```powershell
 py -m pip install -e .[dev]
-py -m pytest -q                      # 110 tests; scripted model, no inference needed
+py -m pytest -q                      # 214 tests; scripted model, no inference needed (browser tests need Node + Playwright, else skipped)
 python bench\generate.py             # regenerate the 1,097 generated tasks (deterministic)
 broucode bench --suite all --profile oracle --workers 4 --quiet   # validate all 1,114 tasks
 broucode bench --profile oracle      # harness self-test: replays reference solutions, all must pass

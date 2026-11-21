@@ -121,7 +121,10 @@ def fetch(url: str, max_chars: int = 5000, allow_private: bool = False) -> dict:
     """{url, title, text, truncated} of a page, as readable text."""
     ctype, body = http_get(url, allow_private=allow_private)
     charset = (re.search(r"charset=([\w-]+)", ctype) or [None, "utf-8"])[1]
-    raw = body.decode(charset, "replace") if charset.lower() in ("utf-8", "utf8", "iso-8859-1", "latin-1", "ascii") else body.decode("utf-8", "replace")
+    try:
+        raw = body.decode(charset, "replace")   # e.g. windows-1252, still common on the web
+    except LookupError:                          # a charset Python does not know: assume UTF-8
+        raw = body.decode("utf-8", "replace")
     if "html" in ctype or raw.lstrip()[:15].lower().startswith(("<!doctype html", "<html")):
         title, text = html_to_text(raw)
     elif ctype.startswith(("text/", "application/json", "application/xml")):
@@ -231,8 +234,9 @@ def site_check(root: str, files: list[str]) -> tuple[bool, str]:
             u = urllib.parse.urlsplit(ref)
             if u.scheme or ref.startswith(("//", "#", "mailto:", "tel:", "data:", "javascript:")) or not u.path:
                 continue
-            target = (Path(root) / u.path.lstrip("/")) if u.path.startswith("/") else (Path(root, page).parent / u.path)
-            target = target / "index.html" if u.path.endswith("/") else target
+            path = urllib.parse.unquote(u.path)   # "my%20page.html" is the file "my page.html"
+            target = (Path(root) / path.lstrip("/")) if path.startswith("/") else (Path(root, page).parent / path)
+            target = target / "index.html" if path.endswith("/") else target
             if not target.exists():
                 problems.append(f"{page}: {ref} not found")
     if not pages:

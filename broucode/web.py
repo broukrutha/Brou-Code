@@ -21,7 +21,7 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-UA = "Mozilla/5.0 (compatible; BrouCode research; +https://github.com/broukrutha/git)"
+UA = "Mozilla/5.0 (compatible; BrouCode research; +https://github.com/broukrutha/BrouCode)"
 MAX_BYTES = 2_000_000
 
 

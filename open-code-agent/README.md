@@ -13,7 +13,7 @@ A terminal coding assistant for small Git repositories. Ask for a change, inspec
 Install Git, Python 3.11+ and Podman Desktop. Start the Podman machine. If this is the first use of Podman, run `podman machine init` followed by `podman machine start`. The Python image must be pulled once.
 
 ```powershell
-git clone --branch feature/open-code-agent https://github.com/broukrutha/git.git
+git clone --branch feature/open-code-agent https://github.com/broukrutha/BrouCode.git
 Set-Location git/open-code-agent
 py -3 -m venv .venv
 $python = (Resolve-Path .\.venv\Scripts\python.exe).Path

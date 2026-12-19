@@ -16,11 +16,11 @@ you every diff before it touches a file, cites where its answers come from, and 
 * **Connectors with sign-in.** A catalog of 12 MCP servers (GitHub, Notion, Linear, Sentry, Playwright, Context7, …),
   local or remote. Remote ones use an API token or **OAuth 2.1 sign-in in your browser**; tokens stay in your BrouCode
   folder, readable only by you, and are never shown again.
-* **Skills built in.** 36 expert playbooks covering the most-used agent skill categories (TDD, systematic debugging, plans, verification before completion, code review, frontend design, API design, migrations, build-app, …), plus your own in `.broucode/skills/`. Existing Claude Code skills folders work as they are.
+* **Skills built in.** 36 expert playbooks covering the most-used agent skill categories (TDD, systematic debugging, plans, verification before completion, code review, frontend design, API design, migrations, build-app, …), plus your own in `.broucode/skills/` (or a `.claude/skills/` folder, if you already have one).
 * **Builds big things in verified steps.** `broucode build "a photo-sharing backend with follows and a feed"` plans milestones, then builds and tests them one at a time, stopping at the first one that fails.
 * **Measured on 1,114 tasks.** BrouCode-1K: bug reports and features on Instagram-, Spotify- and Amazon-style apps, every task proven solvable end to end ([details](docs/benchmark-1k.md)).
 * **Proof, not promises.** *Verified* comes from your test runner's exit code, never from the model's say-so. With `prove_fix = true`, a bug fix also needs a test that fails on the old code and passes on the new.
-* **Clean by default, playful if you want.** The web app's default *Studio* look is calm and professional: one accent colour, clear type, nothing flashing. Prefer something louder? Switch to *Mixtape* (sidebar → Appearance, or `/theme`): retro sunset styling with BrouCode's pixel mascot in "deal with it" shades, a spinning record and a *VERIFIED* stamp. The terminal greets you with the mascot either way, like Claude Code's welcome screen.
+* **Clean by default, playful if you want.** The web app's default *Studio* look is calm and professional: one accent colour, clear type, nothing flashing. Prefer something louder? Switch to *Mixtape* (sidebar → Appearance, or `/theme`): retro sunset styling with BrouCode's pixel mascot in "deal with it" shades, a spinning record and a *VERIFIED* stamp. The terminal greets you with the mascot either way.
 * **Small and readable.** Python 3.11+ standard library only. The whole control loop is one file: [`broucode/agent.py`](broucode/agent.py).
 
 **New here? Read the visual guide: [docs/GUIDE.md](docs/GUIDE.md)** (5 minutes, diagrams, no jargon).
@@ -48,31 +48,31 @@ broucode ui            # the web app: http://127.0.0.1:8765
 No Podman? Add `--runner local`. Tests still get a timeout, bounded output and an environment with
 secret-looking variables removed, but they are not sandboxed.
 
-## Works the way Claude Code, Codex and OpenCode work, on open models
+## Everything a terminal coding agent should do, on open models
 
-| Capability | Claude Code / Codex / OpenCode | BrouCode |
-|---|---|---|
-| Conversation in the terminal | `claude` / `codex` / `opencode` | `broucode` (follow-ups, `/diff`, `/undo`, `/plan`, `/skills`) |
-| Web or desktop UI | desktop apps | `broucode ui`: local web app, clean *Studio* look (optional retro *Mixtape* theme), smooth motion, phone layout, Wrapped recap |
-| Project instructions | `CLAUDE.md` / `AGENTS.md` | reads `BROUCODE.md`, `AGENTS.md`, `CLAUDE.md`; `/init` writes one |
-| Skills / custom commands | `SKILL.md`, slash commands | `SKILL.md` skills (same format), `/name` to run one, `/` palette |
-| Attach files | `@path` | `@path` and `@folder/` with autocomplete |
-| Permission modes | ask · accept edits · plan | **Shift+Tab**: Ask → Auto-accept → Plan |
-| Shell commands | Bash / sandboxed exec, with approval | `run_command`: no shell, approval per command, read-only git allow-listed, destructive and network commands refused |
-| Edits | diff review, checkpoints, rewind | diff review, hash-checked atomic writes, **checkpoints**: rewind to before any of your messages (hover it → **Rewind**, or `/rewind`), or undo everything; your own later edits are never overwritten |
-| Tests as proof | run tests, iterate | controller re-runs the full suite; only exit code 0 = *Verified* |
-| Resume sessions | `--resume`, `/resume` | `broucode resume`, and sessions in the web sidebar |
-| Headless / CI | `claude -p --output-format json`, `codex exec` | `broucode run "..." --json` (stdout is pure JSON) |
-| Models | provider models (Codex/OpenCode can use others) | **open models by default**: Ollama, llama.cpp, vLLM, OpenRouter; or a hosted model such as **Google Gemini** when your laptop is too slow (`--profile gemini --allow-remote`; your code is then sent to Google) |
-| Connectors (MCP) | MCP servers / connectors, `/mcp` sign-in | **Catalog** of 12 servers in the web app (or `broucode connector catalog`); local (stdio) and **remote (Streamable HTTP)** servers; **API tokens** filled into headers from your secrets, or **OAuth 2.1 sign-in** (PKCE, dynamic client registration, resource indicators, refresh); your own with `broucode connector add <name> -- <command>` or `--url`. Each tool call asks first unless allowed; **Test** lists the tools |
-| Web research | WebSearch / WebFetch, Codex `--search`, Perplexity | **Research mode** (Shift+Tab, or `broucode research "…"`): `web_search` + `web_fetch`, answers with clickable `[n]` citations and source cards. Search with your own SearXNG, Brave (API key) or DuckDuckGo. Local and private addresses are refused; a URL that did not come from the results or from you asks first |
-| Build sites and new projects | app builders (Codex cloud, Perplexity Labs) | **+ New project** / `broucode new`, the `website` skill, a sandboxed **Preview** panel (phone width too), and a link-and-asset check when a project has no tests |
-| Plugins | Claude Code plugins, marketplaces | `broucode plugin add <folder or git URL>` or the web panel. **Claude Code plugin folders install as they are**: their skills, commands and MCP servers, stdio and HTTP (checked with a real plugin, ponytail 5.3.3) |
-| Code review / PRs | `/review`, PR review bots | `broucode review` reviews this branch against its base (or `--pr 42` via the GitHub CLI, `--post` to comment on the PR); `/review` in the web app ends in **Review ready** with **Fix these issues**. Read-only: a review can't edit |
-| Editor | VS Code / JetBrains extensions | VS Code integrated terminal + Simple Browser (see [docs/GUIDE.md](docs/GUIDE.md#vs-code)); no extension |
-| Hooks | run formatters/linters after edits | `[hooks] after_edit = [...]`: formatter rewrites become part of the edit; linter failures go back to the model |
-| Finding the code | repo maps (Aider), code search | a **repo map** of the definitions most related to your request (line numbers included) in the first message, plus search that spreads hits across files |
-| Not yet | image input, subagents, cloud tasks | see [docs/research.md](docs/research.md) |
+| Capability | BrouCode |
+|---|---|
+| Conversation in the terminal | `broucode` (follow-ups, `/diff`, `/undo`, `/plan`, `/skills`) |
+| Web or desktop UI | `broucode ui`: local web app, clean *Studio* look (optional retro *Mixtape* theme), smooth motion, phone layout, Wrapped recap |
+| Project instructions | reads `BROUCODE.md`, `AGENTS.md`, `CLAUDE.md`; `/init` writes one |
+| Skills / custom commands | `SKILL.md` skills, `/name` to run one, `/` palette |
+| Attach files | `@path` and `@folder/` with autocomplete |
+| Permission modes | **Shift+Tab**: Ask → Auto-accept → Plan |
+| Shell commands | `run_command`: no shell, approval per command, read-only git allow-listed, destructive and network commands refused |
+| Edits | diff review, hash-checked atomic writes, **checkpoints**: rewind to before any of your messages (hover it → **Rewind**, or `/rewind`), or undo everything; your own later edits are never overwritten |
+| Tests as proof | controller re-runs the full suite; only exit code 0 = *Verified* |
+| Resume sessions | `broucode resume`, and sessions in the web sidebar |
+| Headless / CI | `broucode run "..." --json` (stdout is pure JSON) |
+| Models | **open models by default**: Ollama, llama.cpp, vLLM, OpenRouter; or a hosted model such as **Google Gemini** when your laptop is too slow (`--profile gemini --allow-remote`; your code is then sent to Google) |
+| Connectors (MCP) | **Catalog** of 12 servers in the web app (or `broucode connector catalog`); local (stdio) and **remote (Streamable HTTP)** servers; **API tokens** filled into headers from your secrets, or **OAuth 2.1 sign-in** (PKCE, dynamic client registration, resource indicators, refresh); your own with `broucode connector add <name> -- <command>` or `--url`. Each tool call asks first unless allowed; **Test** lists the tools |
+| Web research | **Research mode** (Shift+Tab, or `broucode research "…"`): `web_search` + `web_fetch`, answers with clickable `[n]` citations and source cards. Search with your own SearXNG, Brave (API key) or DuckDuckGo. Local and private addresses are refused; a URL that did not come from the results or from you asks first |
+| Build sites and new projects | **+ New project** / `broucode new`, the `website` skill, a sandboxed **Preview** panel (phone width too), and a link-and-asset check when a project has no tests |
+| Plugins | `broucode plugin add <folder or git URL>` or the web panel. **Existing plugin folders in the common layout install as they are**: their skills, commands and MCP servers, stdio and HTTP (checked with a real plugin, ponytail 5.3.3) |
+| Code review / PRs | `broucode review` reviews this branch against its base (or `--pr 42` via the GitHub CLI, `--post` to comment on the PR); `/review` in the web app ends in **Review ready** with **Fix these issues**. Read-only: a review can't edit |
+| Editor | VS Code integrated terminal + Simple Browser (see [docs/GUIDE.md](docs/GUIDE.md#vs-code)); no extension |
+| Hooks | `[hooks] after_edit = [...]`: formatter rewrites become part of the edit; linter failures go back to the model |
+| Finding the code | a **repo map** of the definitions most related to your request (line numbers included) in the first message, plus search that spreads hits across files |
+| Not yet | image input, subagents, cloud tasks — see [docs/research.md](docs/research.md) |
 
 ## Three ways to use it
 
@@ -100,14 +100,14 @@ secret-looking variables removed, but they are not sandboxed.
 | ![Light theme](docs/img/light.jpg) | <img src="docs/img/phone.jpg" width="260" alt="Phone layout"> |
 | **Research: a cited answer from the web** | **A website with its live preview** |
 | ![Research answer with numbered sources](docs/img/research.jpg) | ![Website and preview panel](docs/img/preview.jpg) |
-| **Connector catalog: tokens and OAuth sign-in** | **Plugins** (Claude Code plugins install as they are) |
+| **Connector catalog: tokens and OAuth sign-in** | **Plugins** (existing plugin folders install as they are) |
 | ![Connector catalog](docs/img/connectors.jpg) | ![Plugins and connectors](docs/img/plugins.jpg) |
 | **Optional Mixtape theme** (Appearance → Mixtape) | **Wrapped: your sessions as a story, ending in a mixtape cover** |
 | ![Mixtape theme](docs/img/mixtape-home.jpg) | ![Wrapped](docs/img/wrapped.jpg) |
 
 ## Skills
 
-A skill is a folder with a `SKILL.md` (the same format Claude Code uses):
+A skill is a folder with a `SKILL.md`:
 
 ```markdown
 ---
@@ -118,16 +118,16 @@ description: Turn the session diff into release notes in our house style.
 ```
 
 Put it in `<repo>/.broucode/skills/<name>/` (shared with your team), `~/.broucode/skills/<name>/` (just you) or
-`<repo>/.claude/skills/<name>/` (reused from Claude Code). The model sees only names and descriptions and loads a skill
+`<repo>/.claude/skills/<name>/` (if you already use that convention). The model sees only names and descriptions and loads a skill
 when one fits (`use_skill`). You can also run one directly: `/fix-bug the cart total is wrong`. `broucode skills` lists them.
 
-Built in (34): **workflow** `test-driven-development`, `systematic-debugging`, `writing-plans`, `executing-plans`,
+Built in (36): **workflow** `test-driven-development`, `systematic-debugging`, `writing-plans`, `executing-plans`,
 `verification-before-completion`, `careful-coding`, `brainstorm-design`, `minimal-change` · **fixing** `fix-bug`,
 `fix-failing-tests`, `refactor-safely`, `dependency-upgrade`, `performance-profiling` · **building** `build-app`,
 `api-design`, `database-migrations`, `frontend-design`, `react-best-practices`, `web-performance`,
 `infrastructure-as-code` · **quality** `add-tests`, `webapp-testing`, `code-review`, `security-check` · **writing**
 `explain-code`, `write-docs`, `readme-generator`, `commit-message`, `pr-description` · **languages** `python-pytest`,
-`java-maven-junit`, `typescript-node` · **meta** `init`, `skill-creator`. The categories follow what 2026 skill
+`java-maven-junit`, `typescript-node` · **general agent** `research`, `website` · **meta** `init`, `skill-creator`. The categories follow what 2026 skill
 directories report as most used; the text is original. With many skills installed, the prompt describes the 8 most
 relevant to your request and lists the rest by name, which keeps small local models fast.
 
